@@ -37,6 +37,7 @@
         .grid-host .ag-cell a:not(.btn):not(.pill){color:#1d5fd1;font-weight:600;text-decoration:none}
         .grid-host .ag-cell a:not(.btn):not(.pill):hover{color:#12307a;text-decoration:underline}
         .grid-host .ag-cell a.pill{text-decoration:none}
+        .grid-host .ag-cell .pill,.grid-host .ag-cell .tag,.grid-host .ag-cell .nw{white-space:nowrap}
         .grid-host .ag-cell .btn{padding:.35rem .8rem;font-size:.82rem;border-radius:8px}
         .grid-host .ag-header-cell-text{letter-spacing:.01em}
         .grid-host .ag-paging-panel{color:#52606d;font-size:.85rem}
@@ -76,10 +77,23 @@
         /* Contact page / conversation log */
         .contact-grid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:1.5rem;align-items:start}
         @media (max-width:800px){.contact-grid{grid-template-columns:1fr}}
-        .avatar{flex:0 0 56px;width:56px;height:56px;border-radius:50%;background:#cfe3ff;color:#1e4f9c;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:1.05rem}
-        .kv{display:grid;grid-template-columns:88px minmax(0,1fr);gap:.6rem .8rem;font-size:.9rem;margin:1rem 0}
-        .kv dt{color:#7b8794}
-        .kv dd{margin:0;overflow-wrap:anywhere}
+        .contact-grid{grid-template-columns:360px minmax(0,1fr)}
+        .contact-grid aside{background:#fff;border:1px solid #e8eaf0;border-radius:16px;overflow:hidden;box-shadow:0 2px 8px #1f1a5c14}
+        .prof-hero{text-align:center;padding:0 1rem .8rem;border-bottom:1px solid #eef0f6}
+        .prof-banner{height:52px;margin:0 -1rem;background:linear-gradient(120deg,#0b1f4d,#5B4BDB 60%,#2f80ed)}
+        .avatar.xl{width:64px;height:64px;flex-basis:64px;margin:-32px auto .35rem;font-size:1.3rem;border:3px solid #fff;position:relative}
+        .prof-name{font-size:1.1rem;line-height:1.3;font-weight:700;color:#1f2933}
+        .prof-quick{display:flex;justify-content:center;gap:.4rem;margin-top:.55rem;flex-wrap:wrap}
+        .prof-quick a{font-size:.82rem;font-weight:600;color:#4a3fb0;background:#ece9ff;border-radius:999px;padding:.2rem .8rem;text-decoration:none}
+        .prof-quick a:hover{background:#5B4BDB;color:#fff}
+        .prof-body{padding:.2rem 1rem 1rem}
+        .prof-label{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:#7b8794;margin:0 0 .4rem}
+        .avatar{flex:0 0 56px;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#5B4BDB,#2f80ed);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:1.05rem;box-shadow:0 4px 10px #5b4bdb40}
+        .kv{display:grid;grid-template-columns:96px minmax(0,1fr);font-size:.88rem;margin:.2rem 0 .7rem}
+        .kv dt,.kv dd{padding:.38rem 0;border-bottom:1px solid #eef0f6}
+        .kv dt{color:#7b8794;font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;display:flex;align-items:center;white-space:nowrap}
+        .kv dd{margin:0;overflow-wrap:anywhere;font-weight:500;color:#1f2933}
+        .kv dt:nth-last-of-type(1),.kv dd:nth-last-of-type(1){border-bottom:0}
         hr.soft{border:0;border-top:1px solid #e5e5ea;margin:1rem 0}
         .pill{display:inline-block;font-size:.78rem;line-height:1.5;padding:.1rem .65rem;border-radius:999px;background:#e4e7eb;color:#52606d}
         .pill.green{background:#cdeede;color:#0b5b3a}
@@ -96,21 +110,27 @@
         .pill.st-resolved{background:#cdeede;color:#0b5b3a}
         .btn.outline{background:#fff;color:#1f2933;border:1px solid #cbd2d9}
         .btn.block{display:block;width:100%;text-align:center}
-        .log-panel{border:1px solid #e5e5ea;border-radius:12px;padding:1rem 1.1rem}
-        .log-panel h3{margin:0 0 .8rem;font-size:1rem}
-        .log-panel select,.log-panel input,.log-panel textarea{width:100%;padding:.6rem .7rem;border:1px solid #d5d8dd;border-radius:8px;background:#fff;font:inherit;font-size:.92rem}
-        .log-panel textarea{resize:vertical;min-height:84px}
+        .log-panel{border:1px solid #e8eaf0;border-radius:14px;padding:1.1rem 1.3rem 1.2rem;background:#fff;box-shadow:0 1px 2px #1f1a5c0f}
+        .log-panel h3{margin:0 0 .8rem;font-size:1.05rem;color:#1f2933}
+        .log-panel select,.log-panel input,.log-panel textarea{width:100%;padding:.5rem .7rem;border:1px solid #d5d8dd;border-radius:8px;background:#fff;font:inherit;font-size:.92rem}
+        .log-panel select:focus,.log-panel input:focus,.log-panel textarea:focus{outline:2px solid #5b4bdb33;border-color:#5B4BDB}
+        .log-panel textarea{resize:vertical;min-height:96px}
         .log-panel label{font-size:.8rem;color:#7b8794;display:block;margin:.6rem 0 .25rem}
+        .log-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.2rem 1rem;margin-top:.2rem}
+        .log-two label{margin-top:.5rem}
         .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem}
         @media (max-width:560px){.row3{grid-template-columns:1fr}}
         .log-foot{display:flex;justify-content:space-between;align-items:center;gap:.8rem;margin-top:.7rem;flex-wrap:wrap}
         .log-foot .fu{display:flex;align-items:center;gap:.5rem;background:none;padding:0;font-size:.9rem;color:#52606d}
         .log-foot input[type=date]{width:auto}
-        .hist-head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #e5e5ea;padding-bottom:.45rem;margin-top:1.4rem}
-        .hist-head h3{margin:0;font-size:1rem}
-        .hist-item{display:flex;gap:.8rem;padding:.85rem 0;border-bottom:1px solid #eee}
-        .hist-icon{flex:0 0 34px;width:34px;height:34px;border-radius:50%;background:#f1f3f5;display:flex;align-items:center;justify-content:center;color:#3e4c59}
-        .hist-top{display:flex;justify-content:space-between;gap:1rem}
+        .hist-head{display:flex;justify-content:space-between;align-items:center;margin-top:1.6rem}
+        .hist-head h3{margin:0;font-size:1.05rem;color:#1f2933}
+        .hist-head .muted{background:#f1f3f9;border-radius:999px;padding:.1rem .75rem;font-size:.8rem}
+        .hist-item{display:flex;gap:.9rem;padding:.9rem 1.05rem;margin-top:.7rem;background:#fff;border:1px solid #e8eaf0;border-left:3px solid #5B4BDB;border-radius:12px;box-shadow:0 1px 2px #1f1a5c0f;line-height:1.5;transition:box-shadow .12s}
+        .hist-item:hover{box-shadow:0 6px 16px #1f1a5c1a}
+        .hist-icon{flex:0 0 38px;width:38px;height:38px;border-radius:12px;background:#ece9ff;display:flex;align-items:center;justify-content:center;color:#4a3fb0}
+        .hist-top{display:flex;justify-content:space-between;gap:1rem;margin-bottom:.15rem}
+        .hist-top strong{color:#1f2933;text-transform:capitalize}
         /* Pop-up dialogs */
         dialog.modal{border:0;border-radius:14px;padding:1.3rem 1.4rem;width:min(520px,92vw);max-height:92vh;overflow-y:auto;box-shadow:0 20px 60px #0004;color:inherit}
         dialog.modal.wide{width:min(640px,94vw)}
@@ -260,6 +280,7 @@
             <a href="{{ route('interactions.index') }}">Conversations</a>
             <a href="{{ route('follow-ups.index') }}">Follow-ups</a>
             @if(auth()->user()->isAdmin())
+                <a href="{{ route('admin.progress') }}">Team progress</a>
                 <a href="{{ route('admin.users.index') }}">Users</a>
             @endif
         </nav>

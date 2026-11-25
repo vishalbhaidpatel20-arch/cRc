@@ -8,19 +8,23 @@
 <div class="card">
     <div class="contact-grid">
         <aside data-region="contact-side">
-            <div style="display:flex;gap:.9rem;align-items:center">
-                <div class="avatar">{{ $contact->initials() }}</div>
-                <div style="min-width:0">
-                    <div style="font-size:1.15rem;font-weight:600">{{ $contact->full_name }}</div>
-                    <div class="muted">{{ $contact->position ?: 'No position' }}</div>
+            <div class="prof-hero">
+                <div class="prof-banner"></div>
+                <div class="avatar xl">{{ $contact->initials() }}</div>
+                <div class="prof-name">{{ $contact->full_name }}</div>
+                <div class="muted">{{ $contact->position ?: 'No position' }}</div>
+                <div class="hist-tags" style="justify-content:center">
+                    @if($contact->is_primary)<span class="pill green">Main contact</span>@endif
+                    @unless($contact->is_active)<span class="pill late">Inactive</span>@endunless
+                </div>
+                <div class="prof-quick">
+                    @if($contact->phone)<a href="tel:{{ preg_replace('/[^0-9+]/', '', $contact->phone) }}">Call</a>@endif
+                    <a href="mailto:{{ $contact->email }}">Email</a>
+                    @if($contact->whatsapp_no)<a href="https://wa.me/{{ preg_replace('/\D/', '', $contact->whatsapp_no) }}" target="_blank" rel="noopener">WhatsApp</a>@endif
                 </div>
             </div>
-            <div class="hist-tags" style="margin-top:.7rem">
-                @if($contact->is_primary)<span class="pill green">Main contact</span>@endif
-                @unless($contact->is_active)<span class="pill late">Inactive</span>@endunless
-            </div>
-            <hr class="soft">
 
+            <div class="prof-body">
             <dl class="kv">
                 <dt>Company</dt><dd><a href="{{ route('companies.show', $contact->company) }}">{{ $contact->company->name }}</a></dd>
                 <dt>Business</dt><dd>{{ $contact->business_name ?: '-' }}</dd>
@@ -33,7 +37,7 @@
                 <dt>Last contact</dt><dd>{{ $contact->last_contacted_at?->format('j M Y, H:i') ?? 'Never' }}</dd>
             </dl>
 
-            <div class="muted" style="font-size:.9rem;margin-bottom:.4rem">Uses these modules</div>
+            <div class="prof-label">Uses these modules</div>
             <div class="hist-tags" style="margin:0 0 1rem">
                 @forelse($contact->modules as $m)<span class="pill teal">{{ $m->name }}</span>
                 @empty<span class="muted" style="font-size:.9rem">None recorded</span>@endforelse
@@ -46,7 +50,8 @@
                     <button class="btn outline block" type="submit">{{ $contact->is_active ? 'Deactivate' : 'Activate' }}</button>
                 </form>
             @endif
-            <a class="btn outline block" style="margin-top:.5rem" href="{{ route('tickets.index', ['new' => 1, 'contact_id' => $contact->contact_id]) }}">+ New ticket</a>
+            <a class="btn block" style="margin-top:.5rem" href="{{ route('tickets.index', ['new' => 1, 'contact_id' => $contact->contact_id]) }}">+ New ticket</a>
+            </div>
         </aside>
 
         <section>

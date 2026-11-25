@@ -3,11 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\FollowUp;
-use App\Models\Interaction;
-use App\Models\Ticket;
-use App\Models\User;
-use Illuminate\Support\Collection;
+use App\Repositories\Contracts\FollowUpRepository;
+use App\Repositories\Contracts\InteractionRepository;
+use App\Repositories\Contracts\TicketRepository;
 use Illuminate\View\View;
 
 /**
@@ -18,60 +16,34 @@ class DashboardController extends Controller
 {
     private const QUEUE_LIMIT = 10;
 
+    public function __construct(
+        private readonly TicketRepository $tickets,
+        private readonly InteractionRepository $interactions,
+        private readonly FollowUpRepository $followUps,
+    ) {}
+
     public function __invoke(): View
     {
-        $workload = $this->workload();
+        // Per agent: open tickets in total and per priority, overdue ones too (see TicketRepository::workloadPerAgent).
+        $workload = $this->tickets->workloadPerAgent();
 
         return view('admin.dashboard', [
             'cards' => [
-                'open' => Ticket::open()->count(),
-                'unassigned' => Ticket::open()->whereNull('tickets.assigned_to')->count(),
-                'critical' => Ticket::open()->where('tickets.priority', 'critical')->count(),
-                'overdue' => Ticket::open()->where('tickets.due_at', '<', now())->count(),
-                'conversations_today' => Interaction::where('interaction_at', '>=', today())->count(),
-                'followups_overdue' => FollowUp::where('status', 'pending')->where('due_date', '<', today())->count(),
+                'open' => $this->tickets->openCount(),
+                'unassigned' => $this->tickets->unassignedOpenCount(),
+                'critical' => $this->tickets->criticalOpenCount(),
+                'overdue' => $this->tickets->overdueCount(),
+                'conversations_today' => $this->interactions->countSince(today()),
+                'followups_overdue' => $this->followUps->overdueCount(),
             ],
-            'queue' => Ticket::open()->whereNull('tickets.assigned_to')
-                ->with(['company', 'contact'])
-                ->byPriority()->orderBy('tickets.created_at')
-                ->limit(self::QUEUE_LIMIT)->get(),
-            'queueTotal' => Ticket::open()->whereNull('tickets.assigned_to')->count(),
+            'queue' => $this->tickets->unassignedQueue(self::QUEUE_LIMIT),
+            'queueTotal' => $this->tickets->unassignedOpenCount(),
             // Open tickets split by priority and by status (the two breakdown panels), and the latest conversations.
-            'byPriority' => Ticket::open()->selectRaw('tickets.priority, count(*) as total')->groupBy('tickets.priority')->pluck('total', 'priority'),
-            'byStatus' => Ticket::open()->selectRaw('tickets.status, count(*) as total')->groupBy('tickets.status')->pluck('total', 'status'),
-            'recent' => Interaction::with(['contact', 'user', 'ticket', 'followUp'])->latest('interaction_at')->latest('interaction_id')->limit(5)->get(),
-            'workload' => $workload,
-            'maxOpen' => max(1, (int) $workload->max('open_total')),
+            'byPriority' => $this->tickets->openByPriority(),
+            'byStatus' => $this->tickets->openByStatus(),
+            'recent' => $this->interactions->latest(5),
+            'workload' => $workload,            'maxOpen' => max(1, (int) $workload->max('open_total')),
             'assignable' => $workload->where('is_active', 1)->values(),
         ]);
-    }
-
-    /**
-     * One row per agent: open tickets in total and per priority, plus how many are overdue.
-     * Agents with no open tickets are included (LEFT JOIN, the condition lives in ON), and so is
-     * a deactivated agent who still holds open tickets, so those never get forgotten.
-     */
-    private function workload(): Collection
-    {
-        return User::query()
-            ->where('users.role', User::ROLE_AGENT)
-            ->leftJoin('tickets', function ($join) {
-                $join->on('tickets.assigned_to', '=', 'users.user_id')
-                    ->whereNotIn('tickets.status', Ticket::CLOSED_STATUSES);
-            })
-            ->groupBy('users.user_id', 'users.full_name', 'users.is_active')
-            ->havingRaw('users.is_active = 1 OR COUNT(tickets.ticket_id) > 0')
-            ->selectRaw(
-                'users.user_id, users.full_name, users.is_active,
-                 COUNT(tickets.ticket_id) AS open_total,
-                 COALESCE(SUM(tickets.priority = ?), 0) AS critical,
-                 COALESCE(SUM(tickets.priority = ?), 0) AS high,
-                 COALESCE(SUM(tickets.priority = ?), 0) AS medium,
-                 COALESCE(SUM(tickets.priority = ?), 0) AS low,
-                 COALESCE(SUM(tickets.due_at < ?), 0) AS overdue',
-                ['critical', 'high', 'medium', 'low', now()]
-            )
-            ->orderByDesc('open_total')->orderBy('users.full_name')
-            ->get();
     }
 }

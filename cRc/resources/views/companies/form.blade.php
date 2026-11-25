@@ -5,7 +5,7 @@
 @section('content')
 <div class="card f" style="max-width:520px">
     <h2 style="margin-top:0">{{ $editing ? 'Edit company' : 'New company' }}</h2>
-    <form method="POST" action="{{ $editing ? route('companies.update', $company) : route('companies.store') }}">
+    <form method="POST" action="{{ $editing ? route('companies.update', $company) : route('companies.store') }}" enctype="multipart/form-data">
         @csrf
         @if($editing) @method('PUT') @endif
 

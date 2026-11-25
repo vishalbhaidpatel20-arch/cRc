@@ -29,26 +29,49 @@
         </div>
         @foreach(['channel', 'direction', 'topic'] as $f)@error($f)<div class="error">{{ $message }}</div>@enderror @endforeach
 
-        @isset($contactChoices)
-            <label for="contact_id">Spoke with</label>
-            <select id="contact_id" name="contact_id" required>
-                @foreach($contactChoices as $c)
-                    <option value="{{ $c->contact_id }}" @selected(old('contact_id', $defaultContactId ?? null) == $c->contact_id)>{{ $c->full_name }}</option>
-                @endforeach
-            </select>
-            @error('contact_id')<div class="error">{{ $message }}</div>@enderror
-        @endisset
+        {{-- Who / which ticket and the ticket status sit side by side. --}}
+        <div class="log-two">
+            @isset($contactChoices)
+                <div>
+                    <label for="contact_id">Spoke with</label>
+                    <select id="contact_id" name="contact_id" required>
+                        @foreach($contactChoices as $c)
+                            <option value="{{ $c->contact_id }}" @selected(old('contact_id', $defaultContactId ?? null) == $c->contact_id)>{{ $c->full_name }}</option>
+                        @endforeach
+                    </select>
+                    @error('contact_id')<div class="error">{{ $message }}</div>@enderror
+                </div>
+            @endisset
 
-        @isset($ticketChoices)
-            <label for="ticket_id">About ticket (optional)</label>
-            <select id="ticket_id" name="ticket_id">
-                <option value="">No ticket</option>
-                @foreach($ticketChoices as $t)
-                    <option value="{{ $t->ticket_id }}" @selected(old('ticket_id') == $t->ticket_id)>{{ $t->ticket_no }}: {{ $t->title }}</option>
-                @endforeach
-            </select>
-            @error('ticket_id')<div class="error">{{ $message }}</div>@enderror
-        @endisset
+            @isset($ticketChoices)
+                <div>
+                    <label for="ticket_id">About ticket (optional)</label>
+                    <select id="ticket_id" name="ticket_id">
+                        <option value="">No ticket</option>
+                        @foreach($ticketChoices as $t)
+                            <option value="{{ $t->ticket_id }}" @selected(old('ticket_id') == $t->ticket_id)>{{ $t->ticket_no }}: {{ $t->title }}</option>
+                        @endforeach
+                    </select>
+                    @error('ticket_id')<div class="error">{{ $message }}</div>@enderror
+                </div>
+            @endisset
+
+            {{-- Optional: change the ticket's status together with the log. Empty = keep it. On the contact page it only
+                 applies when a ticket is picked under "About ticket" (the server checks). --}}
+            @if(isset($currentStatus) || isset($ticketChoices))
+                <div>
+                    <label for="ticket_status">Ticket status</label>
+                    <select id="ticket_status" name="ticket_status">
+                        <option value="">{{ isset($currentStatus) ? 'Keep as '.\App\Models\Ticket::statusLabel($currentStatus) : 'No change' }}</option>
+                        @foreach(\App\Models\Ticket::STATUSES as $s)
+                            @continue(isset($currentStatus) && $s === $currentStatus)
+                            <option value="{{ $s }}" @selected(old('ticket_status') === $s)>{{ \App\Models\Ticket::statusLabel($s) }}</option>
+                        @endforeach
+                    </select>
+                    @error('ticket_status')<div class="error">{{ $message }}</div>@enderror
+                </div>
+            @endif
+        </div>
 
         {{-- No name: this select is only a helper, it is not submitted. --}}
         <select id="tpl-picker" aria-label="Insert message template" style="margin-top:.6rem">
@@ -73,25 +96,11 @@
         </details>
         @error('interaction_at')<div class="error">{{ $message }}</div>@enderror
 
-        {{-- Optional: change the ticket's status together with the log. Empty = keep it. On the contact page it only
-             applies when a ticket is picked under "About ticket" (the server checks). --}}
-        @if(isset($currentStatus) || isset($ticketChoices))
-            <label for="ticket_status" style="margin-top:.6rem">Ticket status</label>
-            <select id="ticket_status" name="ticket_status">
-                <option value="">{{ isset($currentStatus) ? 'Keep as '.\App\Models\Ticket::statusLabel($currentStatus) : 'No change' }}</option>
-                @foreach(\App\Models\Ticket::STATUSES as $s)
-                    @continue(isset($currentStatus) && $s === $currentStatus)
-                    <option value="{{ $s }}" @selected(old('ticket_status') === $s)>{{ \App\Models\Ticket::statusLabel($s) }}</option>
-                @endforeach
-            </select>
-            @error('ticket_status')<div class="error">{{ $message }}</div>@enderror
-        @endif
-
         <div class="log-foot">
             <label class="fu">Follow up on
                 <input type="date" name="follow_up_on" value="{{ old('follow_up_on') }}" min="{{ now()->toDateString() }}">
             </label>
-            <button class="btn outline" type="submit">Save log</button>
+            <button class="btn" type="submit">Save log</button>
         </div>
         @error('follow_up_on')<div class="error">{{ $message }}</div>@enderror
     </form>

@@ -2,16 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Company;
 use App\Models\Contact;
-use App\Models\ContactProfile;
-use App\Models\Interaction;
-use App\Models\ProductModule;
-use App\Models\Ticket;
+use App\Repositories\Contracts\ContactRepository;
+use App\Repositories\Contracts\InteractionRepository;
+use App\Repositories\Contracts\TicketRepository;
 use App\Services\TemplateRenderer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -21,18 +18,18 @@ use Illuminate\View\View;
  */
 class ContactController extends Controller
 {
+    public function __construct(
+        private readonly ContactRepository $contacts,
+        private readonly InteractionRepository $interactions,
+        private readonly TicketRepository $tickets,
+    ) {}
+
     public function index(Request $request): View
     {
         $status = $request->query('status', 'active');
 
-        $contacts = Contact::query()
-            ->with('company')
-            ->search($request->query('q'))
-            ->when($request->filled('company_id'), fn ($q) => $q->where('company_id', $request->query('company_id')))
-            ->when($status === 'active', fn ($q) => $q->active())       // HasActiveFlag writes "contacts.is_active"
-            ->when($status === 'inactive', fn ($q) => $q->inactive())
-            ->orderBy('full_name')
-            ->paginate(config('crc.per_page'))
+        $contacts = $this->contacts
+            ->listing($request->query('q'), $request->filled('company_id') ? (int) $request->query('company_id') : null, $status, config('crc.per_page'))
             ->withQueryString();
 
         // Blank contact for the "New contact" pop-up; ?new=1&company_id=3 pre-selects the company.
@@ -40,7 +37,7 @@ class ContactController extends Controller
 
         return view('contacts.index', [
             'contacts' => $contacts,
-            'companies' => Company::orderBy('name')->get(['company_id', 'name']),   // for the filter
+            'companies' => $this->contacts->filterCompanies(),   // for the filter
             'status' => $status,
             'newContact' => $newContact,
         ] + $this->formData($newContact) + ['formCompanies' => $this->formData($newContact)['companies']]);
@@ -54,12 +51,10 @@ class ContactController extends Controller
 
         return view('contacts.show', $editData + $renderer->panelData($request, $contact, null) + [
             'contact' => $contact,
-            'interactionCount' => Interaction::where('contact_id', $contact->contact_id)->count(),
-            'interactions' => Interaction::with(['user', 'ticket', 'followUp'])->where('contact_id', $contact->contact_id)
-                ->orderByDesc('interaction_at')->orderByDesc('interaction_id')->limit(15)->get(),
+            'interactionCount' => $this->interactions->countForContact($contact->contact_id),
+            'interactions' => $this->interactions->latestForContact($contact->contact_id, 15),
             // Goes through the Ticket global scope: an agent can only link their own tickets.
-            'linkableTickets' => Ticket::open()->where('company_id', $contact->company_id)
-                ->orderBy('tickets.created_at')->get(['ticket_id', 'ticket_no', 'title']),
+            'linkableTickets' => $this->tickets->openForCompany($contact->company_id),
         ]);
     }
 
@@ -74,17 +69,10 @@ class ContactController extends Controller
     {
         [$data, $moduleIds, $preferredTime] = $this->split($this->validated($request));
 
-        $contact = DB::transaction(function () use ($data, $moduleIds, $preferredTime) {
-            $contact = Contact::create($data + ['is_active' => true]);
-            $this->enforceSinglePrimary($contact);
-            $this->saveExtras($contact, $moduleIds, $preferredTime);
-
-            return $contact;
-        });
+        $contact = $this->contacts->createWithExtras($data, $moduleIds, $preferredTime);
 
         // Back to the contacts list, on the page where the new contact sits (ordered by name), highlighted.
-        $before = Contact::active()->where('full_name', '<', $contact->full_name)->count();
-        $page = intdiv($before, config('crc.per_page')) + 1;
+        $page = $this->contacts->pageOf($contact->full_name, config('crc.per_page'));
 
         return redirect()->route('contacts.index', $page > 1 ? ['page' => $page] : [])
             ->with('status', "Contact {$contact->full_name} created.")
@@ -102,11 +90,7 @@ class ContactController extends Controller
     {
         [$data, $moduleIds, $preferredTime] = $this->split($this->validated($request, $contact));
 
-        DB::transaction(function () use ($contact, $data, $moduleIds, $preferredTime) {
-            $contact->update($data);
-            $this->enforceSinglePrimary($contact);
-            $this->saveExtras($contact, $moduleIds, $preferredTime);
-        });
+        $this->contacts->updateWithExtras($contact, $data, $moduleIds, $preferredTime);
 
         return redirect()->route('contacts.show', $contact)->with('status', 'Contact updated.');
     }
@@ -128,35 +112,12 @@ class ContactController extends Controller
         return [$data, $modules, $time];
     }
 
-    private function saveExtras(Contact $contact, array $moduleIds, ?string $preferredTime): void
-    {
-        $contact->modules()->sync($moduleIds);
-
-        if ($preferredTime !== null && $preferredTime !== '') {
-            ContactProfile::updateOrCreate(['contact_id' => $contact->contact_id], ['preferred_time' => $preferredTime]);
-        } else {
-            ContactProfile::where('contact_id', $contact->contact_id)->update(['preferred_time' => null]);
-        }
-    }
-
-    /** A company has at most one primary contact: marking one clears the others. */
-    private function enforceSinglePrimary(Contact $contact): void
-    {
-        if ($contact->is_primary) {
-            Contact::where('company_id', $contact->company_id)
-                ->where('contact_id', '!=', $contact->contact_id)
-                ->update(['is_primary' => 0]);
-        }
-    }
-
     /** Only active companies can be chosen, plus the contact's current company when editing. */
     private function formData(Contact $contact): array
     {
         return [
-            'companies' => Company::active()
-                ->orWhere('company_id', $contact->company_id)
-                ->orderBy('name')->get(['company_id', 'name']),
-            'allModules' => ProductModule::orderBy('name')->get(['module_id', 'name']),
+            'companies' => $this->contacts->formCompanies($contact),
+            'allModules' => $this->contacts->modules(),
         ];
     }
 

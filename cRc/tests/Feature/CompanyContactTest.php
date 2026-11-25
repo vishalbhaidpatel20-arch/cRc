@@ -7,6 +7,8 @@ use App\Models\Contact;
 use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class CompanyContactTest extends TestCase
@@ -62,6 +64,97 @@ class CompanyContactTest extends TestCase
         // Another company's pages are a 404 (not 403), like another agent's ticket.
         $this->get(route('companies.show', $hidden))->assertNotFound();
         $this->get(route('contacts.show', $hiddenContact))->assertNotFound();
+    }
+
+    public function test_company_list_shows_open_and_total_tickets_per_company(): void
+    {
+        $company = Company::factory()->create(['name' => 'Counted Co']);
+        $contact = Contact::factory()->for($company)->create();
+        Ticket::factory()->count(2)->create(['company_id' => $company->company_id, 'contact_id' => $contact->contact_id, 'status' => 'waiting']);
+        Ticket::factory()->resolved()->create(['company_id' => $company->company_id, 'contact_id' => $contact->contact_id]);
+
+        $row = $this->actingAs($this->admin())->get(route('companies.index', ['q' => 'Counted Co']))->assertOk()
+            ->assertSee('Open 0 · Working 0 · Waiting 2 · Resolved 1')->viewData('companies')->first();
+
+        $this->assertSame([2, 3, 2], [(int) $row->open_tickets_count, (int) $row->tickets_count, (int) $row->waiting_tickets_count]);
+    }
+
+    public function test_admin_uploads_replaces_and_removes_a_company_logo(): void
+    {
+        Storage::fake();
+        $payload = ['name' => 'Logo Co', 'industry' => 'Trading'];
+        $this->actingAs($this->admin());
+
+        // Create with a logo: stored privately, shown on the list from the protected route.
+        $this->post(route('companies.store'), $payload + ['logo' => UploadedFile::fake()->image('one.png', 120, 120)])->assertSessionHasNoErrors();
+        $company = Company::where('name', 'Logo Co')->firstOrFail();
+        Storage::assertExists($company->logo_path);
+        $this->get(route('companies.index'))->assertSee(e(route('companies.logo', $company)), false);
+        $this->get(route('companies.logo', $company))->assertOk();
+        $first = $company->logo_path;
+
+        // Replace: the old file is deleted.
+        $this->put(route('companies.update', $company), $payload + ['logo' => UploadedFile::fake()->image('two.png', 80, 80)]);
+        $company->refresh();
+        Storage::assertMissing($first);
+        Storage::assertExists($company->logo_path);
+
+        // Saving without a file keeps it; the checkbox removes it.
+        $this->put(route('companies.update', $company), $payload);
+        $this->assertNotNull($company->fresh()->logo_path);
+        $second = $company->logo_path;
+        $this->put(route('companies.update', $company), $payload + ['remove_logo' => '1']);
+        $this->assertNull($company->fresh()->logo_path);
+        Storage::assertMissing($second);
+        $this->get(route('companies.logo', $company))->assertNotFound();
+    }
+
+    public function test_logo_must_be_a_small_png_jpg_or_webp_image(): void
+    {
+        Storage::fake();
+        $this->actingAs($this->admin());
+
+        $this->post(route('companies.store'), ['name' => 'Bad A', 'logo' => UploadedFile::fake()->create('logo.svg', 5, 'image/svg+xml')])->assertSessionHasErrors('logo');
+        $this->post(route('companies.store'), ['name' => 'Bad B', 'logo' => UploadedFile::fake()->create('notes.pdf', 5, 'application/pdf')])->assertSessionHasErrors('logo');
+        $this->post(route('companies.store'), ['name' => 'Bad C', 'logo' => UploadedFile::fake()->image('big.png')->size(3000)])->assertSessionHasErrors('logo');
+        $this->assertSame(0, Company::whereIn('name', ['Bad A', 'Bad B', 'Bad C'])->count());
+    }
+
+    public function test_an_agent_cannot_fetch_the_logo_of_a_company_they_do_not_work_with(): void
+    {
+        Storage::fake();
+        $company = Company::factory()->create(['logo_path' => UploadedFile::fake()->image('x.png')->store('company-logos')]);
+        $agent = $this->agent();
+
+        $this->actingAs($agent)->get(route('companies.logo', $company))->assertNotFound();
+
+        $this->workAt($agent, Contact::factory()->for($company)->create());
+        $this->get(route('companies.logo', $company))->assertOk();
+    }
+
+    public function test_company_page_lists_all_its_tickets_with_details(): void
+    {
+        $company = Company::factory()->create();
+        $contact = Contact::factory()->for($company)->create(['full_name' => 'Ticket Person']);
+        $other = Contact::factory()->create();
+        $agent = $this->agent(['full_name' => 'Holder Agent']);
+        foreach (['open', 'in_progress', 'waiting', 'resolved'] as $s) {
+            Ticket::factory()->create(['company_id' => $company->company_id, 'contact_id' => $contact->contact_id, 'assigned_to' => $agent->user_id,
+                'status' => $s, 'title' => "Title $s", 'description' => "Details of $s"]);
+        }
+        Ticket::factory()->create(['company_id' => $other->company_id, 'contact_id' => $other->contact_id, 'title' => 'Other company ticket']);
+
+        $page = $this->actingAs($this->admin())->get(route('companies.show', $company))->assertOk();
+
+        $page->assertSee('Tickets')->assertSee('Title open')->assertSee('Title in_progress')->assertSee('Title waiting')->assertSee('Title resolved')
+            ->assertSee('Details of waiting')->assertSee('Ticket Person')->assertSee('Holder Agent')->assertDontSee('Other company ticket');
+        $this->assertSame('resolved', $page->viewData('tickets')->last()->status);   // unresolved first
+
+        // An agent sees only their own tickets of that company.
+        $mine = $this->agent();
+        $own = Ticket::factory()->create(['company_id' => $company->company_id, 'contact_id' => $contact->contact_id, 'assigned_to' => $mine->user_id, 'title' => 'Only mine']);
+        $seen = $this->actingAs($mine)->get(route('companies.show', $company))->assertOk()->assertSee('Only mine')->assertDontSee('Title open');
+        $this->assertSame([$own->ticket_id], $seen->viewData('tickets')->pluck('ticket_id')->all());
     }
 
     public function test_reassigning_the_ticket_moves_the_access(): void

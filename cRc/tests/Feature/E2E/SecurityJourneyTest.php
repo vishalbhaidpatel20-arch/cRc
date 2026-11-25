@@ -18,6 +18,7 @@ class SecurityJourneyTest extends TestCase
     {
         return [
             ['GET', '/admin'],
+            ['GET', '/admin/progress'],
             ['GET', '/admin/users'],
             ['GET', '/admin/users/create'],
             ['POST', '/admin/users'],
@@ -40,6 +41,7 @@ class SecurityJourneyTest extends TestCase
             ['GET', '/companies/create'],
             ['POST', '/companies'],
             ['GET', '/companies/1'],
+            ['GET', '/companies/1/logo'],
             ['GET', '/companies/1/edit'],
             ['PUT', '/companies/1'],
             ['PATCH', '/companies/1/active'],

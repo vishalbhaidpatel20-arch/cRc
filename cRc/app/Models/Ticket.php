@@ -46,6 +46,7 @@ class Ticket extends Model
     {
         return [
             'due_at' => 'datetime',
+            'resolved_at' => 'datetime',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];
@@ -59,6 +60,13 @@ class Ticket extends Model
      */
     protected static function booted(): void
     {
+        // Remember when a ticket was resolved (cleared again if it is reopened): the team progress report counts on it.
+        static::saving(function (Ticket $ticket) {
+            if ($ticket->isDirty('status')) {
+                $ticket->resolved_at = $ticket->status === 'resolved' ? now() : null;
+            }
+        });
+
         static::addGlobalScope('agent_visibility', function (Builder $query) {
             $user = Auth::user();
 

@@ -12,6 +12,17 @@
             </select>
             @error($errorKey)<div class="error">{{ $message }}</div>@enderror
             @break
+        @case('file')
+            <label>{{ $f['label'] }}</label>
+            @if($f['value'])
+                <div style="display:flex;align-items:center;gap:.8rem;margin:.3rem 0">
+                    <img src="{{ $f['value'] }}" alt="Current logo" style="width:48px;height:48px;object-fit:contain;border:1px solid #e8eaf0;border-radius:10px;background:#fff">
+                    <label style="display:inline-flex;align-items:center;gap:.3rem;font-weight:400"><input type="checkbox" name="remove_logo" value="1" style="width:auto;margin:0"> Remove this logo</label>
+                </div>
+            @endif
+            <input type="file" name="{{ $f['name'] }}" accept="image/png,image/jpeg,image/webp">
+            @error($errorKey)<div class="error">{{ $message }}</div>@enderror
+            @break
         @case('checkboxes')
             @php($chosen = old($f['name'], $f['value']))
             <label>{{ $f['label'] }}</label>

@@ -252,7 +252,9 @@ class PartialRefreshTest extends TestCase
         // Company page: all its contacts in a full-size grid (no small fixed page size).
         $html = $this->actingAs($admin)->get(route('companies.show', $company))->assertOk()->getContent();
         $this->assertMatchesRegularExpression('/<div class="grid-skeleton" data-total="2"[^>]*>.*?<table class="list" data-grid>/s', $html);
-        $this->assertStringNotContainsString('data-page-size="', $html);   // the attribute (the layout CSS only mentions the name)
+        // Only the tickets grid below the contacts is embedded (5 rows per page); the contacts grid has no page size.
+        $this->assertSame(1, substr_count($html, '<table class="list" data-grid data-page-size="5">'));
+        $this->assertSame(1, substr_count($html, 'data-page-size="'));   // no tickets here, so no placeholder (the layout CSS only mentions the name)
 
         // Modules: inputs belong to their row's form through the form attribute (a grid cell cannot hold a spanning form).
         $modules = $this->get(route('admin.modules.index'))->assertOk()->getContent();

@@ -48,7 +48,7 @@
                 <td class="muted">{{ $f->contact->company->name }}</td>
                 <td>{{ $f->description }}</td>
                 <td>
-                    @if($f->isOverdue())<span class="pill late">Overdue</span> <span class="muted">{{ $f->due_date->format('j M') }}</span>
+                    @if($f->isOverdue())<span class="nw"><span class="pill late">Overdue</span> <span class="muted">{{ $f->due_date->format('j M') }}</span></span>
                     @elseif($f->status === 'pending')<span class="pill fu">{{ ucfirst($f->dueLabel()) }}</span>
                     @else<span class="muted">{{ $f->due_date->format('j M') }}</span>@endif
                 </td>

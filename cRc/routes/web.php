@@ -50,11 +50,13 @@ Route::middleware(['auth', 'active'])->group(function () {
     // (global scopes, App\Support\AgentAccess); anything else is a 404.
     Route::get('/companies', [CompanyController::class, 'index'])->name('companies.index');
     Route::get('/companies/{company}', [CompanyController::class, 'show'])->name('companies.show');
+    Route::get('/companies/{company}/logo', [CompanyController::class, 'logo'])->name('companies.logo');
     Route::get('/contacts', [ContactController::class, 'index'])->name('contacts.index');
     Route::get('/contacts/{contact}', [ContactController::class, 'show'])->name('contacts.show');
 
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/', AdminDashboardController::class)->name('dashboard');
+        Route::get('/progress', \App\Http\Controllers\Admin\ProgressController::class)->name('progress');   // daily check of every agent
 
         // Only admins can create agent accounts. There is no public /register route.
         Route::get('/users', [UserController::class, 'index'])->name('users.index');

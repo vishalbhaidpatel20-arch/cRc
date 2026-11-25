@@ -43,6 +43,20 @@ function Cell({ html, text }) {
     );
 }
 
+// Pixel width a column needs so that none of its cells has to break inside a word, pill or `.nw` (no-wrap) span.
+function unbreakableWidth(rows, i) {
+    const CHAR = 7.4; // average glyph width at 14px, a little generous
+    const EXTRA = 48; // cell padding (both sides) plus pill padding
+    let longest = 0;
+    rows.forEach((row) => {
+        const text = row.text[i] || '';
+        const hasNoWrap = row.html[i].includes('class="nw"') || row.html[i].includes('class="pill');
+        const len = hasNoWrap && !/\s{2,}/.test(text) && text.split(' ').length <= 3 ? text.length : Math.max(0, ...text.split(' ').map((w) => w.length));
+        longest = Math.max(longest, len);
+    });
+    return longest === 0 ? 0 : Math.round(longest * CHAR) + EXTRA;
+}
+
 function Grid({ columns, heads, flex, rows, pageSize, rowHeight }) {
     const columnDefs = React.useMemo(
         () =>
@@ -58,10 +72,12 @@ function Grid({ columns, heads, flex, rows, pageSize, rowHeight }) {
                 suppressHeaderMenuButton: true,
                 flex: flex[i],
                 // Wide enough for the whole header text plus its sort arrows, so no column name is cut to "Follo...".
-                minWidth: title === '' ? 150 : Math.max(110, Math.round(title.length * 8.5) + 52),
+                // Also wide enough for the longest piece of cell text that must not break: one word (so an email or a
+                // "Customization" pill is never split or clipped) or a whole `.nw` span (e.g. "Overdue 17 Nov").
+                minWidth: Math.max(title === '' ? 150 : Math.max(110, Math.round(title.length * 8.5) + 52), unbreakableWidth(rows, i)),
                 cellStyle: { display: 'flex', alignItems: 'center' },
             })),
-        [columns, heads, flex],
+        [columns, heads, flex, rows],
     );
 
     // After a create the new row is highlighted: jump to the page that holds it.

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\MessageTemplate;
+use App\Repositories\Contracts\MessageTemplateRepository;
 use App\Services\TemplateRenderer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,18 +17,12 @@ use Illuminate\View\View;
  */
 class TemplateController extends Controller
 {
-    public function __construct(private TemplateRenderer $renderer) {}
-
-    private function ordered()
-    {
-        return MessageTemplate::query()->orderBy('category')->orderBy('name')->orderBy('channel')->orderBy('template_id');
-    }
+    public function __construct(private TemplateRenderer $renderer, private readonly MessageTemplateRepository $templates) {}
 
     /** Redirect to the (default, active) list page where this template sits, so its highlighted row is visible. */
     private function listRedirect(MessageTemplate $template)
     {
-        $position = $this->ordered()->active()->pluck('template_id')->search($template->template_id);
-        $page = $position === false ? 1 : intdiv($position, config('crc.per_page')) + 1;
+        $page = $this->templates->pageOf($template, config('crc.per_page'));
 
         return redirect()->route('templates.index', $page > 1 ? ['page' => $page] : []);
     }
@@ -37,14 +32,10 @@ class TemplateController extends Controller
         $isAdmin = $request->user()->isAdmin();
         $status = $isAdmin ? $request->query('status', 'active') : 'active';
 
-        $templates = MessageTemplate::query()
-            ->when(in_array($request->query('channel'), MessageTemplate::CHANNELS, true), fn ($q) => $q->where('channel', $request->query('channel')))
-            ->when(in_array($request->query('category'), MessageTemplate::CATEGORIES, true), fn ($q) => $q->where('category', $request->query('category')))
-            ->when($status === 'active', fn ($q) => $q->active())   // scopes from the HasActiveFlag trait
-            ->when($status === 'inactive', fn ($q) => $q->inactive())
-            ->orderBy('category')->orderBy('name')->orderBy('channel')->orderBy('template_id')
-            ->paginate(config('crc.per_page'))
-            ->withQueryString();
+        $channel = in_array($request->query('channel'), MessageTemplate::CHANNELS, true) ? $request->query('channel') : null;
+        $category = in_array($request->query('category'), MessageTemplate::CATEGORIES, true) ? $request->query('category') : null;
+
+        $templates = $this->templates->listing($channel, $category, $status, config('crc.per_page'))->withQueryString();
 
         return view('templates.index', compact('templates', 'status'));
     }
@@ -56,7 +47,7 @@ class TemplateController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $template = MessageTemplate::create($this->validated($request) + ['is_active' => true]);
+        $template = $this->templates->create($this->validated($request) + ['is_active' => true]);
 
         return $this->listRedirect($template)
             ->with('status', "Template {$template->name} created.")
@@ -70,7 +61,7 @@ class TemplateController extends Controller
 
     public function update(Request $request, MessageTemplate $template): RedirectResponse
     {
-        $template->update($this->validated($request, $template));
+        $this->templates->update($template, $this->validated($request, $template));
 
         return $this->listRedirect($template)
             ->with('status', 'Template updated.')

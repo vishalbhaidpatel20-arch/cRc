@@ -41,6 +41,7 @@ class ModuleForm
             self::text('email', 'Email', $company, type: 'email', maxlength: 190),
             self::text('phone', 'Phone', $company, maxlength: 30),
             self::text('city', 'City', $company, maxlength: 80),
+            ['name' => 'logo', 'label' => 'Company logo (PNG, JPG or WebP, up to 2 MB)', 'type' => 'file', 'value' => $company->logoUrl()],
         ];
     }
 

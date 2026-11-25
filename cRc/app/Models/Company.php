@@ -20,7 +20,7 @@ class Company extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['company_code', 'name', 'industry', 'email', 'phone', 'city', 'is_active'];
+    protected $fillable = ['company_code', 'name', 'industry', 'email', 'phone', 'city', 'logo_path', 'is_active'];
 
     protected function casts(): array
     {
@@ -43,6 +43,18 @@ class Company extends Model
     public function contacts(): HasMany
     {
         return $this->hasMany(Contact::class, 'company_id', 'company_id');
+    }
+
+    /** URL of the logo (a login-protected route; the Company scope applies), or null when none was uploaded. */
+    public function logoUrl(): ?string
+    {
+        return $this->logo_path ? route('companies.logo', [$this, 'v' => substr(md5($this->logo_path), 0, 8)]) : null;
+    }
+
+    /** Tickets of this company (the Ticket scope still applies, so an agent counts only their own). */
+    public function tickets(): HasMany
+    {
+        return $this->hasMany(Ticket::class, 'company_id', 'company_id');
     }
 
     /** Free-text search over name, code, city, industry. */

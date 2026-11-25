@@ -5,17 +5,7 @@ namespace App\Models\Concerns;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Shared code for every model with an `is_active` column (Company, Contact, MessageTemplate, User).
- *
- * WHY A TRAIT: these four models already extend different parents (Model, and Authenticatable for User), and PHP allows
- * only one parent class. A trait is a block of methods that PHP copies into each class that says `use HasActiveFlag;`,
- * so the same code is shared without inheritance. Inside the trait, `$this` is the model that uses it.
- *
- * What you get on each model:
- *   Company::active()->get()     only active rows      (a "local scope": method scopeActive, called as active())
- *   Company::inactive()->get()   only inactive rows
- *   $company->isActive()         true / false
- *   $company->toggleActive()     flips is_active and saves (the admin "Activate / Deactivate" button)
+
  *
  * The @method lines only help the editor: Laravel finds scopeActive() at runtime when you call active(), which an IDE
  * cannot see on its own.

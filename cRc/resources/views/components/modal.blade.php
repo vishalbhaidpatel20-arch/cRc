@@ -12,7 +12,7 @@
 @php($marker = $marker ?? $id)
 @php($shouldOpen = $open || ($errors->any() && old('_modal') === $marker))
 <dialog id="{{ $id }}" class="modal {{ $wide ? 'wide' : '' }}" aria-labelledby="{{ $id }}-title" @if($shouldOpen) data-open @endif>
-    <form method="POST" action="{{ $action }}" class="f" data-modal-form>
+    <form method="POST" action="{{ $action }}" class="f" data-modal-form enctype="multipart/form-data">
         @csrf
         @if(strtoupper($method) !== 'POST') @method($method) @endif
         <input type="hidden" name="_modal" value="{{ $marker }}">

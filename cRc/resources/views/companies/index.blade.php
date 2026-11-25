@@ -5,12 +5,28 @@
 
 @push('assets')
 @include('partials.grid-assets')
+<style>
+    .cl-head h2{font-size:1.6rem;color:#1f2933}
+    .cl-sub{margin:.15rem 0 0;font-size:.9rem;color:#7b8794}
+    .cl-name{display:flex;align-items:center;gap:.7rem;min-width:0}
+    .cl-ava{flex:0 0 auto;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:.95rem;color:#fff;background:linear-gradient(135deg,#5B4BDB,#2f80ed)}
+    .cl-ava.has-logo{background:#fff;border:1px solid #e8eaf0;overflow:hidden}
+    .cl-ava img{width:100%;height:100%;object-fit:contain;padding:3px}
+    .cl-name a{font-weight:600}
+    .cl-name small{display:block;color:#7b8794;font-size:.8rem;overflow:hidden;text-overflow:ellipsis}
+    .cl-code{font-size:.8rem;color:#52606d;background:#f1f3f9;border-radius:6px;padding:.1rem .5rem}
+    .filters input[name=q]{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%237b8794' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='M11 11l4 4'/%3E%3C/svg%3E") no-repeat .7rem center;padding-left:2.2rem;border-radius:10px}
+    .filters select{border-radius:10px;background:#fff}
+</style>
 @endpush
 
 @section('content')
 <div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-        <h2 style="margin:0">Companies</h2>
+    <div class="cl-head" style="display:flex;justify-content:space-between;align-items:center;gap:1rem">
+        <div>
+            <h2 style="margin:0">Companies</h2>
+            <p class="cl-sub">{{ $companies->total() }} {{ \Illuminate\Support\Str::plural('company', $companies->total()) }}{{ $status === 'all' ? '' : ' · '.$status }} &middot; open a company to see its contacts and tickets</p>
+        </div>
         {{-- A plain link (works without JavaScript); the script below turns it into a pop-up. --}}
         @if($isAdmin)<a class="btn" id="new-company-link" data-modal="company-modal" href="{{ route('companies.create') }}">+ New company</a>@endif
     </div>
@@ -29,18 +45,25 @@
 <div data-region="results">
     <x-grid-skeleton :total="$companies->count()" />
     <table class="list" data-grid>
-        <tr><th>Code</th><th>Company name</th><th>Industry</th><th>City</th><th>Contacts</th><th>Status</th></tr>
+        <tr><th>Code</th><th data-flex="2.4">Company name</th><th>Industry</th><th>City</th><th>Contacts</th><th>Tickets</th><th>Status</th></tr>
         @forelse($companies as $c)
             <tr @class(['row-new' => $highlight === $c->company_id]) id="company-{{ $c->company_id }}">
-                <td>{{ $c->company_code }}</td>
-                <td><a href="{{ route('companies.show', $c) }}">{{ $c->name }}</a>@if($highlight === $c->company_id) <span class="pill green">New</span>@endif</td>
+                <td><span class="cl-code">{{ $c->company_code }}</span></td>
+                <td>
+                    <div class="cl-name">
+                        @include('partials.company-logo', ['company' => $c, 'class' => 'cl-ava'])
+                        <span style="min-width:0"><a href="{{ route('companies.show', $c) }}">{{ $c->name }}</a>@if($highlight === $c->company_id) <span class="pill green">New</span>@endif
+                            @if($c->email)<small>{{ $c->email }}</small>@endif</span>
+                    </div>
+                </td>
                 <td>{{ $c->industry }}</td>
                 <td>{{ $c->city }}</td>
                 <td>{{ $c->contacts_count }}</td>
-                <td><span class="tag {{ $c->is_active ? '' : 'off' }}">{{ $c->is_active ? 'Active' : 'Inactive' }}</span></td>
+                <td title="Open {{ $c->new_tickets_count }} · Working {{ $c->working_tickets_count }} · Waiting {{ $c->waiting_tickets_count }} · Resolved {{ $c->tickets_count - $c->open_tickets_count }}">{{ $c->tickets_count }}</td>
+                <td><span class="pill {{ $c->is_active ? 'st-resolved' : 'late' }}">{{ $c->is_active ? 'Active' : 'Inactive' }}</span></td>
             </tr>
         @empty
-            <tr><td colspan="6" class="muted">No companies found.</td></tr>
+            <tr><td colspan="7" class="muted">No companies found.</td></tr>
         @endforelse
     </table>
     {{ $companies->links('partials.pager') }}

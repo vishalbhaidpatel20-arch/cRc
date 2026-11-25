@@ -7,6 +7,9 @@ use App\Models\FollowUp;
 use App\Models\Interaction;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Repositories\Contracts\InteractionRepository;
+use App\Repositories\Contracts\TicketRepository;
+use App\Repositories\Contracts\UserRepository;
 use App\Services\TicketCompletion;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,30 +29,33 @@ use Illuminate\View\View;
  */
 class InteractionController extends Controller
 {
+    public function __construct(
+        private readonly InteractionRepository $interactions,
+        private readonly TicketRepository $tickets,
+        private readonly UserRepository $users,
+    ) {}
+
     public function index(Request $request): View
     {
         $user = $request->user();
         $from = $this->dateOrNull($request->query('from'));
         $to = $this->dateOrNull($request->query('to'));
 
-        $interactions = Interaction::query()
-            ->with(['contact.company', 'user', 'ticket', 'followUp'])
-            ->search($request->query('q'))
-            ->when(in_array($request->query('channel'), Interaction::CHANNELS, true), fn ($q) => $q->where('interactions.channel', $request->query('channel')))
-            ->when(in_array($request->query('topic'), Interaction::TOPICS, true), fn ($q) => $q->where('interactions.topic', $request->query('topic')))
-            ->when($request->filled('contact_id'), fn ($q) => $q->where('interactions.contact_id', (int) $request->query('contact_id')))
-            ->when($request->boolean('mine'), fn ($q) => $q->where('interactions.user_id', $user->user_id))
-            ->when($user->isAdmin() && ctype_digit((string) $request->query('user_id')), fn ($q) => $q->where('interactions.user_id', (int) $request->query('user_id')))
-            ->when($from, fn ($q) => $q->where('interactions.interaction_at', '>=', $from->startOfDay()))
-            ->when($to, fn ($q) => $q->where('interactions.interaction_at', '<=', $to->endOfDay()))
-            ->orderByDesc('interactions.interaction_at')
-            ->orderByDesc('interactions.interaction_id')
-            ->paginate(config('crc.per_page'))
-            ->withQueryString();
+        // The controller validates the values and decides who may filter by author; the repository only filters.
+        $interactions = $this->interactions->listing([
+            'q' => $request->query('q'),
+            'channel' => in_array($request->query('channel'), Interaction::CHANNELS, true) ? $request->query('channel') : null,
+            'topic' => in_array($request->query('topic'), Interaction::TOPICS, true) ? $request->query('topic') : null,
+            'contact_id' => $request->filled('contact_id') ? (int) $request->query('contact_id') : null,
+            'mine_user_id' => $request->boolean('mine') ? $user->user_id : null,
+            'user_id' => $user->isAdmin() && ctype_digit((string) $request->query('user_id')) ? (int) $request->query('user_id') : null,
+            'from' => $from,
+            'to' => $to,
+        ], config('crc.per_page'))->withQueryString();
 
         return view('interactions.index', [
             'interactions' => $interactions,
-            'users' => $user->isAdmin() ? User::active()->orderBy('full_name')->get(['user_id', 'full_name']) : collect(),
+            'users' => $user->isAdmin() ? $this->users->activeUsers() : collect(),
         ]);
     }
 
@@ -85,7 +91,7 @@ class InteractionController extends Controller
         if ($request->filled('ticket_id')) {
             // Looked up through the Ticket model on purpose, so the visibility scope applies:
             // an agent cannot link a conversation to a ticket they cannot see.
-            $ticket = Ticket::where('company_id', $contact->company_id)->find($request->input('ticket_id'));
+            $ticket = $this->tickets->findForCompany($contact->company_id, $request->input('ticket_id'));
 
             if (! $ticket) {
                 throw ValidationException::withMessages(['ticket_id' => 'Choose one of your tickets for this contact\'s company.']);
@@ -121,7 +127,7 @@ class InteractionController extends Controller
 
         return DB::transaction(function () use ($user, $contact, $ticket, $data) {
             // user_id always comes from the session, never from the request.
-            $interaction = Interaction::create([
+            $interaction = $this->interactions->create([
                 'contact_id' => $contact->contact_id,
                 'user_id' => $user->user_id,
                 'ticket_id' => $ticket?->ticket_id,

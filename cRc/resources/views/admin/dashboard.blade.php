@@ -20,6 +20,7 @@
     </div>
     <div class="dash-actions">
         <a class="btn" href="{{ route('tickets.index') }}">All tickets</a>
+        <a class="btn outline" href="{{ route('admin.progress') }}">Team progress</a>
         <a class="btn outline" href="{{ route('admin.users.index') }}">Users</a>
         <a class="btn outline" href="{{ route('templates.index') }}">Templates</a>
         <a class="btn outline" href="{{ route('admin.modules.index') }}">Modules</a>
@@ -151,4 +152,5 @@
         @include('partials.conversation-list', ['interactions' => $recent, 'showContact' => true, 'showTicket' => true])
     </div>
 </div>
+
 @endsection

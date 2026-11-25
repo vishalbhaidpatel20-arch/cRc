@@ -3,8 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\CalendarEvent;
-use App\Models\FollowUp;
-use App\Models\Ticket;
+use App\Repositories\Contracts\CalendarEventRepository;
+use App\Repositories\Contracts\FollowUpRepository;
+use App\Repositories\Contracts\TicketRepository;
 use App\Support\UserTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -20,6 +21,12 @@ use Illuminate\View\View;
 class CalendarController extends Controller
 {
     private const ALL_DAY_REMINDER_HOUR = '09:00';
+
+    public function __construct(
+        private readonly CalendarEventRepository $plans,
+        private readonly FollowUpRepository $followUpRepo,
+        private readonly TicketRepository $tickets,
+    ) {}
 
     public function index(Request $request): View
     {
@@ -50,22 +57,16 @@ class CalendarController extends Controller
         $from = $gridStart->format('Y-m-d').' 00:00:00';
         $to = $gridEnd->format('Y-m-d').' 23:59:59';
 
-        $tickets = Ticket::open()->whereNotNull('tickets.due_at')->whereBetween('tickets.due_at', [$from, $to])
-            ->with('company')->orderBy('tickets.due_at')->get()
+        $tickets = $this->tickets->openDueBetween($from, $to)
             ->groupBy(fn ($t) => $t->due_at->format('Y-m-d'));
 
-        $followUps = FollowUp::with('contact.company')
-            ->where('assigned_to', $user->user_id)->where('status', 'pending')
-            ->whereBetween('due_date', [$gridStart->format('Y-m-d'), $gridEnd->format('Y-m-d')])
-            ->orderBy('due_date')->get()
+        $followUps = $this->followUpRepo->pendingBetween($user->user_id, $gridStart->format('Y-m-d'), $gridEnd->format('Y-m-d'))
             ->groupBy(fn ($f) => $f->due_date->format('Y-m-d'));
 
-        $events = CalendarEvent::where('user_id', $user->user_id)
-            ->whereBetween('start_at', [$gridStart->utc()->format('Y-m-d H:i:s'), $gridEnd->utc()->format('Y-m-d H:i:s')])
-            ->orderBy('start_at')->get()
+        $events = $this->plans->forUserBetween($user->user_id, $gridStart->utc()->format('Y-m-d H:i:s'), $gridEnd->utc()->format('Y-m-d H:i:s'))
             ->groupBy(fn ($e) => UserTime::local($e->start_at, $tz)->format('Y-m-d'));
 
-        $overdueQuery = fn () => Ticket::open()->where('tickets.due_at', '<', now());
+
 
         return view('calendar.index', [
             'tz' => $tz,
@@ -77,11 +78,11 @@ class CalendarController extends Controller
             'tickets' => $tickets,
             'followUps' => $followUps,
             'events' => $events,
-            'overdue' => $overdueQuery()->with('company')->orderBy('tickets.due_at')->limit(8)->get(),
-            'overdueTotal' => $overdueQuery()->count(),
-            'dueTodayCount' => Ticket::open()->whereDate('tickets.due_at', $today->format('Y-m-d'))->where('tickets.due_at', '>=', now())->count(),
+            'overdue' => $this->tickets->overdue(8),
+            'overdueTotal' => $this->tickets->overdueCount(),
+            'dueTodayCount' => $this->tickets->dueLaterTodayCount($today->format('Y-m-d')),
             'plansToday' => ($events[$today->format('Y-m-d')] ?? collect())->where('status', 'planned')->count(),
-            'followUpsDue' => FollowUp::where('assigned_to', $user->user_id)->where('status', 'pending')->whereDate('due_date', '<=', $today->format('Y-m-d'))->count(),
+            'followUpsDue' => $this->followUpRepo->dueCount($user->user_id, $today->format('Y-m-d')),
             'reminders' => CalendarEvent::REMINDERS,
         ]);
     }
@@ -90,7 +91,7 @@ class CalendarController extends Controller
     {
         [$data, $local] = $this->validated($request);
 
-        CalendarEvent::create($data + ['user_id' => $request->user()->user_id, 'status' => 'planned']);
+        $this->plans->create($data + ['user_id' => $request->user()->user_id, 'status' => 'planned']);
 
         return $this->backToDay($local)->with('status', 'Added to your calendar.');
     }
@@ -106,7 +107,7 @@ class CalendarController extends Controller
             unset($data['reminded_at']);
         }
 
-        $event->update($data);
+        $this->plans->update($event, $data);
 
         return $this->backToDay($local)->with('status', 'Plan updated.');
     }
@@ -116,7 +117,7 @@ class CalendarController extends Controller
     {
         $this->own($request, $event);
 
-        $event->update(['status' => $event->isDone() ? 'planned' : 'done']);
+        $this->plans->toggleDone($event);
 
         return back()->with('status', $event->isDone() ? 'Marked done.' : 'Back on your plan.');
     }
@@ -126,7 +127,7 @@ class CalendarController extends Controller
         $this->own($request, $event);
         $local = UserTime::local($event->start_at, UserTime::zone($request));
 
-        $event->delete();
+        $this->plans->delete($event);
 
         return $this->backToDay($local)->with('status', 'Removed from your calendar.');
     }

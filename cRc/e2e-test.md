@@ -133,9 +133,11 @@ These are single-feature tests in `tests/Feature/`. They use the same rules as s
 | List check | agent named `Listed Agent` appears on the Users page |
 | Public registration | `GET`/`POST /register` must return 404 |
 
-### CompanyContactTest (milestone 2, 18 tests)
+### CompanyContactTest (milestone 2, 23 tests)
 | Data | Value |
 |---|---|
+| Logo | `Logo Co`: upload a PNG (stored on the private disk, shown from `companies.logo`), replace it (old file deleted), save without a file (kept), tick `remove_logo` (cleared, route 404); `Bad A/B/C` (SVG, PDF, 3 MB) are refused; an agent gets 404 for the logo of a company they do not work with |
+| List and page | `Counted Co` shows "N active · M resolved" with a tooltip per status on the list; the company page lists all its tickets (admin: everyone's, agent: only their own) |
 | Visibility check | company `Visible Co`, contact `Visible Person`, viewed by a restricted agent (`all_companies=0`) |
 | Agent write attempts | company `Hack Co` and rename `Renamed` (both must be refused, 403, nothing saved) |
 | Created company | `Fresh Client`, city `Pune` (code must be `CMP###` built from its id) |
@@ -199,6 +201,16 @@ These are single-feature tests in `tests/Feature/`. They use the same rules as s
 | Follow-ups | summary `Talked about invoices.`, follow-up tomorrow (pending, assigned to the author); past date and `soon` rejected; a 500-character summary is shortened to 255 or less |
 | Dashboard | `Call Dora back` (due today, shown), `Future one`, `Bobs reminder`, `Already done thing` (all hidden), `Missed call` (3 days overdue, flagged) |
 | Modules admin | `Billing`, `Reports`, renamed to `Invoicing`; duplicate, empty and 101-character names rejected |
+
+### TeamProgressTest (8 tests)
+| Data | Value |
+|---|---|
+| Agents | `Anna Agent`, `Ben Agent` (+ `Cara Agent`, `Dan Agent` for verdicts, a deactivated `Gone Agent`); time frozen at 12:00 so today/yesterday are stable |
+| Counts | Anna: 2 resolved today + 1 yesterday, 2 conversations today + 1 yesterday, 1 follow-up done today |
+| Planned work | Anna: ticket due today and resolved, ticket due today open, follow-up due today pending = 1 of 3 (33%); a cancelled follow-up and a ticket due in 3 days do not count |
+| Verdicts | Anna overdue ticket + overdue follow-up = attention; Ben open work and no activity = idle; Cara open work and a conversation = on track; Dan nothing = free; order attention, idle, good, free |
+| Past day | planned ticket still open = attention ("1 of 1 planned item was not completed"); done = "All planned work completed" |
+| Other | agents get 403, guests go to login; invalid or future date shows today; deactivated agents are left out; `resolved_at` is set on resolve and cleared on reopen |
 
 ### AdminDashboardTest (milestone 5, 22 tests)
 | Data | Value |
@@ -361,10 +373,10 @@ notification rows straight away.
 
 Loaded from `database/sql/03_seed.sql` after `php artisan migrate`. Not used by the automated tests.
 
-The dataset has **11 users** (1 admin + 10 agents), **15 user-company grants** and exactly **20 rows in every other
-business table** (companies, product modules, contacts, contact profiles, contact-module tags, tickets, ticket
-assignments, ticket comments, conversations, follow-ups, message templates, notifications, calendar plans). All sample
-users have the password `password`.
+The dataset has **11 users** (1 admin + 10 agents), **15 user-company grants**, **100 tickets** with **96 ticket
+assignments**, and exactly **20 rows in every other business table** (companies, product modules, contacts, contact
+profiles, contact-module tags, ticket comments, conversations, follow-ups, message templates, notifications, calendar
+plans). All sample users have the password `password`.
 
 | Users | Notes |
 |---|---|
@@ -377,8 +389,10 @@ the Users page first (or use the automated tests, which create their own). In `c
 hand-made admin (2 admins + 10 agents = 12 users). Companies are
 CMP001 Acme Traders ... CMP020 Trident Printing, one main contact each (contact N belongs to company N) and one
 ticket each (TKT-0001 ... TKT-0020). Tickets 17 to 20 are unassigned and open, 7 and 14 are resolved, tickets 3, 6, 9
-and 12 were reassigned once (that is why there are 20 assignment rows for 16 assigned tickets). Each assignment has
-one in-app notification. Templates are 10 names in both email and WhatsApp. Dates are relative to the day the seed
+and 12 were reassigned once (that is why there are 20 assignment rows for 16 assigned tickets). Each of those first
+20 assignments has one in-app notification. TKT-0021 ... TKT-0100 add 4 more tickets per company (company N has
+TKT-0021+4(N-1) open, then in progress, waiting and resolved, in that order). The open ticket of companies 1, 6, 11
+and 16 is unassigned; every other new ticket has one "Initial assignment" row by the admin and no notification. Templates are 10 names in both email and WhatsApp. Dates are relative to the day the seed
 was loaded, so "today" and "overdue" always have rows.
 
 Rebuild the dev data from scratch: run `database/sql/00_reset.sql`, then `php artisan migrate`,
@@ -472,3 +486,23 @@ Names: `php artisan test tests/Feature --testdox`.
 ### PartialRefreshTest (partial page refresh and data grid, auto search, pagination, footer, no table flash, all tables, users search; 20 tests)
 
 `public/js/partial.js` sends forms and same-page links with `fetch()` and swaps only the `data-region` areas that changed. The tests cover the server side of that contract: the layout loads the script; logout and login forms carry `data-no-ajax`; every list page has a `results` area and a `flash` area; the admin dashboard has `cards`, `queue` and `workload`; the flash message arrives inside the flash area; a failed pop-up submit (followed through the redirect, like `fetch`) returns the dialog marked `data-open` with its errors, and a normal visit does not; `?new=1` marks the create pop-up open; the contact page keeps its `contact-side`, `log` and `conversations` areas even for an inactive contact. Links to other pages load in place too (only `<main>` is swapped, Back/Forward included). The list tables (companies, contacts, tickets, users, templates, conversations) carry `data-grid` (`<th data-flex="3">` asks for a wider column) and stay as plain tables without JavaScript; `resources/js/grid.jsx` (AG Grid, React) turns them into full-width sortable grids and re-mounts them when `partial.js` fires `partial:updated`. Filter bars have no Search/Filter button (it stays inside `<noscript>`), the search box is 250px wide, and `partial.js` applies the filters as you type (300 ms pause) or change a field. Each grid fills the window height and pages on screen with AG Grid's own pager (rows per page fit the screen and stretch to fill the box, so the grid and its pager are fully visible without scrolling); the server sends up to `config('crc.per_page')` rows (200; tests set 20) and only shows its Previous/Next bar when a list has more rows than that. Every page has a footer, below the fold (visible when you scroll down) (20 per page; users and templates included, and a newly created agent or template redirects to the page where it sits). No flash of the unpaginated table: each grid has a same-height placeholder (`grid-skeleton`, sized by `public/js/grid-size.js`), the raw table is hidden by CSS when JavaScript is on, the grid code is requested from `<head>` (second Vite entry `resources/js/grid.jsx`, pushed only on grid pages), and the grid mounts inside the placeholder. Every data table is a grid: the lists above, a company's contacts (full size, all of them), the Modules page, and small embedded grids with a fixed page size (`data-page-size`) for the dashboard cards (unassigned queue, workload, agent "Next up") and a ticket's assignment history. The Users list has a search bar like the other lists (name, email, phone or role; auto-search, "No users found." when empty). A ticket's details (Company, Raised by, Assigned to, Due, Created) are a two-column grid with a Detail/Value header (checked in `test_the_ticket_details_are_a_grid_with_every_field`). The browser behaviour itself is checked by hand.
+
+### CompanyRepositoryTest (repository layer, phase 1; 6 tests)
+`tests/Unit/Repositories/CompanyRepositoryTest.php`: the `CompanyRepository` interface is bound to `EloquentCompanyRepository`;
+`listing` (status, search, active-contact count), `createWithCode` (CMP### from the new id), `contactsOf` (primary first),
+`pageOf` (list page of a name) and `update`. Data: companies and contacts from the factories, no seed data.
+
+### OtherRepositoriesTest (repository layer, phases 2 and 4; 9 tests)
+`tests/Unit/Repositories/OtherRepositoriesTest.php`: the Contact, MessageTemplate, FollowUp and CalendarEvent interfaces are bound.
+Contacts: `listing` (company, status, search), `formCompanies` (active plus the current one), `createWithExtras` / `updateWithExtras`
+(single primary per company, modules, preferred time), `pageOf`. Templates: `listing` (channel, category, status; category sorts in enum
+order query, bug, ...) and `pageOf`. Follow-ups: `listing` (every filter, one agent or everyone, search), `pendingBetween`, `dueCount`,
+`markDone`, `overdueCount` (everyone), `dueForAgent`. Plans: `forUserBetween` (one owner only), `toggleDone`, `delete`. Data from factories, no seed data.
+
+### TicketUserInteractionRepositoriesTest (repository layer, phase 3; 12 tests)
+`tests/Unit/Repositories/TicketUserInteractionRepositoriesTest.php`: the User, Interaction and Ticket interfaces are bound.
+Users: lists leave soft-deleted agents out, `deletedAgents`, `pageOf`, `createAgent` forces role "agent" (a passed role is ignored) and saves
+companies unless "all", `restore`. Tickets: `createWithNumber` (TKT-####), assignment history, `listing` filters (status, priority, assignee,
+company, overdue) in priority order, dashboard counts, unassigned queue, `workloadPerAgent` (zero-load agents kept, inactive-and-empty left
+out), calendar helpers, and an AGENT only sees their own tickets through the repository. Interactions: `listing` filters (channel, author,
+mine + author both apply, dates), per-contact and per-ticket reads, `create`, and an agent only reads what the scope allows. Data from factories.

@@ -5,17 +5,18 @@ namespace App\Http\Controllers;
 use App\Jobs\SendTicketAssignedNotification;
 use App\Models\Company;
 use App\Models\Contact;
-use App\Models\Interaction;
 use App\Models\Ticket;
-use App\Models\TicketAssignment;
 use App\Models\User;
+use App\Repositories\Contracts\InteractionRepository;
+use App\Repositories\Contracts\TicketRepository;
+use App\Repositories\Contracts\UserRepository;
 use App\Services\TemplateRenderer;
 use App\Services\TicketCompletion;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Str;
+
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -27,6 +28,12 @@ use Illuminate\View\View;
  */
 class TicketController extends Controller
 {
+    public function __construct(
+        private readonly TicketRepository $tickets,
+        private readonly InteractionRepository $interactions,
+        private readonly UserRepository $users,
+    ) {}
+
     public function index(Request $request): View
     {
         $user = $request->user();
@@ -34,22 +41,17 @@ class TicketController extends Controller
         $priority = $request->query('priority');
         $assigned = $request->query('assigned');
 
-        $tickets = Ticket::query()
-            ->with(['company', 'contact', 'assignee'])
-            ->search($request->query('q'))
-            ->when($status === 'open', fn ($q) => $q->open())
-            ->when(in_array($status, Ticket::STATUSES, true), fn ($q) => $q->where('tickets.status', $status))
-            ->when(in_array($priority, Ticket::PRIORITIES, true), fn ($q) => $q->where('tickets.priority', $priority))
-            ->when($request->filled('company_id'), fn ($q) => $q->where('tickets.company_id', $request->query('company_id')))
-            ->when($request->boolean('overdue'), fn ($q) => $q->open()->where('tickets.due_at', '<', now()))
-            // Assignee filter is an admin tool; for agents the global scope already pins it to themselves.
-            ->when($user->isAdmin() && $assigned === 'unassigned', fn ($q) => $q->whereNull('tickets.assigned_to'))
-            ->when($user->isAdmin() && ctype_digit((string) $assigned), fn ($q) => $q->where('tickets.assigned_to', (int) $assigned))
-            ->byPriority()
-            ->orderBy('tickets.created_at')
-            ->orderBy('tickets.ticket_id')
-            ->paginate(config('crc.per_page'))
-            ->withQueryString();
+        // Assignee filter is an admin tool, so the controller only passes it on for admins (for agents the global scope pins it to themselves).
+        $assignedFilter = ! $user->isAdmin() ? null : ($assigned === 'unassigned' ? 'unassigned' : (ctype_digit((string) $assigned) ? (int) $assigned : null));
+
+        $tickets = $this->tickets->listing([
+            'q' => $request->query('q'),
+            'status' => $status,
+            'priority' => $priority,
+            'company_id' => $request->filled('company_id') ? (int) $request->query('company_id') : null,
+            'overdue' => $request->boolean('overdue'),
+            'assigned' => $assignedFilter,
+        ], config('crc.per_page'))->withQueryString();
 
         return view('tickets.index', [
             // Blank ticket for the "New ticket" pop-up; ?new=1&contact_id=5 pre-selects the contact.
@@ -69,13 +71,11 @@ class TicketController extends Controller
         $ticket->load(['company', 'contact.company', 'assignee']);
 
         return view('tickets.show', $renderer->panelData($request, $ticket->contact, $ticket) + [
-            'interactions' => Interaction::with(['contact', 'user'])->where('ticket_id', $ticket->ticket_id)
-                ->orderBy('interaction_at')->orderBy('interaction_id')->get(),
+            'interactions' => $this->interactions->forTicket($ticket->ticket_id),
             'panelContacts' => Contact::where('company_id', $ticket->company_id)->active()
                 ->orderBy('full_name')->get(['contact_id', 'full_name']),
             'ticket' => $ticket,
-            'history' => $ticket->assignments()->with(['fromUser', 'toUser', 'assignedBy'])
-                ->orderBy('assigned_at')->orderBy('assignment_id')->get(),
+            'history' => $this->tickets->history($ticket),
             'agents' => auth()->user()->isAdmin() ? $this->assignableAgents() : collect(),
         ]);
     }
@@ -121,8 +121,7 @@ class TicketController extends Controller
             $contact = Contact::findOrFail($data['contact_id']);
 
             // The company always comes from the contact, so the two can never disagree.
-            $ticket = Ticket::create([
-                'ticket_no' => 'TMP'.Str::random(12),
+            $ticket = $this->tickets->createWithNumber([
                 'company_id' => $contact->company_id,
                 'contact_id' => $contact->contact_id,
                 'assigned_to' => $assigneeId,
@@ -133,11 +132,10 @@ class TicketController extends Controller
                 'description' => $data['description'] ?? null,
                 'due_at' => $data['due_at'] ?? null,
             ]);
-            $ticket->update(['ticket_no' => sprintf('TKT-%04d', $ticket->ticket_id)]);
 
             if ($assigneeId !== null) {
                 $reason = $user->isAdmin() ? 'Assigned at creation' : 'Created by the agent';
-                $this->recordAssignment($ticket, null, $assigneeId, $user, $reason);
+                $this->tickets->recordAssignment($ticket, null, $assigneeId, $user->user_id, $reason);
 
                 if ($assigneeId !== $user->user_id) {
                     SendTicketAssignedNotification::dispatch($ticket->ticket_id, $assigneeId, $user->user_id, $reason)->afterCommit();
@@ -148,7 +146,7 @@ class TicketController extends Controller
         });
 
         // Back to the ticket list, on the page where the new ticket sits, highlighted.
-        $page = intdiv($this->ticketsBefore($ticket), config('crc.per_page')) + 1;
+        $page = $this->tickets->pageOf($ticket, config('crc.per_page'));
 
         return redirect()->route('tickets.index', $page > 1 ? ['page' => $page] : [])
             ->with('status', "Ticket {$ticket->ticket_no} created.")
@@ -181,7 +179,7 @@ class TicketController extends Controller
         ]);
 
         $oldStatus = $ticket->status;
-        $ticket->update($data);
+        $this->tickets->update($ticket, $data);
 
         // An agent just finished their ticket: tell the admin who gave it to them.
         $completion->afterStatusChange($ticket, $oldStatus, $request->user());
@@ -204,14 +202,14 @@ class TicketController extends Controller
 
         $changed = DB::transaction(function () use ($ticket, $newAssignee, $admin, $data) {
             // Lock the row so two admins reassigning at once cannot interleave.
-            $locked = Ticket::withoutGlobalScopes()->lockForUpdate()->findOrFail($ticket->ticket_id);
+            $locked = $this->tickets->lockedForAssignment($ticket->ticket_id);
 
             if ($locked->assigned_to === $newAssignee->user_id) {
                 return false;
             }
 
-            $this->recordAssignment($locked, $locked->assigned_to, $newAssignee->user_id, $admin, $data['reason'] ?? null);
-            $locked->update(['assigned_to' => $newAssignee->user_id]);
+            $this->tickets->recordAssignment($locked, $locked->assigned_to, $newAssignee->user_id, $admin->user_id, $data['reason'] ?? null);
+            $this->tickets->update($locked, ['assigned_to' => $newAssignee->user_id]);
             SendTicketAssignedNotification::dispatch($locked->ticket_id, $newAssignee->user_id, $admin->user_id, $data['reason'] ?? null)->afterCommit();
 
             return true;
@@ -227,38 +225,6 @@ class TicketController extends Controller
         return redirect($target)->with('status', "{$ticket->ticket_no} assigned to {$newAssignee->full_name}.");
     }
 
-    /**
-     * How many tickets the default list (open ones, priority first, then oldest, then id) shows before
-     * this one. Uses the Ticket scope, so for an agent it only counts their own tickets.
-     */
-    private function ticketsBefore(Ticket $ticket): int
-    {
-        $rank = ['critical' => 1, 'high' => 2, 'medium' => 3, 'low' => 4][$ticket->priority];
-        $field = "FIELD(tickets.priority, 'critical', 'high', 'medium', 'low')";
-
-        return Ticket::open()->where(function ($q) use ($field, $rank, $ticket) {
-            $q->whereRaw("$field < ?", [$rank])
-                ->orWhere(function ($q) use ($field, $rank, $ticket) {
-                    $q->whereRaw("$field = ?", [$rank])->where(function ($q) use ($ticket) {
-                        $q->where('tickets.created_at', '<', $ticket->created_at)
-                            ->orWhere(fn ($q) => $q->where('tickets.created_at', $ticket->created_at)->where('tickets.ticket_id', '<', $ticket->ticket_id));
-                    });
-                });
-        })->count();
-    }
-
-    private function recordAssignment(Ticket $ticket, ?int $from, ?int $to, User $by, ?string $reason): void
-    {
-        TicketAssignment::create([
-            'ticket_id' => $ticket->ticket_id,
-            'from_user' => $from,
-            'to_user' => $to,
-            'assigned_by' => $by->user_id,
-            'reason' => $reason,
-            'assigned_at' => now(),
-        ]);
-    }
-
     /** Only active, not deleted agents can receive tickets (Rule::exists ignores SoftDeletes, so deleted_at is checked here). */
     private function assignableAgentRule()
     {
@@ -267,7 +233,7 @@ class TicketController extends Controller
 
     private function assignableAgents()
     {
-        return User::where('role', User::ROLE_AGENT)->active()->orderBy('full_name')->get(['user_id', 'full_name']);
+        return $this->users->activeAgents();
     }
 
     /** Active contacts of active companies, grouped by company name for the dropdown. */
