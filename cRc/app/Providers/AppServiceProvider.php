@@ -5,7 +5,6 @@ namespace App\Providers;
 use App\Repositories\Contracts\CalendarEventRepository;
 use App\Repositories\Contracts\CompanyRepository;
 use App\Repositories\Contracts\ContactRepository;
-use App\Repositories\Contracts\FollowUpRepository;
 use App\Repositories\Contracts\InteractionRepository;
 use App\Repositories\Contracts\MessageTemplateRepository;
 use App\Repositories\Contracts\TicketRepository;
@@ -13,11 +12,11 @@ use App\Repositories\Contracts\UserRepository;
 use App\Repositories\EloquentCalendarEventRepository;
 use App\Repositories\EloquentCompanyRepository;
 use App\Repositories\EloquentContactRepository;
-use App\Repositories\EloquentFollowUpRepository;
 use App\Repositories\EloquentInteractionRepository;
 use App\Repositories\EloquentMessageTemplateRepository;
 use App\Repositories\EloquentTicketRepository;
 use App\Repositories\EloquentUserRepository;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -31,7 +30,6 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(CompanyRepository::class, EloquentCompanyRepository::class);
         $this->app->bind(ContactRepository::class, EloquentContactRepository::class);
         $this->app->bind(MessageTemplateRepository::class, EloquentMessageTemplateRepository::class);
-        $this->app->bind(FollowUpRepository::class, EloquentFollowUpRepository::class);
         $this->app->bind(CalendarEventRepository::class, EloquentCalendarEventRepository::class);
         $this->app->bind(UserRepository::class, EloquentUserRepository::class);
         $this->app->bind(InteractionRepository::class, EloquentInteractionRepository::class);
@@ -43,6 +41,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // The sidebar's "Modules" panel lists every product module on each signed-in page.
+        View::composer('partials.sidebar', fn ($view) => $view->with('sideModules', app(ContactRepository::class)->modules()));
     }
 }

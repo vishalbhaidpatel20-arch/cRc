@@ -8,8 +8,14 @@ use Illuminate\Support\Collection;
 
 interface ContactRepository extends Repository
 {
-    /** Contacts for the list page: search, one company, "active" / "inactive" / any other value = all, by name. */
-    public function listing(?string $search, ?int $companyId, string $status, int $perPage): LengthAwarePaginator;
+    /**
+     * Contacts for the list page: search, one company, "active" / "inactive" / any other value = all, by name.
+     * $filters (optional): phone (part of the phone or WhatsApp number), email (part of it), contacted_after /
+     * contacted_before (moments, compared with last_contacted_at), never_contacted (bool).
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    public function listing(?string $search, ?int $companyId, string $status, int $perPage, array $filters = []): LengthAwarePaginator;
 
     /** Every company (id, name), for the list's company filter. */
     public function filterCompanies(): Collection;

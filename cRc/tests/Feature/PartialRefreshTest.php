@@ -184,7 +184,22 @@ class PartialRefreshTest extends TestCase
         $grid = file_get_contents(resource_path('js/grid.jsx'));
         $this->assertStringContainsString('pagination={true}', $grid);
         $this->assertStringContainsString('paginationPageSize={pageSize}', $grid);
+        $this->assertStringContainsString('paginationPageSizeSelector={window.crcPageSizes}', $grid);
+        $this->assertStringContainsString('var SIZES = [6, 10, 20];', file_get_contents(public_path('js/grid-size.js')));
         $this->assertSame(200, (int) (require config_path('crc.php'))['per_page']);
+    }
+
+    public function test_only_one_table_list_pages_ask_for_no_footer(): void
+    {
+        $admin = \App\Models\User::factory()->admin()->create();
+        $marker = '<div hidden data-no-footer></div>';
+
+        foreach (['companies.index', 'contacts.index', 'tickets.index', 'interactions.index', 'templates.index', 'notifications.index', 'admin.modules.index'] as $name) {
+            $this->actingAs($admin)->get(route($name))->assertOk()->assertSee($marker, false);
+        }
+        foreach (['admin.dashboard', 'admin.users.index', 'calendar.index'] as $name) {
+            $this->actingAs($admin)->get(route($name))->assertOk()->assertDontSee($marker, false)->assertSee('js/footer.js', false);
+        }
     }
 
     public function test_every_page_has_the_footer(): void

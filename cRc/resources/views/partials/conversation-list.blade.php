@@ -10,15 +10,6 @@
             <div style="white-space:pre-wrap;overflow-wrap:anywhere">{{ $i->summary }}</div>
             <div class="hist-tags">
                 <span class="pill {{ $i->topic }}">{{ ucfirst(str_replace('_', ' ', $i->topic)) }}</span>
-                @if($i->followUp && $i->followUp->status === 'pending')
-                    @if($i->followUp->isOverdue())
-                        <span class="pill late">Follow-up overdue</span>
-                    @else
-                        <span class="pill fu">Follow up {{ $i->followUp->dueLabel() }}</span>
-                    @endif
-                @elseif($i->followUp && $i->followUp->status === 'done')
-                    <span class="pill done">Follow-up done</span>
-                @endif
                 @if($showTicket ?? false)
                     @if($i->ticket)
                         <a class="pill" href="{{ route('tickets.show', $i->ticket) }}">{{ $i->ticket->ticket_no }}</a>

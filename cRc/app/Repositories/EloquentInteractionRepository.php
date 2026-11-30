@@ -21,7 +21,7 @@ class EloquentInteractionRepository implements InteractionRepository
             'mine_user_id' => null, 'user_id' => null, 'from' => null, 'to' => null];
 
         return $this->query()
-            ->with(['contact.company', 'user', 'ticket', 'followUp'])
+            ->with(['contact.company', 'user', 'ticket'])
             ->search($f['q'])
             ->when($f['channel'] !== null, fn ($q) => $q->where('interactions.channel', $f['channel']))
             ->when($f['topic'] !== null, fn ($q) => $q->where('interactions.topic', $f['topic']))
@@ -37,7 +37,7 @@ class EloquentInteractionRepository implements InteractionRepository
 
     public function latestForContact(int $contactId, int $limit): Collection
     {
-        return $this->query()->with(['user', 'ticket', 'followUp'])->where('contact_id', $contactId)
+        return $this->query()->with(['user', 'ticket'])->where('contact_id', $contactId)
             ->orderByDesc('interaction_at')->orderByDesc('interaction_id')->limit($limit)->get();
     }
 
@@ -54,7 +54,13 @@ class EloquentInteractionRepository implements InteractionRepository
 
     public function latest(int $limit): Collection
     {
-        return $this->query()->with(['contact', 'user', 'ticket', 'followUp'])
+        return $this->query()->with(['contact', 'user', 'ticket'])
+            ->latest('interaction_at')->latest('interaction_id')->limit($limit)->get();
+    }
+
+    public function latestByUser(int $userId, int $limit): Collection
+    {
+        return $this->query()->with(['contact', 'user', 'ticket'])->where('user_id', $userId)
             ->latest('interaction_at')->latest('interaction_id')->limit($limit)->get();
     }
 

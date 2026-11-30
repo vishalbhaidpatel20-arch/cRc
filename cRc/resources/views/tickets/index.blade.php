@@ -8,6 +8,7 @@
 @endpush
 
 @section('content')
+<div hidden data-no-footer></div>
 <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center">
         <h2 style="margin:0">{{ $isAdmin ? 'Tickets' : 'My tickets' }}</h2>
@@ -56,7 +57,7 @@
             @if($isAdmin)<th>Assigned to</th>@endif<th>Due</th></tr>
         @forelse($tickets as $t)
             <tr @class(['row-new' => $highlight === $t->ticket_id]) id="ticket-{{ $t->ticket_id }}">
-                <td><a href="{{ route('tickets.show', $t) }}">{{ $t->ticket_no }}</a>@if($highlight === $t->ticket_id) <span class="pill green">New</span>@endif</td>
+                <td><a href="{{ route('tickets.show', $t) }}">{{ $t->ticket_no }}</a>@if($highlight === $t->ticket_id) <span class="pill green">New</span>@endif @include('partials.pin-button', ['type' => 'ticket', 'id' => $t->ticket_id])</td>
                 <td>{{ $t->title }}</td>
                 <td>{{ $t->company->name }}<br><span class="muted">{{ $t->contact->full_name }}</span></td>
                 <td><span class="pill {{ $t->topic }}">{{ ucfirst($t->topic) }}</span></td>

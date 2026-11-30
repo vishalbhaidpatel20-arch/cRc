@@ -6,6 +6,7 @@
 @endpush
 
 @section('content')
+<div hidden data-no-footer></div>
 <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center">
         <h2 style="margin:0">Notifications</h2>
@@ -30,7 +31,7 @@
         @forelse($notifications as $n)
             @php($p = \App\Support\NotificationPresenter::present($n, isset($visibleTickets[$n->data['ticket_id'] ?? 0])))
             <tr id="notification-{{ $n->id }}">
-                <td>@if($n->read_at)<span class="pill done">Read</span>@else<span class="pill green">New</span>@endif</td>
+                <td>@if($n->read_at)<span class="pill done">Read</span>@else<span class="pill green">New</span>@endif @include('partials.pin-button', ['type' => 'notification', 'id' => $n->id])</td>
                 <td><span class="bell-tag {{ $p['kind'] }}">{{ $p['tag'] }}</span></td>
                 <td><a href="{{ route('notifications.open', $n->id) }}">{{ $p['text'] }}</a>@if($p['detail']) <span class="muted">({{ $p['detail'] }})</span>@endif</td>
                 <td class="muted" title="{{ $n->created_at->format('d M Y H:i') }}">{{ $n->created_at->diffForHumans() }}</td>

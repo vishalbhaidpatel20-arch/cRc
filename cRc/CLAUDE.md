@@ -1,7 +1,7 @@
 # Project: Client Support Desk (cRc)
 
 Internal support desk: a software company tracks its 10 client companies, the client employees it talks to
-(contacts), tickets, conversations and follow-ups. Clients never log in. Planning docs live one folder up
+(contacts), tickets and conversations. Clients never log in. Planning docs live one folder up
 (`../project-scope.md`, `../implementation-plan.md`, `../tech-stack.md`). The git repo root is `CDM/`, not `cRc/`.
 
 ## Status
@@ -22,16 +22,28 @@ Internal support desk: a software company tracks its 10 client companies, the cl
 - Models with `is_active` (Company, Contact, MessageTemplate, User) use the `App\Models\Concerns\HasActiveFlag` trait: write
   `Model::active()` / `->inactive()`, `$model->isActive()`, `$model->toggleActive()`, not `where('is_active', 1)` (except in
   `Rule::exists`, raw `DB::table` and collections, which a model trait cannot reach). Test: `tests/Unit/Models/HasActiveFlagTest.php`.
-- Repositories (`app/Repositories`, Company, Contact, MessageTemplate, FollowUp, CalendarEvent, User, Interaction, Ticket): controllers take an interface (`App\Repositories\Contracts\CompanyRepository`), bound to the Eloquent class in `AppServiceProvider`. A repository only reads and writes; it never decides access (global scopes and policies stay the single source) and never calls `withoutGlobalScopes()`. Base: `Contracts\Repository` + `EloquentRepository`. Test: `tests/Unit/Repositories/`. Who may see which rows stays in the controller or policy (e.g. an agent sees only their own follow-ups: the controller passes `assignedTo`); calendar plans are listed only through the owner id. `TicketRepository::lockedForAssignment()` is the one method that skips the Ticket scope (admin assignment lock); jobs still use `Ticket::withoutGlobalScopes()` themselves. `InteractionRepository` has no update or delete (the log is append-only). New query? Add it to the repository (interface + Eloquent class + a test in `tests/Unit/Repositories/`), not to the controller. Still direct in controllers on purpose: small one-off lookups for pickers and validation (`Company::active()`, `Contact::whereKey()` for the agent-visibility check, `User::findOrFail` after `Rule::exists`), `Admin\ModuleController` (ProductModule), `NotificationController`, `FollowUp::create` when logging a conversation. Jobs and services (`AccountRemoval`, `TicketCompletion`, `EventReminders`) keep using models: they are system code.
+- Pins (`public/js/pins.js`, `partials/pin-button`): every data table with rows worth keeping on top has them (lists, dashboard,
+  progress, company and agent page tables; NOT the ticket's detail and assignment-history tables). 3 per KIND (company, contact,
+  interaction, ticket, user, deleted, template, module, notification), shared between tables of that kind. New data table: include
+  the button in its name cell and add a new kind to `NAMES` in `pins.js`. BROWSER ONLY, at the user's request: `localStorage` per user (kind and id only), no table, route or server code.
+  Do not move pins to the database. `grid.jsx` keeps pinned rows on top after sorting. NO pin column (the user found it extra):
+  the button sits at the right edge of the name cell (Conversations: the When cell), shown on row hover, always on pinned rows
+  and faintly on touch screens. A pinned row beyond the server's first 200 rows is not pulled forward. Test: `PinTest` (markup only).
+- Where am I: `partials/breadcrumbs` (first thing in `<main>`, `data-sync` NOT `data-region`: a new region on every page would
+  break how `partial.js` compares pages) builds "Dashboard › Companies › Company › Contact › Ticket" from the route name; add
+  every new page route to its `match`. The header link of the section is `active` (`#nav-links` is `data-sync`). Test: `BreadcrumbTest`.
+- List filters: Companies has City and Industry (values from `CompanyRepository::filterValues`, scoped); Contacts has phone (also
+  WhatsApp), email and "last contacted" (today / 7 days / 30 days / older / never). Test: `ListFilterTest`.
+- Repositories (`app/Repositories`, Company, Contact, MessageTemplate, CalendarEvent, User, Interaction, Ticket): controllers take an interface (`App\Repositories\Contracts\CompanyRepository`), bound to the Eloquent class in `AppServiceProvider`. A repository only reads and writes; it never decides access (global scopes and policies stay the single source) and never calls `withoutGlobalScopes()`. Base: `Contracts\Repository` + `EloquentRepository`. Test: `tests/Unit/Repositories/`. Who may see which rows stays in the controller or policy ; calendar plans are listed only through the owner id. `TicketRepository::lockedForAssignment()` is the one method that skips the Ticket scope (admin assignment lock); jobs still use `Ticket::withoutGlobalScopes()` themselves. `InteractionRepository` has no update or delete (the log is append-only). New query? Add it to the repository (interface + Eloquent class + a test in `tests/Unit/Repositories/`), not to the controller. Still direct in controllers on purpose: small one-off lookups for pickers and validation (`Company::active()`, `Contact::whereKey()` for the agent-visibility check, `User::findOrFail` after `Rule::exists`), `Admin\ModuleController` (ProductModule), `NotificationController`. Jobs and services (`AccountRemoval`, `TicketCompletion`, `EventReminders`) keep using models: they are system code.
 - Never hard-delete users, companies or contacts: deactivate with `is_active`. FKs use RESTRICT for history,
   CASCADE for child rows, SET NULL for optional links (see `database/sql/01_schema.sql`).
 - Deleting an agent (`AccountRemoval`, admin Users page or the agent's own Account page) is a SOFT delete: `User` uses
   `SoftDeletes`, so the row keeps its details but leaves every Eloquent query, list, picker and login. Relations that show
-  history (`Ticket::assignee`, `TicketAssignment` from/to/by, `Interaction::user`, `FollowUp::assignee`, `CalendarEvent::owner`)
+  history (`Ticket::assignee`, `TicketAssignment` from/to/by, `Interaction::user`, `CalendarEvent::owner`)
   use `->withTrashed()`. `Rule::exists('users')` and raw `DB::table('users')` ignore SoftDeletes: add `whereNull('deleted_at')`.
   A deleted agent's email stays taken (unique index). `User::isRemoved()` means `trashed()`. Admins restore a deleted agent from
   the "Deleted agents" list on the Users page (`PATCH /admin/users/{user}/restore`, route `->withTrashed()`, `data-region="deleted"`):
-  the account comes back active, but queued tickets and cancelled follow-ups are not handed back automatically.
+  the account comes back active, but queued tickets are not handed back automatically.
 - There is NO public registration. Only admins create agents (`Admin\UserController`); role is forced to `agent`
   server-side. Do not add a `/register` route.
 - Access control: `role:admin` / `role:agent` middleware plus `active` (logs out deactivated users). Agents see only what
@@ -41,8 +53,7 @@ Internal support desk: a software company tracks its 10 client companies, the cl
   admins and code with nobody signed in are unfiltered. Anything else is a 404 (not 403). Reassigning a ticket moves the
   access. An agent with no tickets sees no companies or contacts and cannot open a ticket (`TicketController::store` checks
   the contact through the scoped model: `Rule::exists` and `DB::table` bypass the scopes, never use them for agent requests).
-  Belongs-to relations from a visible row (`Ticket::company/contact`, `Contact::company`, `Interaction::contact`,
-  `FollowUp::contact`) skip the scope so a view never gets null. The `all_companies` / selected-companies setting on an agent
+  Belongs-to relations from a visible row (`Ticket::company/contact`, `Contact::company`, `Interaction::contact`) skip the scope so a view never gets null. The `all_companies` / selected-companies setting on an agent
   is stored but not used for access. Tests: `$this->workAt($agent, $contactOrCompany)` gives the agent a resolved ticket
   there; `agentsWorkAtEveryNewContact(...)` for page tests (tests/TestCase.php).
 - Tickets: agent-only visibility lives in ONE place, the `Ticket` global scope (`agent_visibility`), backed by
@@ -51,17 +62,41 @@ Internal support desk: a software company tracks its 10 client companies, the cl
   assign or reassign (`POST /tickets/{id}/assign`, `TicketPolicy::assign`); every assignment writes a
   `ticket_assignments` row and sends the in-app `TicketAssigned` notification. A ticket's company always comes from
   its contact. Agent-created tickets are auto-assigned to the agent. Tickets are never deleted.
-- Ticket statuses (`Ticket::STATUSES`): open, in_progress, waiting, resolved. `Ticket::CLOSED_STATUSES` (resolved) is final;
+- Ticket statuses (`Ticket::STATUSES`): open, in_progress, waiting, resolved. `Ticket::CLOSED_STATUSES` (resolved) is final. Status only moves FORWARD (the user's rule: open, in_progress,
+  waiting, resolved; skipping is fine, never back, no reopening): `Ticket::nextStatuses()` / `canMoveTo()` drive both
+  dropdowns and are checked by `TicketController::update` and the log form; the model itself does not forbid it;
   use `Ticket::open()` / `isClosed()` rather than comparing with `'resolved'` by hand. Show a status with `Ticket::statusLabel()`. The status changes from the ticket Edit pop-up or from the "Ticket status" dropdown of the
   "Log a conversation" form (`ticket_status`, empty = keep; on the contact page only with a ticket picked; `TicketPolicy::update`).
   Only "resolved" by the holding agent sends `TicketCompleted` (`App\Services\TicketCompletion`, shared by both forms).
-- Left sidebar (`partials/sidebar`, `public/js/sidebar.js`): a 96px rail (= header padding x2 + 48px logo, so the tiles line up
-  under the header logo) with a "Tickets" heading and one tile per status (All, Open, In progress, Waiting, Resolved): each in
-  its status colour (same as the `pill st-*` table labels), an icon, a short label and a count badge (Ticket scope, so agents
-  count only their own); full name + count in `aria-label`; the active tile (server-side and `sidebar.js`) is filled with a bar on
-  the left. It carries `data-sync`: `partial.js` copies any `[data-sync][id]` element outside `<main>` from each in-place
-  response, so counts stay current. Always visible on signed-in pages, beside `<main>` inside `.app-body` (NOT in the header
-  nav), sticky; a row on top under 860px.
+- Phones and tablets: every page must work from 320px wide with NO horizontal page scroll (wide grids scroll inside themselves). The
+  responsive rules are one block near the END of the layout `<style>` (they override the base rules; page CSS in `@push('assets')`
+  comes later still, so page-specific small-screen rules go in that page's own `<style>`). Breakpoints: 1100px the header links fold
+  into a menu (`.nav-toggle` + `#nav-links`, a native popover; closed by `sidebar.js` after a link); 920px `.contact-grid` stacks;
+  860px the sidebar rail becomes a row on top (`<main>` must stay `flex:1 0 auto` there, or the footer covers it); 640px name and
+  Log out move into the menu (`.nav-account`: put any new header-bar account link there too), pop-ups and the bell panel use the
+  full width, the grid pager drops its row count, calendar entries become coloured bars. `pointer:coarse` gives 16px fields (stops
+  iOS zoom) and bigger buttons. Avoid fixed pixel widths and `minmax(240px,..)` without `min(240px,100%)`. Check new pages at
+  360, 768 and 1366px.
+- Left sidebar (`partials/sidebar`, `public/js/sidebar.js`): a compact 72px rail (= header left padding x2 + 48px logo, so the tiles line up
+  under the header logo) with two buttons, "Modules" first and then "Tickets". "Modules" opens a strip that slides out from just below the navbar
+  (`popover="manual"` at the user's request: only the Modules button closes it; one slim row, `‹ ›` buttons plus wheel/swipe,
+  no visible scrollbar with JavaScript; the user does NOT want it wrapped). "Tickets" is a `<details>` (the user's request: NOT
+  a strip like Modules): its statuses open right under the button, inside the rail (its status tiles the SAME size as the module tiles, 44px icons: the user wants every sidebar component equal; under 860px as a drop-down over the page,
+  closed after a choice). `sidebar.js` re-opens both after navigation (`sessionStorage`). Tickets: one tile per status (All, Open, In progress, Waiting, Resolved) in its status colour, no
+  counts; the active tile (server-side and `sidebar.js`) is filled with a bar on the left. Modules panel: every product module
+  with a logo (`partials/module-icon`, picked from words in the name, with a general fallback; names stay admin-entered), for
+  all signed-in users; its title is just "All" (admins manage modules from the dashboard quick link). The list comes from `ContactRepository::modules()` through a view
+  composer in `AppServiceProvider`. Module names are therefore on every page: tests that check a module is absent must look
+  inside `<main>`. The rail carries `data-sync`: `partial.js` copies any `[data-sync][id]` element outside `<main>` from each
+  in-place response. Always visible on signed-in pages, beside `<main>` inside `.app-body` (NOT in the header nav), sticky and it must NOT move while scrolling (the sticky box is only as tall as its buttons;
+  `.app-body` paints the full-height strip; it stays sticky under 860px too). Pages with little content must not scroll: no
+  forced `min-height` on `<main>`. The footer shows ONLY where the content is longer than the screen (`public/js/footer.js`);
+  one-table list pages never show it (`<div hidden data-no-footer></div>` in the view: add it to new list pages). A
+  row on top under 860px.
+- Recent pages (`partials/recent`, `public/js/recent.js`): HOVERING the header cRc logo (arrow down from the keyboard) shows a slide-out strip; a click still goes to the dashboard. The strip has with the pages
+  visited in this tab (newest first with the date and time of the last visit, up to 50 in one scrolling row, current one left out), and a "Dashboard" link (no "Clear" button: the user had it removed). Browser-only: `sessionStorage`
+  keyed by user id and cleared on log out (titles can name contacts and tickets); nothing goes to the server. Without
+  JavaScript, and on touch screens, the logo is just the dashboard link. Test: `RecentPagesTest` (markup only).
 - Grid look: the AG Grid theme lives in `resources/js/grid.jsx` (`crcTheme`, `themeQuartz.withParams`: blue header, striped and
   hover rows, rounded corners); sortable columns always show sort arrows; each column is at least as wide as its header text.
   Do NOT change row/header/pager heights there (`grid-size.js` computes the grid height). Ticket Type/Status and user
@@ -73,20 +108,20 @@ Internal support desk: a software company tracks its 10 client companies, the cl
   through the `Ticket` model so the visibility scope applies (never `Rule::exists('tickets')`, which bypasses it). The
   author (`user_id`) always comes from the session. The DB trigger keeps `contacts.last_contacted_at` current.
 - Contact page (`contacts/show`): two columns (details, module tags, "Prefers" on the left; log form above the
-  history on the right). The log form can save a "Follow up on" date, which creates a pending `follow_ups` row for the
-  author; the agent dashboard lists follow-ups due today or overdue with "Mark done" (owner or admin only). Product
+  history on the right).  Product
   modules (`product_modules`) are managed by admins under `/admin/modules` and ticked per contact in the contact form;
   the contact's best time to reach is stored in `contact_profiles.preferred_time`. The template picker fills the
   message box with a few lines of JavaScript (all templates are rendered server-side into `data-` attributes; a
   `<noscript>` form falls back to `?template=ID`). Channel display names come from `Interaction::channelLabel()`.
 - Dashboard design: both dashboards share one look: a `.dash-hero` header (greeting and date are filled in by a tiny inline script from the
   browser's clock, because the server runs in UTC), `<x-stat>` icon cards (tone: brand/info/good/warn/bad), `.panel` blocks in a 2/3 + 1/3
-  `.dash-grid`, `partials.dash-bars` for the breakdown bars. `main:has(.dash-hero)` makes them full width (and `main:has(.contact-grid)` the contact page). Both dashboards' headings are
+  `.dash-grid`, `partials.dash-bars` for the breakdown bars. Do not pair a tall list with a short panel (it leaves a blank):
+  on the admin dashboard Workload and Recent conversations are full width, the conversations as cards (`.hist-grid`). `main:has(.dash-hero)` makes them full width (and `main:has(.contact-grid)` the contact page). Both dashboards' headings are
   "<First name>'s dashboard" (the `<title>` stays "Admin dashboard" / "Agent dashboard"). Keep the strings the tests pin ("Welcome, <name>", "Unassigned queue",
   "Workload per agent", "assigned by <admin>", the quick-link URLs). Panels that change in place carry `data-region` names (admin: `cards`,
-  `queue`, `workload`; agent: `agent-stats`, `agent-next`, `agent-followups`, `agent-assigned`, `agent-priority`).
+  `queue`, `workload`; agent: `agent-stats`, `agent-next`, `agent-assigned`, `agent-priority`).
 - Admin dashboard (`Admin\DashboardController`, `/admin`): admin only. Cards (open, unassigned, critical, overdue,
-  conversations today, follow-ups overdue), the unassigned queue (priority, then oldest) with an inline assign form
+  conversations today), the unassigned queue (priority, then oldest) with an inline assign form
   that posts to `tickets.assign` with `from=dashboard` (the only redirect value honoured), and workload per agent
   (LEFT JOIN with the status condition in ON so zero-load agents appear; a deactivated agent still holding open
   tickets is shown and flagged). The navbar has no Tickets/Templates/Modules links: admins reach Templates, Modules
@@ -134,7 +169,7 @@ Internal support desk: a software company tracks its 10 client companies, the cl
 - Data grid: list tables (companies, contacts, tickets, users, templates, conversations) are `<table class="list" data-grid>` inside the
   `results` area. `resources/js/grid.jsx` (AG Grid + React, loaded by `resources/js/app.js` through `@vite`) replaces each with a
   full-width sortable grid built from the table's cells (cell HTML is kept, so links, tags and forms still work); `main` goes
-  full width via `main:has(.grid-host)`; the admin and agent dashboards are full width too (`main:has(.dash-hero)`). Paging and filtering stay server-side: every grid shows a fixed 6 rows per page with AG Grid's own simple pager (first/previous/"Page 1 of N"/next/last; no page-size dropdown and no "go to page" box). The size is `PAGE_SIZE` in `public/js/grid-size.js` (`crcGridLayout(total)`, shared by the placeholder and `grid.jsx`): a grid is as tall as its rows on the page (at most 6 rows of 56px plus header and pager), long text clipped to 2 lines with a hover tip. The server sends up to `config('crc.per_page')` rows (200, env `CRC_PER_PAGE`; `tests/TestCase.php` sets 20) and `partials.pager` is only a fallback bar for bigger lists or no JavaScript (inside the `results` area; 20 per page; after a create, redirect to the page where the new row sits). The plain table is the no-JavaScript fallback,
+  full width via `main:has(.grid-host)`; the admin and agent dashboards are full width too (`main:has(.dash-hero)`). Paging and filtering stay server-side: every grid has AG Grid's own pager (first/previous/"Page 1 of N"/next/last, no "go to page" box) with a "Page Size" dropdown of 6, 10 or 20 (user's request). The choice is one `localStorage` value for all grids (`SIZES` in `public/js/grid-size.js`, 6 by default; `crcGridLayout(total)` is shared by the placeholder and `grid.jsx`): a grid is as tall as its rows on the page (rows of 56px plus header and pager). The user does NOT want the page to scroll because more rows were chosen: on one-table list pages above 860px rows are compressed to fit the window (down to 36px; `.grid-compact` keeps TWO lines per cell in smaller type: never hide or one-line cell content, the user saw "Primary" cut to "Pri...") and the rest scrolls inside the grid, long text clipped to 2 lines with a hover tip. The server sends up to `config('crc.per_page')` rows (200, env `CRC_PER_PAGE`; `tests/TestCase.php` sets 20) and `partials.pager` is only a fallback bar for bigger lists or no JavaScript (inside the `results` area; 20 per page; after a create, redirect to the page where the new row sits). The plain table is the no-JavaScript fallback,
   and empty lists keep their "No ... found" row. `partial.js` fires `partial:updated` after a swap so grids re-mount. New list
   tables: add `data-grid` (`<th data-flex="3">` = wider column; header cells = columns, one `<td>` per column, no colspan rows except the empty message).
   Cell text wraps to 2 lines (the cell span in grid.jsx needs `minWidth: 0` and `whiteSpace: 'normal'`: AG cells are nowrap flex containers,
@@ -144,7 +179,7 @@ Internal support desk: a software company tracks its 10 client companies, the cl
   form keeps `data-no-ajax`. Its page CSS is pushed to `<head>` with `@push('assets')`; the small-screen `@media` rule must stay LAST so it
   overrides the base rules (the brand panel hides under 900px).
 - Calendar (`CalendarController`, `/calendar`, a calendar icon beside the bell in the header, for everyone): a month grid of tickets by due date
-  (overdue red; agents only their own via the Ticket scope), the user's own follow-ups and PRIVATE plans (`calendar_events`: title, notes, `start_at`
+  (overdue red; agents only their own via the Ticket scope), the user's own PRIVATE plans (`calendar_events`: title, notes, `start_at`
   in UTC, all-day, `remind_minutes`, `reminded_at`, status; every query and change goes through the signed-in user, others get 404, admins included).
   Regions: `cal-stats`, `cal-main` (grid), `cal-agenda` (selected day, one edit pop-up per plan), `cal-overdue`. The server runs in UTC:
   `App\Support\UserTime` reads the browser's zone from the `crc_tz` cookie or the hidden `tz` field (written by `public/js/notifications.js`; the cookie
@@ -155,10 +190,11 @@ Internal support desk: a software company tracks its 10 client companies, the cl
   `routes/console.php`; on the server add the cron line `* * * * * php artisan schedule:run` so people who are not in the app are reminded too). The feed gives
   the toast its kind, url and age: a reminder toast is amber, stays 15 s, is clickable, and also shows on the first poll when it just came due. Schema:
   migration `2026_11_04_000015`, mirrored in `database/sql/01_schema.sql`, `00_reset.sql` and `03_seed.sql` (20 sample plans).
-- Team progress (`Admin\ProgressController`, `GET /admin/progress`, `admin.progress`, admin only; link in the navbar and the dashboard buttons): the admin's daily check of every active agent for one day (`?date=YYYY-MM-DD` in the admin's own clock via `UserTime`, future or invalid = today). `App\Services\AgentProgress::forDay()` (system/report code, reads tables directly) gives per agent: resolved, conversations logged, follow-ups done, tickets received, "planned work" (tickets due that day + follow-ups due that day, completed = resolved / done), open and overdue now, and a verdict: attention (overdue now when the day is today, or planned work not completed on a past day) > idle (open tickets, no activity) > good > free. `tickets.resolved_at` (migration `2026_11_25_000002`, mirrored in `01_schema.sql`) is set by the `Ticket` saving hook when the status becomes resolved and cleared when reopened; the report falls back to `updated_at` for older rows. Regions: `progress-nav`, `progress-cards`, `progress-table`. Test: `TeamProgressTest`.
-- Follow-ups page (`FollowUpController@index`, `GET /follow-ups`, menu link for everyone): agents see only their own follow-ups, admins see all and can
-  filter by agent; filters pending (default) / overdue / due / today / upcoming / done / all, plus search; "Mark done" uses `follow-ups.done`. The admin
-  "Follow-ups overdue" and agent "Follow-ups due" dashboard cards link to it with the matching filter, so a dashboard number always has a list behind it.
+- Team progress (`Admin\ProgressController`, `GET /admin/progress`, `admin.progress`, admin only; a chart icon in the header beside the calendar, admins only, and a dashboard button): the admin's daily check of every active agent for one day (`?date=YYYY-MM-DD` in the admin's own clock via `UserTime`, future or invalid = today). `App\Services\AgentProgress::forDay()` (system/report code, reads tables directly) gives per agent: resolved, conversations logged, tickets received, "planned work" (tickets due that day, completed = resolved), open and overdue now, and a verdict: attention (overdue now when the day is today, or planned work not completed on a past day) > idle (open tickets, no activity) > good > free. `tickets.resolved_at` (migration `2026_11_25_000002`, mirrored in `01_schema.sql`) is set by the `Ticket` saving hook when the status becomes resolved and cleared when reopened; the report falls back to `updated_at` for older rows. Regions: `progress-nav`, `progress-cards`, `progress-table`. Test: `TeamProgressTest`.
+- Agent profile (`Admin\UserController::show`, `GET /admin/users/{user}`, `admin.users.show`, admin only, agents only: an admin or a deleted agent is a 404): like the contact page (profile hero, details, quick Call/Email/WhatsApp links, "Works with" companies for a restricted agent) plus open / overdue / resolved tiles, all their tickets (`TicketRepository::forAgent`) and their latest conversations (`InteractionRepository::latestByUser`). Staff details live on `users`: `whatsapp_no`, `designation`, `department` (migration `2026_11_25_000003`, mirrored in `01_schema.sql`, asked for in the New agent form, all optional). Names on the Users page and Team progress link to it. Test: `AgentProfileTest`.
+- There is NO follow-up system (removed at the user's request, 2026-11-28): no `/follow-ups`, model, "Follow up on" field or
+  dashboard cards. The `follow_ups` table, its migration and the SQL files are kept so old data is not lost; nothing in the
+  app reads or writes it. `follow_up` is still a conversation topic and template category. Do not rebuild it unasked.
 - Notifications (database channel, in-app only): `TicketAssigned` (admin assigns: the agent is told) and `TicketCompleted` (an agent resolves
   the ticket they hold: the admin who made the latest assignment to them is told, else every active admin; see
   `TicketController::notifyCompleted`) plus `EventReminder`. They are sent by queued jobs in `app/Jobs` on the `notifications` queue

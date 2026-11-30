@@ -8,8 +8,20 @@ use Illuminate\Support\Collection;
 
 interface CompanyRepository extends Repository
 {
-    /** Companies for the list page: contact count, search, "active" / "inactive" / any other value = all, by name. */
-    public function listing(?string $search, string $status, int $perPage): LengthAwarePaginator;
+    /**
+     * Companies for the list page: contact count, search, "active" / "inactive" / any other value = all, by name.
+     * $filters (optional): city, industry (exact values).
+     *
+     * @param  array<string, ?string>  $filters
+     */
+    public function listing(?string $search, string $status, int $perPage, array $filters = []): LengthAwarePaginator;
+
+    /**
+     * The cities and industries in use, for the filter dropdowns (only among companies the user can see).
+     *
+     * @return array{city: string[], industry: string[]}
+     */
+    public function filterValues(): array;
 
     /** A company's contacts, primary first, then by name. */
     public function contactsOf(Company $company): Collection;

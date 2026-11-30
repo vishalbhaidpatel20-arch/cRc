@@ -40,7 +40,6 @@ class ProgressController extends Controller
             'totals' => [
                 'resolved' => $rows->sum('resolved'),
                 'conversations' => $rows->sum('conversations'),
-                'followups_done' => $rows->sum('followups_done'),
                 'attention' => $rows->where('verdict', AgentProgress::ATTENTION)->count(),
                 'idle' => $rows->where('verdict', AgentProgress::IDLE)->count(),
                 'planned' => $rows->sum('planned'),

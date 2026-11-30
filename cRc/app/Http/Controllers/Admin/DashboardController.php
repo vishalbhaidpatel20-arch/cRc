@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Repositories\Contracts\FollowUpRepository;
 use App\Repositories\Contracts\InteractionRepository;
 use App\Repositories\Contracts\TicketRepository;
 use Illuminate\View\View;
@@ -19,7 +18,6 @@ class DashboardController extends Controller
     public function __construct(
         private readonly TicketRepository $tickets,
         private readonly InteractionRepository $interactions,
-        private readonly FollowUpRepository $followUps,
     ) {}
 
     public function __invoke(): View
@@ -34,7 +32,6 @@ class DashboardController extends Controller
                 'critical' => $this->tickets->criticalOpenCount(),
                 'overdue' => $this->tickets->overdueCount(),
                 'conversations_today' => $this->interactions->countSince(today()),
-                'followups_overdue' => $this->followUps->overdueCount(),
             ],
             'queue' => $this->tickets->unassignedQueue(self::QUEUE_LIMIT),
             'queueTotal' => $this->tickets->unassignedOpenCount(),

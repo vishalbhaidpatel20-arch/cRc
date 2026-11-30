@@ -2,8 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Contact;
-use App\Models\FollowUp;
 use App\Models\Interaction;
 use App\Models\Ticket;
 use App\Models\User;
@@ -48,14 +46,6 @@ class TeamProgressTest extends TestCase
         Interaction::factory()->create(['user_id' => $agent->user_id, 'interaction_at' => $at ?? now()->subHour()]);
     }
 
-    private function followUp(User $agent, string $status, string $due, $completedAt = null): void
-    {
-        FollowUp::create([
-            'contact_id' => Contact::factory()->create()->contact_id, 'assigned_to' => $agent->user_id, 'due_date' => $due,
-            'description' => 'Call back', 'status' => $status, 'completed_at' => $completedAt,
-        ]);
-    }
-
     public function test_only_admins_can_open_the_page(): void
     {
         $this->get(route('admin.progress'))->assertRedirect(route('login'));
@@ -72,15 +62,14 @@ class TeamProgressTest extends TestCase
         $this->logConversation($this->anna);
         $this->logConversation($this->anna);
         $this->logConversation($this->anna, now()->subDay());                                                   // yesterday
-        $this->followUp($this->anna, 'done', now()->toDateString(), now()->subHour());
         $this->logConversation($this->ben);
 
         $rows = $this->rows();
 
         $anna = $this->row($rows, $this->anna);
-        $this->assertSame([2, 2, 1], [$anna->resolved, $anna->conversations, $anna->followups_done]);
+        $this->assertSame([2, 2], [$anna->resolved, $anna->conversations]);
         $ben = $this->row($rows, $this->ben);
-        $this->assertSame([0, 1, 0], [$ben->resolved, $ben->conversations, $ben->followups_done]);
+        $this->assertSame([0, 1], [$ben->resolved, $ben->conversations]);
 
         // The day before shows the other numbers.
         $yesterday = $this->rows(now()->subDay()->toDateString());
@@ -91,14 +80,12 @@ class TeamProgressTest extends TestCase
     {
         Ticket::factory()->assignedTo($this->anna)->resolved()->create(['due_at' => now()->addHour()]);   // due today, done
         Ticket::factory()->assignedTo($this->anna)->create(['due_at' => now()->addHours(3)]);              // due today, not done
-        $this->followUp($this->anna, 'pending', now()->toDateString());                                     // due today, not done
-        $this->followUp($this->anna, 'cancelled', now()->toDateString());                                   // cancelled: not planned work
         Ticket::factory()->assignedTo($this->anna)->create(['due_at' => now()->addDays(3)]);                // another day
 
         $anna = $this->row($this->rows(), $this->anna);
 
-        $this->assertSame([3, 1, 33], [$anna->planned, $anna->plan_done, $anna->plan_percent]);
-        $this->actingAs($this->admin)->get(route('admin.progress'))->assertSee('1 of 3 done (33%)');
+        $this->assertSame([2, 1, 50], [$anna->planned, $anna->plan_done, $anna->plan_percent]);
+        $this->actingAs($this->admin)->get(route('admin.progress'))->assertSee('1 of 2 done (50%)');
     }
 
     public function test_the_verdict_tells_who_needs_attention_who_is_idle_and_who_is_on_track(): void
@@ -106,7 +93,6 @@ class TeamProgressTest extends TestCase
         $cara = User::factory()->agent()->create(['full_name' => 'Cara Agent']);
         $dan = User::factory()->agent()->create(['full_name' => 'Dan Agent']);
         Ticket::factory()->assignedTo($this->anna)->create(['due_at' => now()->subDays(2)]);   // overdue
-        $this->followUp($this->anna, 'pending', now()->subDays(3)->toDateString());              // overdue follow-up
         Ticket::factory()->assignedTo($this->ben)->create(['due_at' => now()->addDays(5)]);    // open, not late, but nothing logged
         Ticket::factory()->assignedTo($cara)->create(['due_at' => now()->addDays(5)]);
         $this->logConversation($cara);                                                           // open work and active
@@ -114,7 +100,7 @@ class TeamProgressTest extends TestCase
 
         $rows = $this->rows();
 
-        $this->assertSame([AgentProgress::ATTENTION, '1 overdue ticket and 1 overdue follow-up'], [$this->row($rows, $this->anna)->verdict, $this->row($rows, $this->anna)->reason]);
+        $this->assertSame([AgentProgress::ATTENTION, '1 overdue ticket'], [$this->row($rows, $this->anna)->verdict, $this->row($rows, $this->anna)->reason]);
         $this->assertSame(AgentProgress::IDLE, $this->row($rows, $this->ben)->verdict);
         $this->assertSame(AgentProgress::GOOD, $this->row($rows, $cara)->verdict);
         $this->assertSame(AgentProgress::FREE, $this->row($rows, $dan)->verdict);

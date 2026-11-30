@@ -33,7 +33,6 @@
     <x-stat icon="alert" :tone="$cards['critical'] > 0 ? 'bad' : 'good'" :value="$cards['critical']" label="Critical open" hint="highest priority" :href="route('tickets.index', ['priority' => 'critical'])" />
     <x-stat icon="clock" :tone="$cards['overdue'] > 0 ? 'bad' : 'good'" :value="$cards['overdue']" label="Overdue" hint="past the due date" :href="route('tickets.index', ['overdue' => 1])" />
     <x-stat icon="chat" tone="info" :value="$cards['conversations_today']" label="Conversations today" hint="logged by the team" :href="route('interactions.index', ['from' => today()->toDateString()])" />
-    <x-stat icon="bell" :tone="$cards['followups_overdue'] > 0 ? 'warn' : 'good'" :value="$cards['followups_overdue']" label="Follow-ups overdue" hint="promised calls missed" :href="route('follow-ups.index', ['filter' => 'overdue'])" />
 </div>
 
 <div class="dash-grid">
@@ -51,7 +50,7 @@
             <tr><th>Ticket</th><th data-flex="2.6">Title</th><th>Priority</th><th>Due</th><th data-nosort data-flex="3.2">Assign</th></tr>
             @forelse($queue as $t)
                 <tr>
-                    <td style="white-space:nowrap"><a href="{{ route('tickets.show', $t) }}">{{ $t->ticket_no }}</a></td>
+                    <td style="white-space:nowrap"><a href="{{ route('tickets.show', $t) }}">{{ $t->ticket_no }}</a> @include('partials.pin-button', ['type' => 'ticket', 'id' => $t->ticket_id])</td>
                     <td>{{ $t->title }}<div class="muted" style="font-size:.85rem">{{ $t->company->name }} &middot; {{ $t->contact->full_name }}</div></td>
                     <td><span class="tag {{ $t->priority }}">{{ $t->priority }}</span></td>
                     <td class="{{ $t->isOverdue() ? 'overdue' : 'muted' }}" style="white-space:nowrap">{{ $t->due_at ? 'Due '.$t->due_at->format('j M') : $t->created_at->diffForHumans(null, true) }}</td>
@@ -105,7 +104,9 @@
     </div>
 </div>
 
-<div class="dash-grid">
+{{-- Full width, one under the other: side by side, the narrow conversation list grew far taller than the workload table
+     and left a large blank beside it. --}}
+<div class="dash-col" style="margin-top:1rem">
     <div class="panel" data-region="workload">
         <div class="panel-head">
             <div>
@@ -121,7 +122,7 @@
             <tr><th>Agent</th><th data-flex="3" data-nosort>Open tickets by priority</th><th>Total</th><th>Overdue</th><th></th></tr>
             @forelse($workload as $a)
                 <tr>
-                    <td>{{ $a->full_name }} @unless($a->is_active)<span class="pill late">Deactivated</span>@endunless</td>
+                    <td>{{ $a->full_name }} @unless($a->is_active)<span class="pill late">Deactivated</span>@endunless @include('partials.pin-button', ['type' => 'user', 'id' => $a->user_id])</td>
                     <td>
                         @if($a->open_total > 0)
                             <div class="bar" style="width:{{ round($a->open_total / $maxOpen * 100) }}%" title="{{ $a->critical }} critical, {{ $a->high }} high, {{ $a->medium }} medium, {{ $a->low }} low">
@@ -149,7 +150,9 @@
             </div>
             <a href="{{ route('interactions.index') }}" style="font-size:.85rem">View all</a>
         </div>
-        @include('partials.conversation-list', ['interactions' => $recent, 'showContact' => true, 'showTicket' => true])
+        <div class="hist-grid">
+            @include('partials.conversation-list', ['interactions' => $recent, 'showContact' => true, 'showTicket' => true])
+        </div>
     </div>
 </div>
 

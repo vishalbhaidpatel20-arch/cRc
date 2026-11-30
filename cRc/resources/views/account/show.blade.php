@@ -9,7 +9,7 @@
     <h3 style="margin:0 0 .4rem;color:#b42318">Delete my account</h3>
     <p style="margin:0 0 .6rem">
         This signs you out and you can no longer sign in; only an admin can restore your account.
-        Your past conversations and ticket history stay in the log under your name, your pending follow-ups are cancelled,
+        Your past conversations and ticket history stay in the log under your name,
         and the tickets you still hold go back to the unassigned queue for an admin to hand out.
     </p>
 

@@ -6,9 +6,11 @@
 @endpush
 
 @section('content')
+<div hidden data-no-footer></div>
 <div class="card">
     <h2 style="margin:0">Conversations</h2>
     <p class="muted" style="margin:.3rem 0 0">The daily log of every conversation with client contacts. Log new ones from a ticket or a contact page.</p>
+    @include('partials.flash')
 
     <form method="GET" class="filters">
         <input name="q" value="{{ request('q') }}" placeholder="Search" title="Search summary or contact name" autocomplete="off">
@@ -35,23 +37,14 @@
 <div data-region="results">
     <x-grid-skeleton :total="$interactions->count()" />
     <table class="list" data-grid>
-        <tr><th data-flex="1.3">When</th><th data-flex="1.5">Channel</th><th>Contact</th><th data-flex="3">Summary</th><th data-flex="1.4">Topic</th><th>Follow-up</th><th data-flex="1.6">Ticket</th><th data-flex="1.3">Ticket status</th><th>Logged by</th></tr>
+        <tr><th data-flex="1.3">When</th><th data-flex="1.5">Channel</th><th>Contact</th><th data-flex="3">Summary</th><th data-flex="1.4">Topic</th><th data-flex="1.6">Ticket</th><th data-flex="1.3">Ticket status</th><th>Logged by</th></tr>
         @forelse($interactions as $i)
             <tr id="interaction-{{ $i->interaction_id }}">
-                <td style="white-space:nowrap" title="{{ $i->interaction_at->format('d M Y H:i') }}">{{ $i->whenLabel() }}</td>
+                <td style="white-space:nowrap" title="{{ $i->interaction_at->format('d M Y H:i') }}">{{ $i->whenLabel() }} @include('partials.pin-button', ['type' => 'interaction', 'id' => $i->interaction_id])</td>
                 <td><span style="display:inline-flex;align-items:center;gap:.4rem">@include('partials.channel-icon', ['channel' => $i->channel]){{ \App\Models\Interaction::channelLabel($i->channel) }}, {{ $i->direction }}</span></td>
                 <td><a href="{{ route('contacts.show', $i->contact) }}">{{ $i->contact->full_name }}</a></td>
                 <td style="white-space:pre-wrap;overflow-wrap:anywhere">{{ $i->summary }}</td>
                 <td><span class="pill {{ $i->topic }}">{{ ucfirst(str_replace('_', ' ', $i->topic)) }}</span></td>
-                <td>
-                    @if($i->followUp && $i->followUp->status === 'pending')
-                        @if($i->followUp->isOverdue())<span class="pill late">Overdue</span>@else<span class="pill fu">{{ $i->followUp->dueLabel() }}</span>@endif
-                    @elseif($i->followUp && $i->followUp->status === 'done')
-                        <span class="pill done">Done</span>
-                    @else
-                        <span class="muted">-</span>
-                    @endif
-                </td>
                 <td>
                     @if($i->ticket)<a class="pill" href="{{ route('tickets.show', $i->ticket) }}">{{ $i->ticket->ticket_no }}</a>
                     @elseif($i->ticket_id)<span class="pill">another agent's ticket</span>

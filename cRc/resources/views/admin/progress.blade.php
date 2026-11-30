@@ -8,6 +8,7 @@
     .pg-nav a.step{display:inline-grid;place-items:center;width:38px;height:38px;border:1px solid #cbd2d9;border-radius:10px;background:#fff;color:#1f2933;text-decoration:none;font-size:1.1rem}
     .pg-nav a.step:hover{border-color:#5B4BDB;color:#5B4BDB}
     .pg-nav a.step.off{opacity:.35;pointer-events:none}
+    .filters.pg-nav input[type=date]{width:auto;flex:1;min-width:0}
     .pg-nav input[type=date]{padding:.5rem .7rem;border:1px solid #cbd2d9;border-radius:10px;background:#fff;font:inherit}
     .pg-sub{margin:.4rem 0 0;color:#7b8794;font-size:.9rem}
     .pg-plan{min-width:120px}
@@ -43,7 +44,6 @@
 <div class="dash-stats" data-region="progress-cards">
     <x-stat icon="check" tone="good" :value="$totals['resolved']" label="Tickets resolved" :hint="$day->format('D j M')" />
     <x-stat icon="chat" tone="info" :value="$totals['conversations']" label="Conversations logged" hint="calls, mails, chats" />
-    <x-stat icon="bell" tone="brand" :value="$totals['followups_done']" label="Follow-ups done" hint="promised calls kept" />
     <x-stat icon="ticket" :tone="$totals['planned'] > 0 && $totals['plan_done'] < $totals['planned'] ? 'warn' : 'good'" :value="$totals['plan_done'].' / '.$totals['planned']" label="Planned work done" hint="due that day" />
     <x-stat icon="alert" :tone="$totals['attention'] > 0 ? 'bad' : 'good'" :value="$totals['attention']" label="Need attention" :hint="$totals['attention'] > 0 ? 'overdue or not completed' : 'nobody behind'" />
     <x-stat icon="clock" :tone="$totals['idle'] > 0 ? 'warn' : 'good'" :value="$totals['idle']" label="Idle with open work" :hint="$totals['idle'] > 0 ? 'no activity logged' : 'everyone active'" />
@@ -58,12 +58,12 @@
     </div>
     <x-grid-skeleton :total="$rows->count()" :page-size="8" />
     <table class="list" data-grid data-page-size="8">
-        <tr><th data-flex="1.6">Agent</th><th data-flex="2">Status</th><th data-flex="1.6" data-nosort>Planned work</th><th>Resolved</th><th>Conversations</th><th>Follow-ups done</th><th>Open now</th><th>Overdue now</th></tr>
+        <tr><th data-flex="1.6">Agent</th><th data-flex="2">Status</th><th data-flex="1.6" data-nosort>Planned work</th><th>Resolved</th><th>Conversations</th><th>Open now</th><th>Overdue now</th></tr>
         @forelse($rows as $r)
             @php($cls = match($r->verdict) { 'good' => 'st-resolved', 'attention' => 'late', 'idle' => 'st-waiting', default => '' })
             @php($label = match($r->verdict) { 'good' => 'On track', 'attention' => 'Needs attention', 'idle' => 'Idle', default => 'Free' })
             <tr>
-                <td><a href="{{ route('tickets.index', ['assigned' => $r->agent->user_id]) }}">{{ $r->agent->full_name }}</a></td>
+                <td><a href="{{ route('admin.users.show', $r->agent->user_id) }}">{{ $r->agent->full_name }}</a> @include('partials.pin-button', ['type' => 'user', 'id' => $r->agent->user_id])</td>
                 <td><span class="pill {{ $cls }}">{{ $label }}</span><span class="pg-reason">{{ $r->reason }}</span></td>
                 <td>
                     @if($r->planned > 0)
@@ -77,14 +77,13 @@
                 </td>
                 <td><strong>{{ $r->resolved }}</strong></td>
                 <td>{{ $r->conversations }}</td>
-                <td>{{ $r->followups_done }}</td>
                 <td>{{ $r->open }}</td>
-                <td>@if(($r->overdue_tickets + $r->overdue_followups) > 0)<span class="overdue">{{ $r->overdue_tickets + $r->overdue_followups }}</span>@else<span class="muted">0</span>@endif</td>
+                <td>@if($r->overdue_tickets > 0)<span class="overdue">{{ $r->overdue_tickets }}</span>@else<span class="muted">0</span>@endif</td>
             </tr>
         @empty
-            <tr><td colspan="8" class="muted">No active agents yet. Create one under Users.</td></tr>
+            <tr><td colspan="7" class="muted">No active agents yet. Create one under Users.</td></tr>
         @endforelse
     </table>
-    <p class="pg-key"><span><strong>Planned work</strong> = tickets due that day + follow-ups due that day.</span><span><strong>Overdue now</strong> = open tickets past their due date + pending follow-ups from earlier days.</span></p>
+    <p class="pg-key"><span><strong>Planned work</strong> = tickets due that day.</span><span><strong>Overdue now</strong> = open tickets past their due date.</span></p>
 </div>
 @endsection

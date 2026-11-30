@@ -104,7 +104,7 @@ class DashboardDesignTest extends TestCase
             ->assertSee('No open tickets right now.')->assertSee('No conversations logged yet.');
 
         $this->as($this->divya)->get(route('agent.dashboard'))->assertOk()
-            ->assertSee('No open tickets. Nice work.')->assertSee('No follow-ups due.')->assertSee('No new assignments.');
+            ->assertSee('No open tickets. Nice work.')->assertSee('No new assignments.');
     }
 
     public function test_the_agent_dashboard_counts_overdue_and_links_cards(): void

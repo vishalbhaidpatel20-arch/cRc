@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\CalendarEvent;
-use App\Models\FollowUp;
 use App\Models\Interaction;
 use App\Models\Ticket;
 use App\Models\User;
@@ -44,18 +43,13 @@ class AccountDeletionTest extends TestCase
         $open = Ticket::factory()->assignedTo($this->alice)->create();
         $resolved = Ticket::factory()->assignedTo($this->alice)->resolved()->create();
         $interaction = Interaction::factory()->create(['user_id' => $this->alice->user_id]);
-        $followUp = FollowUp::create([
-            'contact_id' => $interaction->contact_id, 'interaction_id' => $interaction->interaction_id,
-            'assigned_to' => $this->alice->user_id, 'due_date' => now()->addDay()->toDateString(),
-            'description' => 'Call back', 'status' => 'pending',
-        ]);
         $plan = CalendarEvent::create([
             'user_id' => $this->alice->user_id, 'title' => 'Private plan', 'start_at' => now()->utc()->addDay(),
             'all_day' => false, 'remind_minutes' => null, 'status' => 'planned',
         ]);
         $this->alice->notify(new TicketAssigned($open, $this->admin, null));
 
-        return compact('open', 'resolved', 'interaction', 'followUp', 'plan');
+        return compact('open', 'resolved', 'interaction', 'plan');
     }
 
     public function test_admin_deletes_an_agent_and_history_survives(): void
@@ -83,7 +77,6 @@ class AccountDeletionTest extends TestCase
             'assigned_by' => $this->admin->user_id, 'reason' => 'Agent account deleted',
         ]);
         $this->assertDatabaseHas('interactions', ['interaction_id' => $w['interaction']->interaction_id, 'user_id' => $alice->user_id]);
-        $this->assertSame('cancelled', $w['followUp']->fresh()->status);
         // Private plans and notifications are kept (only she could see them), so a restore brings them back.
         $this->assertDatabaseHas('calendar_events', ['event_id' => $w['plan']->event_id]);
         $this->assertDatabaseCount('notifications', 1);

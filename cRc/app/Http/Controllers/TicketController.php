@@ -172,11 +172,11 @@ class TicketController extends Controller
         $data = $request->validate([
             'topic' => ['required', Rule::in(Ticket::TOPICS)],
             'priority' => ['required', Rule::in(Ticket::PRIORITIES)],
-            'status' => ['required', Rule::in(Ticket::STATUSES)],
+            'status' => ['required', Rule::in([$ticket->status, ...$ticket->nextStatuses()])],
             'title' => ['required', 'string', 'max:200'],
             'description' => ['nullable', 'string', 'max:5000'],
             'due_at' => ['nullable', 'date'],
-        ]);
+        ], ['status.in' => 'The status can only move forward from '.Ticket::statusLabel($ticket->status).'.']);
 
         $oldStatus = $ticket->status;
         $this->tickets->update($ticket, $data);

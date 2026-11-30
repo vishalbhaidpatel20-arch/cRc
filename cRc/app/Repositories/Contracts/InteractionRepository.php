@@ -21,7 +21,7 @@ interface InteractionRepository
      */
     public function listing(array $filters, int $perPage): LengthAwarePaginator;
 
-    /** A contact's latest conversations, newest first, with who logged them, their ticket and follow-up. */
+    /** A contact's latest conversations, newest first, with who logged them and their ticket. */
     public function latestForContact(int $contactId, int $limit): Collection;
 
     public function countForContact(int $contactId): int;
@@ -31,6 +31,9 @@ interface InteractionRepository
 
     /** The latest conversations across the whole log, newest first (admin dashboard). */
     public function latest(int $limit): Collection;
+
+    /** The latest conversations logged by one user, newest first (agent profile page). */
+    public function latestByUser(int $userId, int $limit): Collection;
 
     /** How many conversations were logged on or after this moment. */
     public function countSince(\DateTimeInterface $since): int;

@@ -5,7 +5,9 @@
 <style>
     /* Login page: full-bleed split screen (brand panel + form). */
     main:has(.login-shell){max-width:none;margin:0;padding:0}
-    .login-shell{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);min-height:calc(100vh - 41px)}
+    .login-shell{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);flex:1}
+    /* The split screen fills exactly the room above the footer, so a tall enough screen does not scroll */
+    .app-body > main:has(.login-shell){display:flex;flex-direction:column;align-self:stretch}
 
     .login-brand{position:relative;overflow:hidden;color:#fff;padding:3.5rem 3.5rem 3rem;display:flex;flex-direction:column;justify-content:space-between;
         background:linear-gradient(145deg,#1F1A5C 0%,#352b9e 52%,#5B4BDB 100%)}
@@ -77,7 +79,7 @@
                 </li>
                 <li>
                     <span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></span>
-                    <span><strong>Alerts and follow-ups</strong><span class="d">Know the moment something is assigned or completed.</span></span>
+                    <span><strong>Instant alerts</strong><span class="d">Know the moment something is assigned or completed.</span></span>
                 </li>
             </ul>
         </div>

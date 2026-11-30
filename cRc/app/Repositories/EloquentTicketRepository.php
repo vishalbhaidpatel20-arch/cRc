@@ -94,10 +94,19 @@ class EloquentTicketRepository extends EloquentRepository implements TicketRepos
             ->get();
     }
 
+    public function forAgent(int $userId): Collection
+    {
+        return $this->query()->where('tickets.assigned_to', $userId)
+            ->with(['company', 'contact'])
+            ->orderByRaw("tickets.status = 'resolved'")
+            ->byPriority()->orderByDesc('tickets.created_at')
+            ->get();
+    }
+
     public function openForCompany(int $companyId): Collection
     {
         return $this->query()->open()->where('company_id', $companyId)
-            ->orderBy('tickets.created_at')->get(['ticket_id', 'ticket_no', 'title']);
+            ->orderBy('tickets.created_at')->get(['ticket_id', 'ticket_no', 'title', 'status']);
     }
 
     public function findForCompany(int $companyId, int|string $ticketId): ?Ticket

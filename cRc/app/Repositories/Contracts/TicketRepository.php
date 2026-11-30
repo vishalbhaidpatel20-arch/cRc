@@ -39,7 +39,7 @@ interface TicketRepository extends Repository
     /** The assignment history, oldest first. */
     public function history(Ticket $ticket): Collection;
 
-    /** Open tickets of a company (ticket_id, ticket_no, title), oldest first, for the "About ticket" picker. */
+    /** Open tickets of a company (ticket_id, ticket_no, title, status), oldest first, for the "About ticket" picker. */
     public function openForCompany(int $companyId): Collection;
 
     /**
@@ -47,6 +47,9 @@ interface TicketRepository extends Repository
      * then newest. The Ticket scope applies, so an agent gets only their own.
      */
     public function allForCompany(int $companyId): Collection;
+
+    /** Every ticket assigned to one agent (agent profile page), with company and contact: unresolved first, then by priority, newest first. */
+    public function forAgent(int $userId): Collection;
 
     /** One ticket of a company, or null: how a conversation is linked to a ticket the user may see. */
     public function findForCompany(int $companyId, int|string $ticketId): ?Ticket;

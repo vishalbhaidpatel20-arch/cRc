@@ -35,7 +35,7 @@
         <tr><th>Name</th><th>Email</th><th>Role</th><th>Companies</th><th>Status</th><th data-nosort>Actions</th></tr>
         @forelse($users as $u)
             <tr @class(['row-new' => $highlight === $u->user_id]) id="user-{{ $u->user_id }}">
-                <td>{{ $u->full_name }}@if($highlight === $u->user_id) <span class="pill green">New</span>@endif</td>
+                <td>@if($u->isAgent())<a href="{{ route('admin.users.show', $u) }}">{{ $u->full_name }}</a>@else {{ $u->full_name }} @endif @if($highlight === $u->user_id) <span class="pill green">New</span>@endif @include('partials.pin-button', ['type' => 'user', 'id' => $u->user_id])</td>
                 <td>{{ $u->email }}</td>
                 <td><span class="pill {{ $u->isAdmin() ? 'customization' : 'query' }}">{{ ucfirst($u->role) }}</span></td>
                 <td>{{ $u->all_companies ? 'All' : 'Selected' }}</td>
@@ -67,7 +67,7 @@
         <tr><th>Name</th><th>Email</th><th>Deleted on</th><th data-nosort>Actions</th></tr>
         @forelse($deleted as $d)
             <tr id="deleted-user-{{ $d->user_id }}">
-                <td>{{ $d->full_name }}</td>
+                <td>{{ $d->full_name }} @include('partials.pin-button', ['type' => 'deleted', 'id' => $d->user_id])</td>
                 <td>{{ $d->email }}</td>
                 <td>{{ \App\Support\UserTime::local($d->deleted_at, $tz)->format('d M Y, H:i') }}</td>
                 <td><button class="btn" type="submit" form="restore-user-{{ $d->user_id }}" style="padding:.3rem .7rem">Restore</button></td>

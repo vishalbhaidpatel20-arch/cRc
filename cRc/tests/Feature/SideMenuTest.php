@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\ProductModule;
 use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -9,7 +10,8 @@ use Tests\TestCase;
 
 /**
  * The left sidebar (partials/sidebar, always visible, not in the header): links to the ticket list by status
- * (all / open / in progress / waiting / resolved) for every signed-in user.
+ * (all / open / in progress / waiting / resolved) for every signed-in user, in the "Tickets" slide-out panel,
+ * and the "Modules" panel listing every product module with its logo.
  */
 class SideMenuTest extends TestCase
 {
@@ -51,6 +53,35 @@ class SideMenuTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->actingAs(User::factory()->admin()->create())->get(route('admin.users.index'))
             ->assertDontSee('side-link st-waiting active', false);   // not on the ticket list: nothing active
+    }
+
+    public function test_the_modules_button_opens_a_panel_with_every_module_and_its_logo(): void
+    {
+        ProductModule::create(['name' => 'Payroll']);
+        ProductModule::create(['name' => 'Billing']);
+        ProductModule::create(['name' => 'Zebra Tools']);   // no matching word: the general logo
+
+        foreach ([User::factory()->admin()->create(), User::factory()->agent()->create()] as $user) {
+            $this->app['auth']->forgetGuards();
+            $page = $this->actingAs($user)->get(route($user->homeRoute()))->assertOk()
+                ->assertSee('<details id="side-tickets" class="side-group">', false)   // opens right under the button
+                ->assertSeeInOrder(['<summary', 'data-side-toggle="tickets"', 'id="side-panel-tickets" class="side-sub"'], false)
+                ->assertSee('popovertarget="side-panel-modules"', false)
+                ->assertSeeInOrder(['id="side-panel-modules"', '<strong>All</strong>', 'Billing', 'Payroll', 'Zebra Tools'], false)
+                ->assertDontSee('All modules</strong>', false)
+                ->assertDontSee('Manage modules');
+
+            $this->assertSame(3, substr_count($page->getContent(), 'class="module-logo"'));
+        }
+    }
+
+    public function test_the_modules_panel_closes_only_from_its_button_and_tickets_is_not_a_panel(): void
+    {
+        $this->actingAs(User::factory()->admin()->create())->get('/admin')->assertOk()
+            ->assertSee('<div id="side-panel-modules" class="side-panel" popover="manual">', false)
+            ->assertDontSee('popovertarget="side-panel-tickets"', false)   // Tickets is not a slide-out strip
+            ->assertSee('data-side-scroll="-1"', false)   // arrows that replace the module row's scrollbar
+            ->assertSee('data-side-scroll="1"', false);
     }
 
     public function test_guests_do_not_get_the_menu(): void

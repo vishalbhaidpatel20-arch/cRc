@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\FollowUp;
 use App\Models\Ticket;
 use App\Models\TicketAssignment;
 use App\Models\User;
@@ -10,10 +9,10 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Deleting an agent is a SOFT delete (User uses SoftDeletes): deleted_at is set and the row keeps its name, email and phone,
- * because conversations, follow-ups and assignment history must keep their author (foreign keys RESTRICT; history is
+ * because conversations and assignment history must keep their author (foreign keys RESTRICT; history is
  * append-only) and an admin may restore the account. A soft-deleted user is invisible to normal queries, so they cannot sign
  * in and no longer appear in lists or pickers. Their work is handed back: tickets they still held go to the unassigned queue,
- * pending follow-ups are cancelled and their sessions end. Their private plans, notifications and company links are kept
+ * and their sessions end. Their private plans, notifications and company links are kept
  * (nobody else can see them) so a restore brings them back; is_active is cleared too, so no reminder is sent to them.
  */
 class AccountRemoval
@@ -44,9 +43,6 @@ class AccountRemoval
                     ]);
                     $ticket->update(['assigned_to' => null]);
                 });
-
-            // Nobody is left to do their pending follow-ups; the rows stay as history.
-            FollowUp::where('assigned_to', $locked->user_id)->where('status', 'pending')->update(['status' => 'cancelled']);
 
             DB::table(config('session.table', 'sessions'))->where('user_id', $locked->user_id)->delete();
 

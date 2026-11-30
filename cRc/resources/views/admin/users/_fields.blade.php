@@ -11,6 +11,18 @@
 <input name="phone" value="{{ old('phone') }}" maxlength="30">
 @error('phone')<div class="error">{{ $message }}</div>@enderror
 
+<label>WhatsApp number</label>
+<input name="whatsapp_no" value="{{ old('whatsapp_no') }}" maxlength="30">
+@error('whatsapp_no')<div class="error">{{ $message }}</div>@enderror
+
+<label>Designation</label>
+<input name="designation" value="{{ old('designation') }}" maxlength="100" placeholder="e.g. Support Executive">
+@error('designation')<div class="error">{{ $message }}</div>@enderror
+
+<label>Department</label>
+<input name="department" value="{{ old('department') }}" maxlength="100" placeholder="e.g. Customer Support">
+@error('department')<div class="error">{{ $message }}</div>@enderror
+
 <label>Temporary password * (min 8 characters)</label>
 <input name="password" type="password" required autocomplete="new-password">
 @error('password')<div class="error">{{ $message }}</div>@enderror

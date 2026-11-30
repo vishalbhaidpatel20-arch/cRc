@@ -3,8 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\CalendarEvent;
-use App\Models\Contact;
-use App\Models\FollowUp;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Notifications\EventReminder;
@@ -15,7 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * The calendar: tickets by due date (overdue in red), follow-ups and each user's own plans; plans are private, times are kept in UTC
+ * The calendar: tickets by due date (overdue in red) and each user's own plans; plans are private, times are kept in UTC
  * and shown in the viewer's timezone, and a reminder pops up (a notification, then the bell's toast) when its time comes.
  */
 class CalendarTest extends TestCase
@@ -92,19 +90,16 @@ class CalendarTest extends TestCase
         $this->as($this->admin)->get(route('calendar.index'))->assertSee('TKT-0201')->assertSee('TKT-0202');
     }
 
-    public function test_the_selected_day_agenda_lists_plans_tickets_and_follow_ups(): void
+    public function test_the_selected_day_agenda_lists_plans_and_tickets(): void
     {
         $this->plan($this->alice, 'Prepare the demo', '2026-11-12 04:30:00', ['remind_minutes' => 30]);   // 10:00 in Kolkata
         $this->plan($this->alice, 'Whole day workshop', '2026-11-12 03:30:00', ['all_day' => true]);
         Ticket::factory()->assignedTo($this->alice)->create(['ticket_no' => 'TKT-0301', 'title' => 'Due on the 12th', 'due_at' => '2026-11-12 16:00:00']);
-        FollowUp::create(['contact_id' => Contact::factory()->create(['full_name' => 'Dora Contact'])->contact_id, 'assigned_to' => $this->alice->user_id,
-            'due_date' => '2026-11-12', 'description' => 'Send the quote', 'status' => 'pending']);
-
         $r = $this->as($this->alice)->withUnencryptedCookie('crc_tz', 'Asia/Kolkata')
             ->get(route('calendar.index', ['month' => '2026-11', 'day' => '2026-11-12']))->assertOk();
 
         $r->assertSee('Thursday, 12 November')->assertSee('Prepare the demo')->assertSee('10:00')->assertSee('All day')
-            ->assertSee('Whole day workshop')->assertSee('TKT-0301')->assertSee('Dora Contact')->assertSee('Send the quote')
+            ->assertSee('Whole day workshop')->assertSee('TKT-0301')
             ->assertSee('30 minutes before');
         $this->assertStringContainsString('data-region="cal-agenda"', $r->getContent());
     }

@@ -25,3 +25,10 @@ document.addEventListener('partial:updated', () => {
         mount();
     }
 });
+
+// Grid height and row height depend on the window (public/js/grid-size.js): lay the grids out again after a resize.
+let resizeTimer = null;
+window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => needsGrid() && mount(), 200);
+});

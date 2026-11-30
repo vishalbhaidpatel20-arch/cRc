@@ -5,7 +5,6 @@ use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\ModuleController;
 use App\Http\Controllers\Admin\UserController;
-use App\Http\Controllers\FollowUpController;
 use App\Http\Controllers\Agent\DashboardController as AgentDashboardController;
 use App\Http\Controllers\InteractionController;
 use App\Http\Controllers\NotificationController;
@@ -62,6 +61,7 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
         Route::get('/users/create', [UserController::class, 'create'])->name('users.create');
         Route::post('/users', [UserController::class, 'store'])->name('users.store');
+        Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');   // an agent's profile
         Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
         // Undo a delete: withTrashed() so the route can find a soft-deleted agent (normal binding skips them).
         Route::patch('/users/{user}/restore', [UserController::class, 'restore'])->withTrashed()->name('users.restore');
@@ -106,15 +106,13 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/tickets/{ticket}/interactions', [InteractionController::class, 'storeForTicket'])->name('tickets.interactions.store');
     Route::post('/contacts/{contact}/interactions', [InteractionController::class, 'storeForContact'])->name('contacts.interactions.store');
 
-    // Calendar: tickets by due date, follow-ups and the user's own plans (owner-only, enforced in the controller).
+    // Calendar: tickets by due date and the user's own plans (owner-only, enforced in the controller).
     Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
     Route::post('/calendar/events', [CalendarController::class, 'store'])->name('calendar.events.store');
     Route::put('/calendar/events/{event}', [CalendarController::class, 'update'])->name('calendar.events.update');
     Route::patch('/calendar/events/{event}/done', [CalendarController::class, 'toggleDone'])->name('calendar.events.done');
     Route::delete('/calendar/events/{event}', [CalendarController::class, 'destroy'])->name('calendar.events.destroy');
 
-    Route::get('/follow-ups', [FollowUpController::class, 'index'])->name('follow-ups.index');
-    Route::patch('/follow-ups/{followUp}/done', [FollowUpController::class, 'done'])->name('follow-ups.done');
 
     // Message templates: admins manage (declared first so /templates/create is not a {template}), everyone reads.
     Route::middleware('role:admin')->group(function () {

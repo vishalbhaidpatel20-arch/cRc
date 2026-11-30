@@ -3,7 +3,6 @@
 namespace Tests\Unit\Models;
 
 use App\Models\Contact;
-use App\Models\FollowUp;
 use App\Models\Interaction;
 use App\Models\Ticket;
 use App\Models\User;
@@ -194,24 +193,5 @@ class InteractionTest extends TestCase
         $this->actingAs($owner);
 
         $this->assertTrue($row->fresh()->ticket->is($ticket));
-    }
-
-    public function test_follow_up_relation(): void
-    {
-        $row = Interaction::factory()->create();
-        $followUp = FollowUp::create([
-            'contact_id' => $row->contact_id,
-            'interaction_id' => $row->interaction_id,
-            'assigned_to' => $row->user_id,
-            'due_date' => '2026-06-20',
-            'description' => 'Call back',
-        ]);
-
-        $this->assertTrue($row->followUp->is($followUp));
-    }
-
-    public function test_follow_up_relation_is_null_when_none(): void
-    {
-        $this->assertNull(Interaction::factory()->create()->followUp);
     }
 }

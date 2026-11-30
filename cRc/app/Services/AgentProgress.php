@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\DB;
  * and what is overdue right now. Admin-only report code (system code like the jobs): it reads the tables directly, so the
  * agent visibility scopes do not apply, and it must only ever be reached through the admin route.
  *
- * "Planned for the day" = tickets assigned to the agent that are DUE that day + follow-ups DUE that day. An item counts as
- * completed when the ticket is resolved / the follow-up is done. The day is the admin's own clock (zone), stored times are UTC.
+ * "Planned for the day" = tickets assigned to the agent that are DUE that day. An item counts as
+ * completed when the ticket is resolved. The day is the admin's own clock (zone), stored times are UTC.
  */
 class AgentProgress
 {
@@ -33,7 +33,6 @@ class AgentProgress
         $end = $startLocal->addDay()->utc()->format('Y-m-d H:i:s');
         $date = $startLocal->format('Y-m-d');
         $isToday = $date === CarbonImmutable::now($zone)->format('Y-m-d');
-        $todayLocal = CarbonImmutable::now($zone)->format('Y-m-d');
         $now = now()->format('Y-m-d H:i:s');
 
         $agents = User::query()->where('role', User::ROLE_AGENT)->active()->orderBy('full_name')->get(['user_id', 'full_name']);
@@ -45,40 +44,32 @@ class AgentProgress
             ->groupBy('assigned_to')->selectRaw('assigned_to AS uid, COUNT(*) AS n')->pluck('n', 'uid');
         $conversations = DB::table('interactions')->where('interaction_at', '>=', $start)->where('interaction_at', '<', $end)
             ->groupBy('user_id')->selectRaw('user_id AS uid, COUNT(*) AS n')->pluck('n', 'uid');
-        $followUpsDone = DB::table('follow_ups')->where('status', 'done')->where('completed_at', '>=', $start)->where('completed_at', '<', $end)
-            ->groupBy('assigned_to')->selectRaw('assigned_to AS uid, COUNT(*) AS n')->pluck('n', 'uid');
 
         $dueTickets = DB::table('tickets')->where('due_at', '>=', $start)->where('due_at', '<', $end)->whereNotNull('assigned_to')
             ->groupBy('assigned_to')->selectRaw("assigned_to AS uid, COUNT(*) AS total, SUM(status = 'resolved') AS done")->get()->keyBy('uid');
-        $dueFollowUps = DB::table('follow_ups')->where('due_date', $date)->where('status', '!=', 'cancelled')
-            ->groupBy('assigned_to')->selectRaw("assigned_to AS uid, COUNT(*) AS total, SUM(status = 'done') AS done")->get()->keyBy('uid');
 
         $open = DB::table('tickets')->where('status', '!=', 'resolved')->whereNotNull('assigned_to')
             ->groupBy('assigned_to')->selectRaw('assigned_to AS uid, COUNT(*) AS n, SUM(due_at < ?) AS late', [$now])->get()->keyBy('uid');
-        $lateFollowUps = DB::table('follow_ups')->where('status', 'pending')->where('due_date', '<', $todayLocal)
-            ->groupBy('assigned_to')->selectRaw('assigned_to AS uid, COUNT(*) AS n')->pluck('n', 'uid');
         $lastSeen = DB::table('interactions')->groupBy('user_id')->selectRaw('user_id AS uid, MAX(interaction_at) AS at')->pluck('at', 'uid');
 
-        $rows = $agents->map(function (User $a) use ($received, $resolved, $conversations, $followUpsDone, $dueTickets, $dueFollowUps, $open, $lateFollowUps, $lastSeen, $isToday) {
+        $rows = $agents->map(function (User $a) use ($received, $resolved, $conversations, $dueTickets, $open, $lastSeen, $isToday) {
             $id = $a->user_id;
-            $planned = (int) ($dueTickets[$id]->total ?? 0) + (int) ($dueFollowUps[$id]->total ?? 0);
-            $planDone = (int) ($dueTickets[$id]->done ?? 0) + (int) ($dueFollowUps[$id]->done ?? 0);
+            $planned = (int) ($dueTickets[$id]->total ?? 0);
+            $planDone = (int) ($dueTickets[$id]->done ?? 0);
 
             $row = (object) [
                 'agent' => $a,
                 'received' => (int) ($received[$id] ?? 0),
                 'resolved' => (int) ($resolved[$id] ?? 0),
                 'conversations' => (int) ($conversations[$id] ?? 0),
-                'followups_done' => (int) ($followUpsDone[$id] ?? 0),
                 'planned' => $planned,
                 'plan_done' => $planDone,
                 'plan_percent' => $planned > 0 ? (int) round($planDone / $planned * 100) : null,
                 'open' => (int) ($open[$id]->n ?? 0),
                 'overdue_tickets' => (int) ($open[$id]->late ?? 0),
-                'overdue_followups' => (int) ($lateFollowUps[$id] ?? 0),
                 'last_conversation' => $lastSeen[$id] ?? null,
             ];
-            $row->activity = $row->resolved + $row->conversations + $row->followups_done;
+            $row->activity = $row->resolved + $row->conversations;
             [$row->verdict, $row->reason] = $this->verdict($row, $isToday);
 
             return $row;
@@ -95,9 +86,6 @@ class AgentProgress
         $late = [];
         if ($isToday && $r->overdue_tickets > 0) {
             $late[] = $r->overdue_tickets.' overdue '.($r->overdue_tickets === 1 ? 'ticket' : 'tickets');
-        }
-        if ($isToday && $r->overdue_followups > 0) {
-            $late[] = $r->overdue_followups.' overdue '.($r->overdue_followups === 1 ? 'follow-up' : 'follow-ups');
         }
         if ($late) {
             return [self::ATTENTION, implode(' and ', $late)];

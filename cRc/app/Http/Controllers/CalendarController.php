@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\CalendarEvent;
 use App\Repositories\Contracts\CalendarEventRepository;
-use App\Repositories\Contracts\FollowUpRepository;
 use App\Repositories\Contracts\TicketRepository;
 use App\Support\UserTime;
 use Carbon\CarbonImmutable;
@@ -14,7 +13,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * The calendar: tickets by due date (overdue in red), the user's follow-ups and their own plans, for admins and agents alike.
+ * The calendar: tickets by due date (overdue in red) and their own plans, for admins and agents alike.
  * Plans are personal: every query and every change goes through the signed-in user, nobody can see or touch someone else's.
  * Tickets follow the usual rule (the Ticket scope: agents see only theirs, admins all).
  */
@@ -24,7 +23,6 @@ class CalendarController extends Controller
 
     public function __construct(
         private readonly CalendarEventRepository $plans,
-        private readonly FollowUpRepository $followUpRepo,
         private readonly TicketRepository $tickets,
     ) {}
 
@@ -53,20 +51,15 @@ class CalendarController extends Controller
         }
         $selected ??= $today->isSameMonth($month) ? $today : $month->startOfMonth();
 
-        // Tickets and follow-ups are plain dates; plans are UTC instants shown in the viewer's clock.
+        // Tickets are plain dates; plans are UTC instants shown in the viewer's clock.
         $from = $gridStart->format('Y-m-d').' 00:00:00';
         $to = $gridEnd->format('Y-m-d').' 23:59:59';
 
         $tickets = $this->tickets->openDueBetween($from, $to)
             ->groupBy(fn ($t) => $t->due_at->format('Y-m-d'));
 
-        $followUps = $this->followUpRepo->pendingBetween($user->user_id, $gridStart->format('Y-m-d'), $gridEnd->format('Y-m-d'))
-            ->groupBy(fn ($f) => $f->due_date->format('Y-m-d'));
-
         $events = $this->plans->forUserBetween($user->user_id, $gridStart->utc()->format('Y-m-d H:i:s'), $gridEnd->utc()->format('Y-m-d H:i:s'))
             ->groupBy(fn ($e) => UserTime::local($e->start_at, $tz)->format('Y-m-d'));
-
-
 
         return view('calendar.index', [
             'tz' => $tz,
@@ -76,13 +69,11 @@ class CalendarController extends Controller
             'gridStart' => $gridStart,
             'gridEnd' => $gridEnd,
             'tickets' => $tickets,
-            'followUps' => $followUps,
             'events' => $events,
             'overdue' => $this->tickets->overdue(8),
             'overdueTotal' => $this->tickets->overdueCount(),
             'dueTodayCount' => $this->tickets->dueLaterTodayCount($today->format('Y-m-d')),
             'plansToday' => ($events[$today->format('Y-m-d')] ?? collect())->where('status', 'planned')->count(),
-            'followUpsDue' => $this->followUpRepo->dueCount($user->user_id, $today->format('Y-m-d')),
             'reminders' => CalendarEvent::REMINDERS,
         ]);
     }

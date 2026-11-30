@@ -16,7 +16,7 @@ class EloquentCompanyRepository extends EloquentRepository implements CompanyRep
         return Company::class;
     }
 
-    public function listing(?string $search, string $status, int $perPage): LengthAwarePaginator
+    public function listing(?string $search, string $status, int $perPage, array $filters = []): LengthAwarePaginator
     {
         return $this->query()
             ->withCount([
@@ -30,8 +30,19 @@ class EloquentCompanyRepository extends EloquentRepository implements CompanyRep
             ->search($search)
             ->when($status === 'active', fn ($q) => $q->active())
             ->when($status === 'inactive', fn ($q) => $q->inactive())
+            ->when(! empty($filters['city']), fn ($q) => $q->where('city', $filters['city']))
+            ->when(! empty($filters['industry']), fn ($q) => $q->where('industry', $filters['industry']))
             ->orderBy('name')
             ->paginate($perPage);
+    }
+
+    public function filterValues(): array
+    {
+        // Through the model query, so an agent only gets values from the companies they can see.
+        $values = fn (string $column) => $this->query()->whereNotNull($column)->where($column, '!=', '')
+            ->distinct()->orderBy($column)->pluck($column)->all();
+
+        return ['city' => $values('city'), 'industry' => $values('industry')];
     }
 
     public function contactsOf(Company $company): Collection

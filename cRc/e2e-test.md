@@ -202,6 +202,12 @@ These are single-feature tests in `tests/Feature/`. They use the same rules as s
 | Dashboard | `Call Dora back` (due today, shown), `Future one`, `Bobs reminder`, `Already done thing` (all hidden), `Missed call` (3 days overdue, flagged) |
 | Modules admin | `Billing`, `Reports`, renamed to `Invoicing`; duplicate, empty and 101-character names rejected |
 
+### AgentProfileTest (6 tests)
+| Data | Value |
+|---|---|
+| Agent | `Priya Nair`, Support Team Lead, Customer Support, phone and WhatsApp 9811111111; tickets: 1 open overdue, 1 open, 1 resolved (+ another agent's ticket that must not show) |
+| Checks | agents get 403 and guests go to login; stats open 2, overdue 1, resolved 7 days 1, resolved total 1; a restricted agent lists "Allowed Co"; admins and deleted agents are 404; names link from Users and Team progress; the New agent form saves designation, department and WhatsApp |
+
 ### TeamProgressTest (8 tests)
 | Data | Value |
 |---|---|
@@ -281,13 +287,6 @@ re-send but moving the plan re-arms it. The bell poll and the notifications page
 `crc:send-reminders` (every minute) covers everyone. The feed returns the pop-up details (kind, url, age), and opening a reminder goes to that day in
 the user's own clock (or to the calendar with a note if the plan is gone). The look of the grid and the amber toast are checked by hand in the browser.
 
-### FollowUpListTest (Follow-ups page; 9 tests)
-
-`GET /follow-ups` (menu link "Follow-ups", and the dashboard cards: admin "Follow-ups overdue" -> `?filter=overdue`, agent "Follow-ups due" -> `?filter=due`).
-Agents see only their own follow-ups (and `?agent=` cannot widen that); admins see everyone's and can narrow by agent. Filters: pending (default),
-overdue, due (today or overdue), today, upcoming, done, all; an unknown filter falls back to pending. Search by contact, company or what was
-promised; "Mark done" from the list (owner or admin, others get 403); the card number on the dashboard equals the overdue list's total;
-empty state "No follow-ups found."; guests are sent to login.
 
 ### DashboardDesignTest (redesigned dashboards and full-width pages; 8 tests)
 
@@ -344,7 +343,16 @@ to their ticket list, not a 404. The live bell (20 s polling, toast, opening in 
 - Helpers in `tests/TestCase.php`: `workAt($agent, $contactOrCompany)` (adds a resolved ticket there) and
   `agentsWorkAtEveryNewContact(...)` (page-rendering tests in ContactPageTest and InteractionTest).
 
-### SideMenuTest (left sidebar with tickets by status; 4 tests)
+### RecentPagesTest ("Recent" panel behind the cRc logo; 2 tests)
+
+- Signed-in pages carry the panel, the script and the logo's plain dashboard link; the login page has none. The list itself
+  (remembering pages, opening on hover, closing on leave, log out) is checked by hand in the browser.
+
+### SideMenuTest (left sidebar with the Tickets and Modules slide-out panels; 6 tests)
+
+- Both buttons are there for admins and agents; the Modules panel lists every module by name with a logo (a general one
+  when no word matches); the panel is titled just "All", with no count or manage link. The Modules panel is `popover="manual"` (stays open until its button is clicked again), the Tickets panel is not.
+  Opening, sliding, closing and re-opening after navigation are checked by hand in the browser.
 
 - No count badges; the list being shown is marked `active`, and no tile is active on other pages.
 
@@ -352,6 +360,12 @@ to their ticket list, not a 404. The live bell (20 s polling, toast, opening in 
   In progress / Waiting / Resolved tickets links to `tickets.index?status=...`; the login page has none.
 - Each status link lists only that status, and an agent only their own tickets; "all" lists every status. The active link and the
   same-page swap are checked by hand in the browser.
+
+### ResponsiveLayoutTest (phones and tablets; 3 tests)
+
+- The viewport tag is present; signed-in pages have the menu button and `#nav-links` popover; the menu carries Log out and, for
+  agents, the account link (admin and agent from factories). Layout itself is checked by hand in the browser at 320, 360, 768,
+  1024 and 1366px: no horizontal page scroll, menu, pop-ups, bell, sidebar panels, grid pager, calendar.
 
 ### HorizonDashboardTest (2 tests)
 
@@ -397,6 +411,32 @@ was loaded, so "today" and "overdue" always have rows.
 
 Rebuild the dev data from scratch: run `database/sql/00_reset.sql`, then `php artisan migrate`,
 then load `database/sql/03_seed.sql`. This deletes any records entered by hand.
+
+## Follow-up system removed (2026-11-28)
+
+FollowUpListTest, tests/Unit/Models/FollowUpTest and the follow-up cases in the other test classes were deleted with the
+feature (635 tests before, 595 after). Mentions of follow-ups in the sections above describe the old behaviour. The
+`follow_ups` table and its seed rows are kept but unused.
+
+## Footer only on long pages
+
+`PartialRefreshTest::test_only_one_table_list_pages_ask_for_no_footer`: list pages carry `data-no-footer`, the dashboard,
+users page and calendar do not. Hiding the footer when content fits (`js/footer.js`) is checked by hand in the browser.
+
+## PinTest (pin to top, browser only; 3 tests)
+
+The list, dashboard, progress, company and agent page tables carry the pin buttons (inside a cell, no extra column) and load `js/pins.js`; there is no `pins` table. Pinning, the limit of 3,
+staying on top after a sort and surviving a reload are checked by hand in the browser.
+
+## BreadcrumbTest (where am I; 3 tests)
+
+A ticket's path goes Dashboard, Companies, company, contact, ticket number, with links; list pages name themselves; the
+dashboard has no path; the header link of the section is marked. Updating after in-place navigation is checked in the browser.
+
+## ListFilterTest (extra list filters; 4 tests)
+
+Factories only. Companies by city and industry (alone and together), an agent's dropdowns list only their companies' values;
+contacts by part of the phone or WhatsApp number, part of the email, and each "last contacted" choice.
 
 ## 5. Rules for keeping this file current
 

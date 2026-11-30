@@ -4,14 +4,13 @@ namespace Tests\Feature;
 
 use App\Models\Contact;
 use App\Models\ContactProfile;
-use App\Models\FollowUp;
 use App\Models\Interaction;
 use App\Models\ProductModule;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** The contact page (details, modules, log form, history) plus follow-ups and product modules. */
+/** The contact page (details, modules, log form, history) plus product modules. */
 class ContactPageTest extends TestCase
 {
     use RefreshDatabase;
@@ -52,14 +51,17 @@ class ContactPageTest extends TestCase
         ProductModule::create(['name' => 'Unused']);
         $contact->modules()->attach([$billing->module_id, $reports->module_id]);
 
-        $this->actingAs($this->alice)->get(route('contacts.show', $contact))->assertOk()
+        $page = $this->actingAs($this->alice)->get(route('contacts.show', $contact))->assertOk()
             ->assertSee('>RS<', false)
             ->assertSee('Rohan Shah')->assertSee('Operations manager')
             ->assertSee('Main contact')
             ->assertSee('Apex Retail Pune')->assertSee('Decision maker')
             ->assertSee('Same as phone')
             ->assertSee('WhatsApp, 10am to 1pm')
-            ->assertSee('Uses these modules')->assertSee('Billing')->assertSee('Reports')->assertDontSee('Unused');
+            ->assertSee('Uses these modules')->assertSee('Billing')->assertSee('Reports');
+
+        // The sidebar lists every module, so "only this contact's modules" is checked on the page content.
+        $this->assertStringNotContainsString('Unused', \Illuminate\Support\Str::between($page->getContent(), '<main>', '</main>'));
     }
 
     public function test_initials(): void
@@ -90,7 +92,7 @@ class ContactPageTest extends TestCase
         $this->assertStringContainsString('An earlier chat', $html);
         $this->assertStringContainsString('placeholder="What did you discuss?"', $html);
         $this->assertStringContainsString('Insert message template...', $html);
-        $this->assertStringContainsString('name="follow_up_on"', $html);
+        $this->assertStringNotContainsString('follow_up_on', $html);
         $this->assertStringContainsString('Save log', $html);
     }
 
@@ -161,131 +163,6 @@ class ContactPageTest extends TestCase
 
         $this->actingAs($this->alice)->get(route('contacts.show', $contact))
             ->assertDontSee('Log a conversation')->assertSee('Old chat kept')->assertSee('Inactive');
-    }
-
-    // ---- follow-ups ------------------------------------------------------
-
-    public function test_a_follow_up_date_creates_a_pending_reminder_for_the_author(): void
-    {
-        $contact = Contact::factory()->create();
-
-        $this->actingAs($this->alice)->post(route('contacts.interactions.store', $contact), $this->logPayload([
-            'follow_up_on' => now()->addDay()->toDateString(),
-        ]))->assertSessionHasNoErrors();
-
-        $i = Interaction::firstOrFail();
-        $f = FollowUp::firstOrFail();
-        $this->assertSame($i->interaction_id, $f->interaction_id);
-        $this->assertSame($contact->contact_id, $f->contact_id);
-        $this->assertSame($this->alice->user_id, $f->assigned_to);
-        $this->assertSame('pending', $f->status);
-        $this->assertSame(now()->addDay()->toDateString(), $f->due_date->toDateString());
-        $this->assertSame('Follow up: Talked about invoices.', $f->description);
-
-        $this->get(route('contacts.show', $contact))->assertSee('Follow up tomorrow');
-    }
-
-    public function test_no_date_means_no_follow_up(): void
-    {
-        $this->actingAs($this->alice)->post(route('contacts.interactions.store', Contact::factory()->create()), $this->logPayload());
-
-        $this->assertDatabaseCount('interactions', 1);
-        $this->assertDatabaseCount('follow_ups', 0);
-    }
-
-    public function test_follow_up_date_cannot_be_in_the_past_or_invalid(): void
-    {
-        $contact = Contact::factory()->create();
-        $this->actingAs($this->alice);
-
-        $this->post(route('contacts.interactions.store', $contact), $this->logPayload(['follow_up_on' => now()->subDay()->toDateString()]))
-            ->assertSessionHasErrors('follow_up_on');
-        $this->post(route('contacts.interactions.store', $contact), $this->logPayload(['follow_up_on' => 'soon']))
-            ->assertSessionHasErrors('follow_up_on');
-
-        $this->assertDatabaseCount('interactions', 0);
-        $this->assertDatabaseCount('follow_ups', 0);
-    }
-
-    public function test_follow_up_today_is_allowed_and_a_long_summary_is_shortened_in_the_description(): void
-    {
-        $this->actingAs($this->alice)->post(route('contacts.interactions.store', Contact::factory()->create()), $this->logPayload([
-            'summary' => str_repeat('word ', 100), 'follow_up_on' => now()->toDateString(),
-        ]))->assertSessionHasNoErrors();
-
-        $this->assertLessThanOrEqual(255, strlen(FollowUp::firstOrFail()->description));
-    }
-
-    public function test_follow_up_from_a_ticket_conversation(): void
-    {
-        $ticket = \App\Models\Ticket::factory()->assignedTo($this->alice)->create();
-
-        $this->actingAs($this->alice)->post(route('tickets.interactions.store', $ticket), $this->logPayload([
-            'contact_id' => $ticket->contact_id, 'follow_up_on' => now()->addDays(3)->toDateString(),
-        ]))->assertSessionHasNoErrors();
-
-        $this->assertDatabaseHas('follow_ups', ['contact_id' => $ticket->contact_id, 'assigned_to' => $this->alice->user_id, 'status' => 'pending']);
-    }
-
-    public function test_follow_up_labels(): void
-    {
-        $mk = fn ($d, $s = 'pending') => (new FollowUp)->forceFill(['due_date' => $d, 'status' => $s]);
-
-        $this->assertSame('today', $mk(today())->dueLabel());
-        $this->assertSame('tomorrow', $mk(today()->addDay())->dueLabel());
-        $this->assertSame('yesterday', $mk(today()->subDay())->dueLabel());
-        $this->assertFalse($mk(today())->isOverdue());
-        $this->assertTrue($mk(today()->subDay())->isOverdue());
-        $this->assertFalse($mk(today()->subDay(), 'done')->isOverdue());
-    }
-
-    public function test_overdue_done_and_pending_tags_in_the_history(): void
-    {
-        $contact = Contact::factory()->create();
-        $late = Interaction::factory()->create(['contact_id' => $contact->contact_id, 'user_id' => $this->alice->user_id, 'summary' => 'late one']);
-        $done = Interaction::factory()->create(['contact_id' => $contact->contact_id, 'user_id' => $this->alice->user_id, 'summary' => 'done one']);
-        FollowUp::create(['contact_id' => $contact->contact_id, 'interaction_id' => $late->interaction_id, 'assigned_to' => $this->alice->user_id, 'due_date' => today()->subDays(2), 'description' => 'x', 'status' => 'pending']);
-        FollowUp::create(['contact_id' => $contact->contact_id, 'interaction_id' => $done->interaction_id, 'assigned_to' => $this->alice->user_id, 'due_date' => today()->subDays(2), 'description' => 'y', 'status' => 'done']);
-
-        $this->actingAs($this->alice)->get(route('contacts.show', $contact))
-            ->assertSee('Follow-up overdue')->assertSee('Follow-up done');
-    }
-
-    public function test_dashboard_lists_my_due_followups_and_marks_them_done(): void
-    {
-        $contact = Contact::factory()->create(['full_name' => 'Due Dora']);
-        $mine = FollowUp::create(['contact_id' => $contact->contact_id, 'assigned_to' => $this->alice->user_id, 'due_date' => today(), 'description' => 'Call Dora back', 'status' => 'pending']);
-        FollowUp::create(['contact_id' => $contact->contact_id, 'assigned_to' => $this->alice->user_id, 'due_date' => today()->addDays(5), 'description' => 'Future one', 'status' => 'pending']);
-        FollowUp::create(['contact_id' => $contact->contact_id, 'assigned_to' => $this->bob->user_id, 'due_date' => today(), 'description' => 'Bobs reminder', 'status' => 'pending']);
-        FollowUp::create(['contact_id' => $contact->contact_id, 'assigned_to' => $this->alice->user_id, 'due_date' => today(), 'description' => 'Already done thing', 'status' => 'done']);
-
-        $this->actingAs($this->alice)->get(route('agent.dashboard'))
-            ->assertSee('Call Dora back')->assertSee('Due today')
-            ->assertDontSee('Future one')->assertDontSee('Bobs reminder')->assertDontSee('Already done thing');
-
-        $this->patch(route('follow-ups.done', $mine))->assertRedirect();
-        $this->assertSame('done', $mine->fresh()->status);
-        $this->assertNotNull($mine->fresh()->completed_at);
-        $this->get(route('agent.dashboard'))->assertDontSee('Call Dora back');
-    }
-
-    public function test_overdue_follow_up_is_flagged_on_the_dashboard(): void
-    {
-        FollowUp::create(['contact_id' => Contact::factory()->create()->contact_id, 'assigned_to' => $this->alice->user_id, 'due_date' => today()->subDays(3), 'description' => 'Missed call', 'status' => 'pending']);
-
-        $this->actingAs($this->alice)->get(route('agent.dashboard'))->assertSee('Missed call')->assertSee('Overdue');
-    }
-
-    public function test_only_the_owner_or_an_admin_can_mark_a_follow_up_done(): void
-    {
-        $f = FollowUp::create(['contact_id' => Contact::factory()->create()->contact_id, 'assigned_to' => $this->alice->user_id, 'due_date' => today(), 'description' => 'x', 'status' => 'pending']);
-
-        $this->actingAs($this->bob)->patch(route('follow-ups.done', $f))->assertForbidden();
-        $this->assertSame('pending', $f->fresh()->status);
-
-        $this->app['auth']->forgetGuards();
-        $this->actingAs($this->admin)->patch(route('follow-ups.done', $f))->assertRedirect();
-        $this->assertSame('done', $f->fresh()->status);
     }
 
     // ---- modules ---------------------------------------------------------

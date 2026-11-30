@@ -25,7 +25,6 @@
 <div class="dash-stats" data-region="agent-stats">
     <x-stat icon="ticket" tone="brand" :value="$openCount" label="Open tickets" hint="assigned to you" :href="route('tickets.index')" />
     <x-stat icon="clock" :tone="$overdueCount > 0 ? 'bad' : 'good'" :value="$overdueCount" label="Overdue" :hint="$overdueCount > 0 ? 'past the due date' : 'nothing late'" :href="route('tickets.index', ['overdue' => 1])" />
-    <x-stat icon="bell" :tone="$followUps->count() > 0 ? 'warn' : 'good'" :value="$followUps->count()" label="Follow-ups due" :hint="$followUps->count() > 0 ? 'today or overdue' : 'all caught up'" :href="route('follow-ups.index', ['filter' => 'due'])" />
     <x-stat icon="inbox" :tone="$notifications->count() > 0 ? 'info' : 'good'" :value="$notifications->count()" label="New assignments" :hint="$notifications->count() > 0 ? 'unread' : 'nothing new'" :href="route('notifications.index')" />
 </div>
 
@@ -44,7 +43,7 @@
                 <tr><th>No</th><th data-flex="3">Title</th><th>Company</th><th>Priority</th></tr>
                 @forelse($topTickets as $t)
                     <tr>
-                        <td><a href="{{ route('tickets.show', $t) }}">{{ $t->ticket_no }}</a></td>
+                        <td><a href="{{ route('tickets.show', $t) }}">{{ $t->ticket_no }}</a> @include('partials.pin-button', ['type' => 'ticket', 'id' => $t->ticket_id])</td>
                         <td>{{ $t->title }}</td>
                         <td class="muted">{{ $t->company->name }}</td>
                         <td><span class="tag {{ $t->priority }}">{{ $t->priority }}</span></td>
@@ -55,31 +54,6 @@
             </table>
         </div>
 
-        <div class="panel" data-region="agent-followups">
-            <div class="panel-head">
-                <div>
-                    <h3 class="panel-title">Follow-ups due</h3>
-                    <div class="panel-sub">Calls and messages you promised, due today or late</div>
-                </div>
-                @if($followUps->isNotEmpty())<span class="count-chip warn">{{ $followUps->count() }}</span>@endif
-            </div>
-            @forelse($followUps as $f)
-                <div class="feed-row">
-                    <div class="feed-main">
-                        <a href="{{ route('contacts.show', $f->contact) }}">{{ $f->contact->full_name }}</a>
-                        <span class="muted">{{ $f->contact->company->name }}</span>
-                        @if($f->isOverdue())<span class="pill late">Overdue, was {{ $f->due_date->format('j M') }}</span>@else<span class="pill fu">Due today</span>@endif
-                        <div class="muted">{{ $f->description }}</div>
-                    </div>
-                    <form method="POST" action="{{ route('follow-ups.done', $f) }}">
-                        @csrf @method('PATCH')
-                        <button class="btn outline" type="submit">Mark done</button>
-                    </form>
-                </div>
-            @empty
-                <p class="muted" style="margin:.8rem 0 0">No follow-ups due.</p>
-            @endforelse
-        </div>
     </div>
 
     <div class="dash-col">

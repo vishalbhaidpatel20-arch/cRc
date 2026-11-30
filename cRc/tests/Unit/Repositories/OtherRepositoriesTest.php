@@ -5,31 +5,27 @@ namespace Tests\Unit\Repositories;
 use App\Models\CalendarEvent;
 use App\Models\Company;
 use App\Models\Contact;
-use App\Models\FollowUp;
 use App\Models\MessageTemplate;
 use App\Models\ProductModule;
 use App\Models\User;
 use App\Repositories\Contracts\CalendarEventRepository;
 use App\Repositories\Contracts\ContactRepository;
-use App\Repositories\Contracts\FollowUpRepository;
 use App\Repositories\Contracts\MessageTemplateRepository;
 use App\Repositories\EloquentCalendarEventRepository;
 use App\Repositories\EloquentContactRepository;
-use App\Repositories\EloquentFollowUpRepository;
 use App\Repositories\EloquentMessageTemplateRepository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Repository layer, phase 2: Contact, MessageTemplate, FollowUp and CalendarEvent. */
+/** Repository layer, phase 2: Contact, MessageTemplate and CalendarEvent. */
 class OtherRepositoriesTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_the_four_interfaces_are_bound_to_their_eloquent_classes(): void
+    public function test_the_three_interfaces_are_bound_to_their_eloquent_classes(): void
     {
         $this->assertInstanceOf(EloquentContactRepository::class, app(ContactRepository::class));
         $this->assertInstanceOf(EloquentMessageTemplateRepository::class, app(MessageTemplateRepository::class));
-        $this->assertInstanceOf(EloquentFollowUpRepository::class, app(FollowUpRepository::class));
         $this->assertInstanceOf(EloquentCalendarEventRepository::class, app(CalendarEventRepository::class));
     }
 
@@ -114,64 +110,6 @@ class OtherRepositoriesTest extends TestCase
         $this->assertSame(1, $repo->pageOf(MessageTemplate::where('name', 'Q two')->first(), 2));
         $this->assertSame(2, $repo->pageOf($bug, 2));
         $this->assertSame(1, $repo->pageOf(MessageTemplate::where('name', 'Off')->first(), 2));   // not in the active list
-    }
-
-    // ---- follow-ups
-
-    private function followUp(User $agent, string $text, int $days, string $status = 'pending'): FollowUp
-    {
-        return FollowUp::create([
-            'contact_id' => Contact::factory()->create()->contact_id,
-            'assigned_to' => $agent->user_id,
-            'due_date' => today()->addDays($days)->format('Y-m-d'),
-            'description' => $text,
-            'status' => $status,
-            'completed_at' => $status === 'done' ? now() : null,
-        ]);
-    }
-
-    public function test_follow_up_listing_filters_by_agent_filter_and_term(): void
-    {
-        $alice = User::factory()->agent()->create();
-        $bob = User::factory()->agent()->create();
-        $this->followUp($alice, 'late call', -2);
-        $this->followUp($alice, 'today call', 0);
-        $this->followUp($alice, 'future call', 3);
-        $this->followUp($alice, 'finished call', -1, 'done');
-        $this->followUp($bob, 'bobs call', -1);
-        $repo = app(FollowUpRepository::class);
-        $texts = fn ($p) => $p->pluck('description')->sort()->values()->all();
-
-        $this->assertSame(['future call', 'late call', 'today call'], $texts($repo->listing('pending', '', $alice->user_id, 20)));
-        $this->assertSame(['late call'], $texts($repo->listing('overdue', '', $alice->user_id, 20)));
-        $this->assertSame(['late call', 'today call'], $texts($repo->listing('due', '', $alice->user_id, 20)));
-        $this->assertSame(['today call'], $texts($repo->listing('today', '', $alice->user_id, 20)));
-        $this->assertSame(['future call'], $texts($repo->listing('upcoming', '', $alice->user_id, 20)));
-        $this->assertSame(['finished call'], $texts($repo->listing('done', '', $alice->user_id, 20)));
-        $this->assertCount(5, $repo->listing('all', '', null, 20));          // null = everyone's
-        $this->assertSame(['bobs call'], $texts($repo->listing('all', 'bobs', null, 20)));
-    }
-
-    public function test_follow_up_calendar_helpers_and_mark_done(): void
-    {
-        $alice = User::factory()->agent()->create();
-        $bob = User::factory()->agent()->create();
-        $late = $this->followUp($alice, 'late', -2);
-        $this->followUp($alice, 'later', 10);
-        $this->followUp($bob, 'not mine', -1);
-        $repo = app(FollowUpRepository::class);
-
-        $this->assertSame(['late'], $repo->pendingBetween($alice->user_id, today()->subDays(5)->format('Y-m-d'), today()->format('Y-m-d'))->pluck('description')->all());
-        $this->assertSame(1, $repo->dueCount($alice->user_id, today()->format('Y-m-d')));
-        $this->assertSame(2, $repo->overdueCount());   // everyone's: Alice's late one and Bob's
-        $this->assertSame(['late'], $repo->dueForAgent($alice->user_id)->pluck('description')->all());
-        $this->assertSame(['not mine'], $repo->dueForAgent($bob->user_id)->pluck('description')->all());
-
-        $repo->markDone($late);
-
-        $this->assertSame('done', $late->fresh()->status);
-        $this->assertNotNull($late->fresh()->completed_at);
-        $this->assertSame(0, $repo->dueCount($alice->user_id, today()->format('Y-m-d')));
     }
 
     // ---- calendar events

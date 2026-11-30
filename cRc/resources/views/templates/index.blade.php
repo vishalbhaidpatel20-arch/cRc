@@ -8,6 +8,7 @@
 @endpush
 
 @section('content')
+<div hidden data-no-footer></div>
 <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center">
         <h2 style="margin:0">Message templates</h2>
@@ -42,12 +43,12 @@
         <tr><th>Name</th><th>Category</th><th>Channel</th><th>Message</th>@if($isAdmin)<th>Status</th><th></th>@endif</tr>
         @forelse($templates as $t)
             <tr @class(['row-new' => $highlight === $t->template_id]) id="template-{{ $t->template_id }}">
-                <td>{{ $t->name }}@if($highlight === $t->template_id) <span class="pill green">New</span>@endif</td>
+                <td>{{ $t->name }}@if($highlight === $t->template_id) <span class="pill green">New</span>@endif @include('partials.pin-button', ['type' => 'template', 'id' => $t->template_id])</td>
                 <td>{{ str_replace('_', ' ', $t->category) }}</td>
                 <td>{{ $t->channel }}</td>
                 <td>@if($t->subject)<strong>{{ $t->subject }}</strong><br>@endif<span style="white-space:pre-wrap">{{ $t->body }}</span></td>
                 @if($isAdmin)
-                    <td><span class="tag {{ $t->is_active ? '' : 'off' }}">{{ $t->is_active ? 'Active' : 'Inactive' }}</span></td>
+                    <td><span class="tag {{ $t->is_active ? 'on' : 'off' }}">{{ $t->is_active ? 'Active' : 'Inactive' }}</span></td>
                     <td style="white-space:nowrap">
                         <a href="{{ route('templates.edit', $t) }}" data-modal="template-edit-{{ $t->template_id }}">Edit</a>
                         <form method="POST" action="{{ route('templates.active', $t) }}" style="display:inline">

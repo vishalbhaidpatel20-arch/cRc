@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\User;
+use App\Repositories\Contracts\InteractionRepository;
+use App\Repositories\Contracts\TicketRepository;
 use App\Repositories\Contracts\UserRepository;
 use App\Services\AccountRemoval;
 use Illuminate\Http\RedirectResponse;
@@ -18,7 +20,11 @@ use Illuminate\View\View;
  */
 class UserController extends Controller
 {
-    public function __construct(private readonly UserRepository $users) {}
+    public function __construct(
+        private readonly UserRepository $users,
+        private readonly TicketRepository $tickets,
+        private readonly InteractionRepository $interactions,
+    ) {}
 
     public function index(Request $request): View
     {
@@ -36,7 +42,7 @@ class UserController extends Controller
 
     /**
      * Admin restores a deleted agent: deleted_at is cleared and the account is active again, so they can sign in and appear in
-     * lists and pickers. Tickets that went back to the queue and follow-ups that were cancelled are NOT handed back
+     * lists and pickers. Tickets that went back to the queue are NOT handed back
      * automatically: the admin reassigns what is still needed.
      */
     public function restore(User $user): RedirectResponse
@@ -63,6 +69,28 @@ class UserController extends Controller
         return redirect()->route('admin.users.index')->with('status', "Agent {$name} deleted. Their open tickets are back in the unassigned queue.");
     }
 
+    /** Admin only: one person's profile, workload and recent work (agents only; admins have no work queue to show). */
+    public function show(User $user): View
+    {
+        abort_unless($user->isAgent(), 404);
+
+        $tickets = $this->tickets->forAgent($user->user_id);
+        $week = now()->subDays(7);
+
+        return view('admin.users.show', [
+            'agent' => $user->load('companies'),
+            'creator' => $user->created_by ? User::withTrashed()->find($user->created_by) : null,
+            'tickets' => $tickets,
+            'stats' => [
+                'open' => $tickets->reject(fn ($t) => $t->isClosed())->count(),
+                'overdue' => $tickets->filter->isOverdue()->count(),
+                'resolved_week' => $tickets->where('status', 'resolved')->filter(fn ($t) => ($t->resolved_at ?? $t->updated_at)->greaterThanOrEqualTo($week))->count(),
+                'resolved_total' => $tickets->where('status', 'resolved')->count(),
+            ],
+            'conversations' => $this->interactions->latestByUser($user->user_id, 6),
+        ]);
+    }
+
     public function create(): View
     {
         return view('admin.users.create', [
@@ -77,6 +105,9 @@ class UserController extends Controller
             // unique:users also counts soft-deleted agents (their row keeps the address), so the message says so.
             'email' => ['required', 'email', 'max:190', 'unique:users,email'],
             'phone' => ['nullable', 'string', 'max:30'],
+            'whatsapp_no' => ['nullable', 'string', 'max:30'],
+            'designation' => ['nullable', 'string', 'max:100'],
+            'department' => ['nullable', 'string', 'max:100'],
             'password' => ['required', 'confirmed', Password::min(8)],
             'all_companies' => ['required', 'boolean'],
             'companies' => ['exclude_if:all_companies,1', 'required', 'array', 'min:1'],
@@ -90,6 +121,9 @@ class UserController extends Controller
             'full_name' => $data['full_name'],
             'email' => $data['email'],
             'phone' => $data['phone'] ?? null,
+            'whatsapp_no' => $data['whatsapp_no'] ?? null,
+            'designation' => $data['designation'] ?? null,
+            'department' => $data['department'] ?? null,
             'password_hash' => $data['password'],
             'all_companies' => (bool) $data['all_companies'],
             'created_by' => $request->user()->user_id,

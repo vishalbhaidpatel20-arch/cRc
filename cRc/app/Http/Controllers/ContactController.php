@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Contact;
+use App\Support\UserTime;
 use App\Repositories\Contracts\ContactRepository;
 use App\Repositories\Contracts\InteractionRepository;
 use App\Repositories\Contracts\TicketRepository;
@@ -18,6 +19,14 @@ use Illuminate\View\View;
  */
 class ContactController extends Controller
 {
+    private const CONTACTED = [
+        'today' => 'Contacted today',
+        'week' => 'In the last 7 days',
+        'month' => 'In the last 30 days',
+        'older' => 'Not in the last 30 days',
+        'never' => 'Never contacted',
+    ];
+
     public function __construct(
         private readonly ContactRepository $contacts,
         private readonly InteractionRepository $interactions,
@@ -28,8 +37,12 @@ class ContactController extends Controller
     {
         $status = $request->query('status', 'active');
 
+        $text = fn (string $key) => is_string($request->query($key)) ? trim($request->query($key)) : '';
+        $contacted = array_key_exists($text('contacted'), self::CONTACTED) ? $text('contacted') : '';
+
         $contacts = $this->contacts
-            ->listing($request->query('q'), $request->filled('company_id') ? (int) $request->query('company_id') : null, $status, config('crc.per_page'))
+            ->listing($request->query('q'), $request->filled('company_id') ? (int) $request->query('company_id') : null, $status, config('crc.per_page'),
+                ['phone' => $text('phone'), 'email' => $text('email')] + $this->contactedRange($contacted, UserTime::zone($request)))
             ->withQueryString();
 
         // Blank contact for the "New contact" pop-up; ?new=1&company_id=3 pre-selects the company.
@@ -39,8 +52,23 @@ class ContactController extends Controller
             'contacts' => $contacts,
             'companies' => $this->contacts->filterCompanies(),   // for the filter
             'status' => $status,
+            'contacted' => $contacted,
+            'contactedChoices' => self::CONTACTED,
             'newContact' => $newContact,
         ] + $this->formData($newContact) + ['formCompanies' => $this->formData($newContact)['companies']]);
+    }
+
+    /** The "last contacted" filter: today starts at midnight on the viewer's own clock. */
+    private function contactedRange(string $choice, string $zone): array
+    {
+        return match ($choice) {
+            'today' => ['contacted_after' => now($zone)->startOfDay()->utc()],
+            'week' => ['contacted_after' => now()->subDays(7)],
+            'month' => ['contacted_after' => now()->subDays(30)],
+            'older' => ['contacted_before' => now()->subDays(30)],
+            'never' => ['never_contacted' => true],
+            default => [],
+        };
     }
 
     public function show(Request $request, Contact $contact, TemplateRenderer $renderer): View

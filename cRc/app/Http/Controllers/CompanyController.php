@@ -28,11 +28,16 @@ class CompanyController extends Controller
     {
         $status = $request->query('status', 'active');
 
+        $filters = [
+            'city' => is_string($request->query('city')) ? $request->query('city') : null,
+            'industry' => is_string($request->query('industry')) ? $request->query('industry') : null,
+        ];
+
         $companies = $this->companies
-            ->listing($request->query('q'), $status, config('crc.per_page'))
+            ->listing($request->query('q'), $status, config('crc.per_page'), $filters)
             ->withQueryString();
 
-        return view('companies.index', compact('companies', 'status'));
+        return view('companies.index', compact('companies', 'status', 'filters') + ['filterValues' => $this->companies->filterValues()]);
     }
 
     public function show(Company $company): View

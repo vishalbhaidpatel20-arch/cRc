@@ -18,10 +18,18 @@ class EloquentContactRepository extends EloquentRepository implements ContactRep
         return Contact::class;
     }
 
-    public function listing(?string $search, ?int $companyId, string $status, int $perPage): LengthAwarePaginator
+    public function listing(?string $search, ?int $companyId, string $status, int $perPage, array $filters = []): LengthAwarePaginator
     {
+        $like = fn (string $part) => '%'.addcslashes($part, '%_\\').'%';
+
         return $this->query()
             ->with('company')
+            ->when(! empty($filters['phone']), fn ($q) => $q->where(fn ($w) => $w
+                ->where('phone', 'like', $like($filters['phone']))->orWhere('whatsapp_no', 'like', $like($filters['phone']))))
+            ->when(! empty($filters['email']), fn ($q) => $q->where('contacts.email', 'like', $like($filters['email'])))
+            ->when(! empty($filters['contacted_after']), fn ($q) => $q->where('last_contacted_at', '>=', $filters['contacted_after']))
+            ->when(! empty($filters['contacted_before']), fn ($q) => $q->where('last_contacted_at', '<', $filters['contacted_before']))
+            ->when(! empty($filters['never_contacted']), fn ($q) => $q->whereNull('last_contacted_at'))
             ->search($search)
             ->when($companyId !== null, fn ($q) => $q->where('company_id', $companyId))
             ->when($status === 'active', fn ($q) => $q->active())       // HasActiveFlag writes "contacts.is_active"

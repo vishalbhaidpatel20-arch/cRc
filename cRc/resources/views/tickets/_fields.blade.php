@@ -41,7 +41,8 @@
 @if($editing)
     <label>Status</label>
     <select name="status">
-        @foreach(\App\Models\Ticket::STATUSES as $s)
+        {{-- Only the current status and the ones after it: a ticket never goes back. --}}
+        @foreach([$ticket->status, ...$ticket->nextStatuses()] as $s)
             <option value="{{ $s }}" @selected(old('status', $ticket->status) === $s)>{{ \App\Models\Ticket::statusLabel($s) }}</option>
         @endforeach
     </select>

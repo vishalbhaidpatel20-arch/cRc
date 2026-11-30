@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * One logged conversation with a client contact. It is an append-only log: there is no
@@ -75,11 +74,6 @@ class Interaction extends Model
     public function ticket(): BelongsTo
     {
         return $this->belongsTo(Ticket::class, 'ticket_id', 'ticket_id');
-    }
-
-    public function followUp(): HasOne
-    {
-        return $this->hasOne(FollowUp::class, 'interaction_id', 'interaction_id');
     }
 
     /** "Today, 11:20", "Yesterday, 10:45", "18 Oct", or "18 Oct 2025" for older years. */

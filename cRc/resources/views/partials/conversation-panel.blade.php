@@ -49,7 +49,7 @@
                     <select id="ticket_id" name="ticket_id">
                         <option value="">No ticket</option>
                         @foreach($ticketChoices as $t)
-                            <option value="{{ $t->ticket_id }}" @selected(old('ticket_id') == $t->ticket_id)>{{ $t->ticket_no }}: {{ $t->title }}</option>
+                            <option value="{{ $t->ticket_id }}" data-status="{{ \App\Models\Ticket::statusLabel($t->status) }}" data-next="{{ implode(',', $t->nextStatuses()) }}" @selected(old('ticket_id') == $t->ticket_id)>{{ $t->ticket_no }}: {{ $t->title }}</option>
                         @endforeach
                     </select>
                     @error('ticket_id')<div class="error">{{ $message }}</div>@enderror
@@ -63,13 +63,34 @@
                     <label for="ticket_status">Ticket status</label>
                     <select id="ticket_status" name="ticket_status">
                         <option value="">{{ isset($currentStatus) ? 'Keep as '.\App\Models\Ticket::statusLabel($currentStatus) : 'No change' }}</option>
-                        @foreach(\App\Models\Ticket::STATUSES as $s)
-                            @continue(isset($currentStatus) && $s === $currentStatus)
+                        {{-- Only later statuses. On the contact page the script below narrows them to the picked ticket. --}}
+                        @foreach(isset($currentStatus) ? (new \App\Models\Ticket(['status' => $currentStatus]))->nextStatuses() : array_slice(\App\Models\Ticket::STATUSES, 1) as $s)
                             <option value="{{ $s }}" @selected(old('ticket_status') === $s)>{{ \App\Models\Ticket::statusLabel($s) }}</option>
                         @endforeach
                     </select>
                     @error('ticket_status')<div class="error">{{ $message }}</div>@enderror
                 </div>
+                @isset($ticketChoices)
+                    <script>
+                    (function () {
+                        var ticket = document.getElementById('ticket_id');
+                        var status = document.getElementById('ticket_status');
+                        if (!ticket || !status) { return; }
+                        function narrow() {
+                            var picked = ticket.options[ticket.selectedIndex];
+                            var next = (picked.getAttribute('data-next') || '').split(',');
+                            Array.prototype.forEach.call(status.options, function (o) {
+                                if (o.value) { o.hidden = o.disabled = next.indexOf(o.value) === -1; }
+                            });
+                            if (status.selectedOptions[0] && status.selectedOptions[0].disabled) { status.value = ''; }
+                            status.disabled = !ticket.value;   // no ticket picked: nothing to change
+                            status.options[0].textContent = ticket.value ? 'Keep as ' + picked.getAttribute('data-status') : 'No change';
+                        }
+                        ticket.addEventListener('change', narrow);
+                        narrow();
+                    })();
+                    </script>
+                @endisset
             @endif
         </div>
 
@@ -97,12 +118,8 @@
         @error('interaction_at')<div class="error">{{ $message }}</div>@enderror
 
         <div class="log-foot">
-            <label class="fu">Follow up on
-                <input type="date" name="follow_up_on" value="{{ old('follow_up_on') }}" min="{{ now()->toDateString() }}">
-            </label>
             <button class="btn" type="submit">Save log</button>
         </div>
-        @error('follow_up_on')<div class="error">{{ $message }}</div>@enderror
     </form>
 
     {{-- Without JavaScript the template picker above cannot fill the box; this reloads the page instead. --}}

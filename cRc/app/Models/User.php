@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['full_name', 'email', 'phone', 'password_hash', 'role', 'all_companies', 'is_active', 'created_by'])]
+#[Fillable(['full_name', 'email', 'phone', 'whatsapp_no', 'designation', 'department', 'password_hash', 'role', 'all_companies', 'is_active', 'created_by'])]
 #[Hidden(['password_hash'])]
 class User extends Authenticatable
 {

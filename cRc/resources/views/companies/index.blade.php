@@ -21,6 +21,7 @@
 @endpush
 
 @section('content')
+<div hidden data-no-footer></div>
 <div class="card">
     <div class="cl-head" style="display:flex;justify-content:space-between;align-items:center;gap:1rem">
         <div>
@@ -39,6 +40,12 @@
             <option value="inactive" @selected($status === 'inactive')>Inactive</option>
             <option value="all" @selected($status === 'all')>All</option>
         </select>
+        @foreach(['city' => 'All cities', 'industry' => 'All industries'] as $field => $any)
+            <select name="{{ $field }}" aria-label="{{ ucfirst($field) }}">
+                <option value="">{{ $any }}</option>
+                @foreach($filterValues[$field] as $value)<option value="{{ $value }}" @selected($filters[$field] === $value)>{{ $value }}</option>@endforeach
+            </select>
+        @endforeach
         <noscript><button class="btn" type="submit">Search</button></noscript>
     </form>
 
@@ -54,6 +61,7 @@
                         @include('partials.company-logo', ['company' => $c, 'class' => 'cl-ava'])
                         <span style="min-width:0"><a href="{{ route('companies.show', $c) }}">{{ $c->name }}</a>@if($highlight === $c->company_id) <span class="pill green">New</span>@endif
                             @if($c->email)<small>{{ $c->email }}</small>@endif</span>
+                        @include('partials.pin-button', ['type' => 'company', 'id' => $c->company_id])
                     </div>
                 </td>
                 <td>{{ $c->industry }}</td>

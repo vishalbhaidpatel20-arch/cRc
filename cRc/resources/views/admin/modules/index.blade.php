@@ -6,6 +6,7 @@
 @endpush
 
 @section('content')
+<div hidden data-no-footer></div>
 <div class="card">
     <h2 style="margin:0">Product modules</h2>
     <p class="muted" style="margin:.3rem 0 0">The modules your clients use. They appear as tags on contacts. Names are entered here, never fixed in the app.</p>
@@ -26,7 +27,7 @@
         @forelse($modules as $m)
             {{-- The inputs belong to the row's form through form="..." (a grid cell cannot hold a form that spans cells). --}}
             <tr id="module-row-{{ $m->module_id }}">
-                <td><input form="module-form-{{ $m->module_id }}" name="name" value="{{ $m->name }}" required maxlength="100" style="padding:.4rem;border:1px solid #cbd2d9;border-radius:6px;width:100%"></td>
+                <td><input form="module-form-{{ $m->module_id }}" name="name" value="{{ $m->name }}" required maxlength="100" style="padding:.4rem;border:1px solid #cbd2d9;border-radius:6px;width:100%"> @include('partials.pin-button', ['type' => 'module', 'id' => $m->module_id])</td>
                 <td><input form="module-form-{{ $m->module_id }}" name="description" value="{{ $m->description }}" maxlength="255" style="padding:.4rem;border:1px solid #cbd2d9;border-radius:6px;width:100%"></td>
                 <td>{{ $m->contacts_count }}</td>
                 <td><button form="module-form-{{ $m->module_id }}" class="btn outline" type="submit">Save</button></td>

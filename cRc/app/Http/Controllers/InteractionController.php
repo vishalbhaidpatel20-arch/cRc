@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Contact;
-use App\Models\FollowUp;
 use App\Models\Interaction;
 use App\Models\Ticket;
 use App\Models\User;
@@ -16,7 +15,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -123,6 +121,10 @@ class InteractionController extends Controller
         // Changing the status with the log follows the same rule as the ticket Edit form (admin, or the agent holding it).
         if ($ticket && ! empty($data['ticket_status'])) {
             Gate::authorize('update', $ticket);
+
+            if (! $ticket->canMoveTo($data['ticket_status'])) {
+                throw ValidationException::withMessages(['ticket_status' => 'The status can only move forward from '.Ticket::statusLabel($ticket->status).'.']);
+            }
         }
 
         return DB::transaction(function () use ($user, $contact, $ticket, $data) {
@@ -137,18 +139,6 @@ class InteractionController extends Controller
                 'summary' => $data['summary'],
                 'interaction_at' => $data['interaction_at'] ?? now(),
             ]);
-
-            // "Follow up on <date>": a pending reminder for the agent who logged it.
-            if (! empty($data['follow_up_on'])) {
-                FollowUp::create([
-                    'contact_id' => $contact->contact_id,
-                    'interaction_id' => $interaction->interaction_id,
-                    'assigned_to' => $user->user_id,
-                    'due_date' => $data['follow_up_on'],
-                    'description' => 'Follow up: '.Str::limit(preg_replace('/\s+/', ' ', $data['summary']), 200, '...'),
-                    'status' => 'pending',
-                ]);
-            }
 
             // Optional "Ticket status" from the log form. Saved in the same transaction, so a failed log changes nothing.
             if ($ticket && ! empty($data['ticket_status']) && $data['ticket_status'] !== $ticket->status) {
@@ -169,7 +159,6 @@ class InteractionController extends Controller
             'direction' => ['required', Rule::in(Interaction::DIRECTIONS)],
             'summary' => ['required', 'string', 'max:5000'],
             'interaction_at' => ['nullable', 'date', 'before_or_equal:now'],
-            'follow_up_on' => ['nullable', 'date', 'after_or_equal:today'],
             // Empty = keep the ticket's status as it is.
             'ticket_status' => ['nullable', Rule::in(Ticket::STATUSES)],
         ]);

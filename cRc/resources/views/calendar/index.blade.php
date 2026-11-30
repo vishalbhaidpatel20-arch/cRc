@@ -26,7 +26,6 @@
     .cal-chip.overdue{background:#fde8e8;color:#a11a1a;font-weight:600}
     .cal-chip.due{background:#fff1d6;color:#8a5200}
     .cal-chip.plan{background:#e8e4ff;color:#3c30a8}
-    .cal-chip.fu{background:#dbeafe;color:#1d4e9e}
     .cal-chip.done{background:#eef0f3;color:#7b8794;text-decoration:line-through}
     .cal-more{font-size:.7rem;color:#7b8794;padding-left:4px}
     .ag-item{display:grid;grid-template-columns:4.6rem minmax(0,1fr) auto;gap:.2rem .8rem;align-items:start;padding:.8rem 0;border-bottom:1px solid #f0f0f3}
@@ -39,11 +38,13 @@
     .ag-acts form{display:inline}
     .ag-acts .btn,.ag-acts button{padding:.25rem .6rem;font-size:.78rem}
     .kind{display:inline-block;font-size:.68rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:999px;padding:.05rem .5rem;margin-right:.35rem}
-    .kind.plan{background:#e8e4ff;color:#3c30a8}.kind.overdue{background:#fde8e8;color:#a11a1a}.kind.due{background:#fff1d6;color:#8a5200}.kind.fu{background:#dbeafe;color:#1d4e9e}
+    .kind.plan{background:#e8e4ff;color:#3c30a8}.kind.overdue{background:#fde8e8;color:#a11a1a}.kind.due{background:#fff1d6;color:#8a5200}
     .od-row{display:flex;justify-content:space-between;gap:1rem;align-items:center;padding:.65rem 0;border-bottom:1px solid #f0f0f3;text-decoration:none;color:inherit}
     .od-row:last-of-type{border-bottom:0}
     .od-row:hover{background:#fff8f8}
     @media (max-width:700px){.cal-day{min-height:70px}.cal-chip{font-size:.62rem}.ag-item{grid-template-columns:3.6rem minmax(0,1fr)}.ag-acts{grid-column:2;justify-content:flex-start}}
+    /* Phones: a day cell is too narrow for titles, so each entry is a coloured bar; tap the day to read them below */
+    @media (max-width:640px){.cal-day{padding:.3rem .2rem}.cal-dow{padding:.4rem 0;text-align:center;letter-spacing:0;font-size:.68rem}.cal-num{align-self:center}.cal-chip{font-size:0;height:6px;padding:0}.cal-chip.overdue{background:#d94b4b}.cal-chip.due{background:#f0a23b}.cal-chip.plan{background:#5B4BDB}.cal-chip.done{background:#cbd2d9}.cal-more{font-size:.62rem;padding:0;text-align:center}}
 </style>
 @endpush
 
@@ -54,7 +55,7 @@
     <div>
         <div class="dash-eyebrow">Plan your work</div>
         <h2>Calendar</h2>
-        <p class="dash-sub">Tickets by due date (overdue in red), your follow-ups and your own plans. Set a reminder and it pops up in the bell.</p>
+        <p class="dash-sub">Tickets by due date (overdue in red) and your own plans. Set a reminder and it pops up in the bell.</p>
     </div>
     <div class="dash-actions">
         <a class="btn" id="new-event-link" data-modal="event-modal" href="{{ route('calendar.index', ['month' => $ym, 'day' => $sk, 'new' => 1]) }}">+ Plan something</a>
@@ -65,7 +66,6 @@
     <x-stat icon="alert" :tone="$overdueTotal > 0 ? 'bad' : 'good'" :value="$overdueTotal" label="Overdue tickets" :hint="$overdueTotal > 0 ? 'need attention now' : 'nothing late'" :href="route('tickets.index', ['overdue' => 1])" />
     <x-stat icon="clock" :tone="$dueTodayCount > 0 ? 'warn' : 'good'" :value="$dueTodayCount" label="Due later today" hint="tickets" :href="route('calendar.index', ['month' => $today->format('Y-m'), 'day' => $today->format('Y-m-d')])" />
     <x-stat icon="check" tone="brand" :value="$plansToday" label="Your plans today" hint="still to do" :href="route('calendar.index', ['month' => $today->format('Y-m'), 'day' => $today->format('Y-m-d')])" />
-    <x-stat icon="bell" :tone="$followUpsDue > 0 ? 'warn' : 'good'" :value="$followUpsDue" label="Follow-ups due" hint="today or overdue" :href="route('follow-ups.index', ['filter' => 'due'])" />
 </div>
 
 <div class="dash-grid">
@@ -82,7 +82,6 @@
             <span><i style="background:#f4b3b3"></i>Overdue ticket</span>
             <span><i style="background:#f7d58f"></i>Ticket due</span>
             <span><i style="background:#c9c1fb"></i>Your plan</span>
-            <span><i style="background:#a8c8f5"></i>Follow-up</span>
         </div>
 
         <div class="cal-grid">
@@ -94,7 +93,6 @@
                 @php($chips = collect())
                 @foreach($dayTickets->filter(fn ($t) => $t->due_at->lt($now)) as $t)@php($chips->push(['overdue', $t->ticket_no.' '.$t->title]))@endforeach
                 @foreach(($events[$key] ?? collect()) as $e)@php($chips->push([$e->isDone() ? 'done' : 'plan', ($e->all_day ? '' : \App\Support\UserTime::local($e->start_at, $tz)->format('H:i').' ').$e->title]))@endforeach
-                @foreach(($followUps[$key] ?? collect()) as $f)@php($chips->push(['fu', 'Call '.$f->contact->full_name]))@endforeach
                 @foreach($dayTickets->filter(fn ($t) => $t->due_at->gte($now)) as $t)@php($chips->push(['due', $t->ticket_no.' '.$t->title]))@endforeach
                 <a class="cal-day {{ $d->isSameMonth($month) ? '' : 'out' }} {{ $d->isSameDay($today) ? 'today' : '' }} {{ $key === $sk ? 'selected' : '' }}"
                    href="{{ route('calendar.index', ['month' => $ym, 'day' => $key]) }}" title="{{ $d->format('l, j F Y') }}">
@@ -118,7 +116,6 @@
 
             @php($dayEvents = ($events[$sk] ?? collect())->sortBy([fn ($a, $b) => (int) $b->all_day <=> (int) $a->all_day, fn ($a, $b) => $a->start_at <=> $b->start_at]))
             @php($dayDue = $tickets[$sk] ?? collect())
-            @php($dayFollow = $followUps[$sk] ?? collect())
 
             @foreach($dayEvents as $e)
                 @php($local = \App\Support\UserTime::local($e->start_at, $tz))
@@ -148,17 +145,7 @@
                 </div>
             @endforeach
 
-            @foreach($dayFollow as $f)
-                <div class="ag-item">
-                    <div class="ag-time">Follow-up</div>
-                    <div>
-                        <div class="ag-title"><span class="kind fu">Call</span><a href="{{ route('contacts.show', $f->contact) }}">{{ $f->contact->full_name }}</a></div>
-                        <div class="ag-meta">{{ $f->contact->company->name }} &middot; {{ $f->description }}</div>
-                    </div>
-                </div>
-            @endforeach
-
-            @if($dayEvents->isEmpty() && $dayDue->isEmpty() && $dayFollow->isEmpty())
+            @if($dayEvents->isEmpty() && $dayDue->isEmpty())
                 <p class="muted" style="margin:.9rem 0 0">Nothing on this day. Use <strong>+ Plan</strong> to schedule something.</p>
             @endif
 

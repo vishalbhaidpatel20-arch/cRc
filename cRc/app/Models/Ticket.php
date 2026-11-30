@@ -30,6 +30,23 @@ class Ticket extends Model
         return ucfirst(str_replace('_', ' ', $status));
     }
 
+    /**
+     * Status only moves forward (open, in progress, waiting, resolved): these are the ones after the current status.
+     * Steps may be skipped, nothing goes back, and a resolved ticket has no next status.
+     *
+     * @return string[]
+     */
+    public function nextStatuses(): array
+    {
+        return array_slice(self::STATUSES, array_search($this->status, self::STATUSES, true) + 1);
+    }
+
+    /** Keeping the status is always fine; changing it must go forward. */
+    public function canMoveTo(string $status): bool
+    {
+        return $status === $this->status || in_array($status, $this->nextStatuses(), true);
+    }
+
     public function isClosed(): bool
     {
         return in_array($this->status, self::CLOSED_STATUSES, true);

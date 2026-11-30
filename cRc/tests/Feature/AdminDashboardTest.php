@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Contact;
-use App\Models\FollowUp;
 use App\Models\Interaction;
 use App\Models\Ticket;
 use App\Models\User;
@@ -81,19 +80,15 @@ class AdminDashboardTest extends TestCase
         $this->assertSame(1, $cards['overdue']);
     }
 
-    public function test_conversations_today_and_overdue_follow_ups(): void
+    public function test_conversations_today(): void
     {
         $contact = Contact::factory()->create();
         Interaction::factory()->create(['contact_id' => $contact->contact_id, 'interaction_at' => now()->subMinutes(5)]);
         Interaction::factory()->create(['contact_id' => $contact->contact_id, 'interaction_at' => now()->subDays(3)]);
-        FollowUp::create(['contact_id' => $contact->contact_id, 'assigned_to' => $this->anna->user_id, 'due_date' => today()->subDay(), 'description' => 'late', 'status' => 'pending']);
-        FollowUp::create(['contact_id' => $contact->contact_id, 'assigned_to' => $this->anna->user_id, 'due_date' => today()->subDay(), 'description' => 'finished', 'status' => 'done']);
-        FollowUp::create(['contact_id' => $contact->contact_id, 'assigned_to' => $this->anna->user_id, 'due_date' => today(), 'description' => 'today is not overdue', 'status' => 'pending']);
 
         $cards = $this->dash()->viewData('cards');
 
         $this->assertSame(1, $cards['conversations_today']);
-        $this->assertSame(1, $cards['followups_overdue']);
     }
 
     public function test_empty_system_renders_zeroes(): void
