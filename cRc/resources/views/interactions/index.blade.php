@@ -37,11 +37,11 @@
 <div data-region="results">
     <x-grid-skeleton :total="$interactions->count()" />
     <table class="list" data-grid>
-        <tr><th data-flex="1.3">When</th><th data-flex="1.5">Channel</th><th>Contact</th><th data-flex="3">Summary</th><th data-flex="1.4">Topic</th><th data-flex="1.6">Ticket</th><th data-flex="1.3">Ticket status</th><th>Logged by</th></tr>
+        <tr><th data-flex="0.6">When</th><th data-flex="1.5">Channel</th><th>Contact</th><th data-flex="3">Summary</th><th data-flex="1.4">Topic</th><th data-flex="1.6">Ticket</th><th data-flex="1.3">Ticket status</th><th>Logged by</th></tr>
         @forelse($interactions as $i)
             <tr id="interaction-{{ $i->interaction_id }}">
                 <td style="white-space:nowrap" title="{{ $i->interaction_at->format('d M Y H:i') }}">{{ $i->whenLabel() }} @include('partials.pin-button', ['type' => 'interaction', 'id' => $i->interaction_id])</td>
-                <td><span style="display:inline-flex;align-items:center;gap:.4rem">@include('partials.channel-icon', ['channel' => $i->channel]){{ \App\Models\Interaction::channelLabel($i->channel) }}, {{ $i->direction }}</span></td>
+                <td><span class="nw" style="display:inline-flex;align-items:center;gap:.4rem">@include('partials.channel-icon', ['channel' => $i->channel]){{ \App\Models\Interaction::channelLabel($i->channel) }}, {{ $i->direction }}</span></td>
                 <td><a href="{{ route('contacts.show', $i->contact) }}">{{ $i->contact->full_name }}</a></td>
                 <td style="white-space:pre-wrap;overflow-wrap:anywhere">{{ $i->summary }}</td>
                 <td><span class="pill {{ $i->topic }}">{{ ucfirst(str_replace('_', ' ', $i->topic)) }}</span></td>
@@ -56,7 +56,7 @@
                     @if($i->ticket)<span class="pill st-{{ $i->ticket->status }}">{{ \App\Models\Ticket::statusLabel($i->ticket->status) }}</span>
                     @else<span class="muted">-</span>@endif
                 </td>
-                <td class="muted">{{ $i->user->full_name }}</td>
+                <td class="muted"><span class="nw">{{ $i->user->full_name }}</span></td>
             </tr>
         @empty
             <tr><td colspan="9" class="muted">No conversations logged yet.</td></tr>

@@ -48,13 +48,19 @@ function unbreakableWidth(rows, i) {
     const CHAR = 7.4; // average glyph width at 14px, a little generous
     const EXTRA = 48; // cell padding (both sides) plus pill padding
     let longest = 0;
+    let icon = 0;
     rows.forEach((row) => {
         const text = row.text[i] || '';
+        // On wide screens a name that is a link ("Rudra Kapoor") stays on one line; a tag beside it may go to the second
+        // line. Narrower, names wrap instead, or the last columns would be pushed out of view.
+        const link = row.html[i].match(/<a\s[^>]*>([^<]{1,24})<\/a>/);
+        if (link && window.innerWidth >= 1440) longest = Math.max(longest, link[1].trim().length);
+        if (row.html[i].includes('<svg') && row.html[i].includes('class="nw"')) icon = 24; // channel icon before its label
         const hasNoWrap = row.html[i].includes('class="nw"') || row.html[i].includes('class="pill');
         const len = hasNoWrap && !/\s{2,}/.test(text) && text.split(' ').length <= 3 ? text.length : Math.max(0, ...text.split(' ').map((w) => w.length));
         longest = Math.max(longest, len);
     });
-    return longest === 0 ? 0 : Math.round(longest * CHAR) + EXTRA;
+    return longest === 0 ? 0 : Math.round(longest * CHAR) + EXTRA + icon;
 }
 
 const isPinned = (row) => Boolean(row.pin && window.crcPins && window.crcPins.has(row.pin.type, row.pin.id));
@@ -76,7 +82,7 @@ function Grid({ columns, heads, flex, rows, pageSize, rowHeight }) {
                 // Wide enough for the whole header text plus its sort arrows, so no column name is cut to "Follo...".
                 // Also wide enough for the longest piece of cell text that must not break: one word (so an email or a
                 // "Customization" pill is never split or clipped) or a whole `.nw` span (e.g. "Overdue 17 Nov").
-                minWidth: Math.max(title === '' ? 150 : Math.max(110, Math.round(title.length * 8.5) + 52), unbreakableWidth(rows, i),
+                minWidth: Math.max(title === '' ? 150 : Math.max(flex[i] < 1 ? 80 : 110, Math.round(title.length * 8.5) + 52), unbreakableWidth(rows, i),
                     // A dropdown with its button (inline assign) needs room, or on small screens the dropdown is unreadable. Not on
                     // wider screens: there it would force scrollbars onto the dashboard queue, which fits without it.
                     window.innerWidth <= 1100 && rows.some((row) => row.html[i].includes('<select')) ? 270 : 0)

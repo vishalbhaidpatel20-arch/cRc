@@ -173,7 +173,8 @@ Internal support desk: a software company tracks its 10 client companies, the cl
   and empty lists keep their "No ... found" row. `partial.js` fires `partial:updated` after a swap so grids re-mount. New list
   tables: add `data-grid` (`<th data-flex="3">` = wider column; header cells = columns, one `<td>` per column, no colspan rows except the empty message).
   Cell text wraps to 2 lines (the cell span in grid.jsx needs `minWidth: 0` and `whiteSpace: 'normal'`: AG cells are nowrap flex containers,
-  and without these long text is cut off on one line); give a column with long text or pills enough `data-flex` (see the Conversations table).
+  and without these long text is cut off on one line); give a column with long text or pills enough `data-flex` (see the Conversations table). From 1440px wide, link names stay on one
+  line (`unbreakableWidth`); wrap other short labels in `<span class="nw">` for the same. `data-flex` below 1 = a narrow column.
 - Login page (`auth/login.blade.php`): full-bleed split screen (`main:has(.login-shell)` removes the page padding): indigo brand panel on the left,
   "Welcome back" form on the right (icon fields, show/hide password toggle, red invalid state, gradient button, "no public sign-up" note). The
   form keeps `data-no-ajax`. Its page CSS is pushed to `<head>` with `@push('assets')`; the small-screen `@media` rule must stay LAST so it
