@@ -2,14 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Company\CompanyRequest;
 use App\Models\Company;
 use App\Repositories\Contracts\CompanyRepository;
 use App\Repositories\Contracts\TicketRepository;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -54,9 +53,9 @@ class CompanyController extends Controller
         return view('companies.form', ['company' => new Company(['is_active' => true])]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(CompanyRequest $request): RedirectResponse
     {
-        $data = $this->validated($request);
+        $data = $request->companyData();
         if ($path = $this->storedLogo($request)) {
             $data["logo_path"] = $path;
         }
@@ -77,9 +76,9 @@ class CompanyController extends Controller
         return view('companies.form', compact('company'));
     }
 
-    public function update(Request $request, Company $company): RedirectResponse
+    public function update(CompanyRequest $request, Company $company): RedirectResponse
     {
-        $data = $this->validated($request, $company);
+        $data = $request->companyData();
         $newLogo = $this->storedLogo($request);
         if ($newLogo || $request->boolean("remove_logo")) {
             // A new file replaces the old one; the box only removes it.
@@ -116,21 +115,5 @@ class CompanyController extends Controller
     private function storedLogo(Request $request): ?string
     {
         return $request->file("logo") ? $request->file("logo")->store("company-logos") : null;
-    }
-
-    private function validated(Request $request, ?Company $company = null): array
-    {
-        $valid = $request->validate([
-            "logo" => ["nullable", "image", "mimes:png,jpg,jpeg,webp", "max:2048"],   // no SVG: it can carry scripts
-            'name' => ['required', 'string', 'max:150',
-                Rule::unique('companies', 'name')->ignore($company?->company_id, 'company_id')],
-            'industry' => ['nullable', 'string', 'max:100'],
-            'email' => ['nullable', 'email', 'max:190'],
-            'phone' => ['nullable', 'string', 'max:30'],
-            'city' => ['nullable', 'string', 'max:80'],
-            'remove_logo' => ['nullable', 'boolean'],
-        ]);
-
-        return Arr::except($valid, ['logo', 'remove_logo']);   // the file and the checkbox are handled by store()/update()
     }
 }

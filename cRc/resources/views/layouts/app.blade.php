@@ -14,7 +14,41 @@
         html{scroll-padding-top:76px}
         header{position:sticky;top:0;z-index:50;flex-shrink:0;background:linear-gradient(90deg,#0b1f4d 0%,#12307a 55%,#1F1A5C 100%);color:#1F1A5C;padding:0 1.5rem 0 .75rem;height:65px;display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid;border-image:linear-gradient(90deg,#00b4d8,#2f80ed,#5B4BDB) 1}
         header .who{font-size:.9rem;color:#fff}
+        .user-btn{display:flex;align-items:center;gap:.45rem;background:transparent;border:0;color:#fff;font:inherit;font-size:.9rem;cursor:pointer;border-radius:999px;padding:.2rem .6rem .2rem .25rem;margin-left:.4rem;transition:background .15s}
+        .user-btn:hover{background:#ffffff26}
+        .u-ava{display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;width:36px;height:36px;border-radius:50%;overflow:hidden;background:#e4e8fb;color:#2b2f77;font-weight:700;font-size:.85rem;vertical-align:middle}
+        .u-ava.big{flex-basis:52px;width:52px;height:52px;font-size:1.15rem}
+        .u-ava img,.avatar.has-photo img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+        .user-menu{position:fixed;inset:70px 12px auto auto;margin:0;width:min(320px,calc(100vw - 24px));max-height:calc(100dvh - 84px);overflow-y:auto;border:1px solid #e8eaf0;border-radius:10px;padding:1rem 1.1rem;background:#fff;color:#3e4a5b;box-shadow:0 16px 40px #0b1f4d2e}
+        .um-head{display:flex;gap:.8rem;align-items:center;background:#f6f7f9;border-radius:6px;padding:.8rem .9rem}
+        .um-head div{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:.15rem;overflow-wrap:anywhere}
+        .um-head b{color:#2b3445;font-size:1.02rem}
+        .um-head .um-role{font-size:.9rem;color:#52606d}
+        .um-head .badge{margin:0}
+        .um-info{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.1rem .8rem;margin:.6rem 0 0;padding:0 .6rem;font-size:.88rem}
+        .um-info dt,.um-info dd{margin:0;padding:.35rem 0;border-bottom:1px solid #eef0f6}
+        .um-info dt{color:#7b8794}
+        .um-info dd{text-align:right;color:#2b3445;overflow-wrap:anywhere}
+        .um-links{padding:.5rem 0;border-bottom:1px solid #e8eaf0}
+        .um-links a,.um-out button{display:flex;align-items:center;gap:.65rem;padding:.55rem .6rem;border-radius:6px;color:#3e4a5b;text-decoration:none;font:inherit;font-size:.93rem}
+        .um-links a:hover,.um-out button:hover{background:#eef0fb;color:#2b2f77}
+        .um-links svg,.um-out svg{flex:0 0 auto;color:#6b7a90}
+        .um-out{padding-top:.5rem;margin:0}
+        .um-out button{width:100%;background:transparent;border:0;cursor:pointer;text-align:left}
+        @media (max-width:899px){.user-name{display:none}}
         .logo{height:48px;width:48px;display:block;border:2px solid #fff;border-radius:14px}
+        /* Dancing letters (partials/logo): a short dance every 6 seconds, non-stop while the pointer is on the logo */
+        .logo-dance .ld{transform-box:fill-box;transform-origin:50% 100%;animation:crc-dance 6s ease-in-out infinite}
+        .logo-dance .ld-2{animation-delay:.12s}
+        .logo-dance .ld-3{animation-delay:.24s}
+        .logo-dance .ld-4{animation-delay:.36s}
+        a.brand:hover .logo-dance .ld,a.brand:focus-visible .logo-dance .ld,.login-logo-tile:hover .logo-dance .ld{animation:crc-hop .8s ease-in-out infinite}
+        a.brand:hover .logo-dance .ld-2,.login-logo-tile:hover .logo-dance .ld-2{animation-delay:.1s}
+        a.brand:hover .logo-dance .ld-3,.login-logo-tile:hover .logo-dance .ld-3{animation-delay:.2s}
+        a.brand:hover .logo-dance .ld-4,.login-logo-tile:hover .logo-dance .ld-4{animation-delay:.3s}
+        @keyframes crc-dance{0%,22%,100%{transform:none}4%{transform:translateY(-24px) rotate(-14deg)}8%{transform:translateY(0) scale(1.1,.88)}12%{transform:translateY(-16px) rotate(12deg)}17%{transform:translateY(0) scale(1.05,.95)}}
+        @keyframes crc-hop{0%,100%{transform:none}30%{transform:translateY(-26px) rotate(-14deg)}55%{transform:translateY(0) scale(1.1,.88)}75%{transform:translateY(-12px) rotate(12deg)}}
+        @media (prefers-reduced-motion:reduce){.logo-dance .ld,a.brand:hover .logo-dance .ld,.login-logo-tile:hover .logo-dance .ld{animation:none}}
         nav a.brand{display:flex;align-items:center;margin-right:1.5rem}
         nav a.brand:hover{text-decoration:none}
         nav{display:flex;align-items:center}
@@ -67,6 +101,7 @@
         .filters{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1rem}
         .filters input,.filters select,.f input,.f select{padding:.5rem;border:1px solid #cbd2d9;border-radius:6px}
         .f input,.f select{width:100%;margin:.3rem 0 .6rem}
+        .f textarea{display:block;width:100%;margin:.3rem 0 .6rem;padding:.5rem;border:1px solid #cbd2d9;border-radius:6px;font:inherit;resize:vertical}
         .filters input[name=q]{width:250px}
         .btn{display:inline-block;padding:.5rem 1rem;background:#1F1A5C;color:#fff;border:0;border-radius:6px;cursor:pointer;text-decoration:none;font-size:.9rem}
         .btn.light{background:#e4e7eb;color:#1f2933}
@@ -141,6 +176,7 @@
         /* Compressed grid (more rows chosen, or a short screen): smaller type and tighter lines, so a cell still has its TWO
            lines. Nothing is hidden or forced onto one line: names, tags and second lines must stay readable. */
         main:has([data-no-footer]){margin-bottom:.5rem}
+        .one-line{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .grid-compact{--ag-font-size:12.5px}
         .grid-compact .ag-cell span[title]{line-height:1.2!important}
         .grid-compact .ag-cell .tag,.grid-compact .ag-cell .pill{font-size:.68rem;line-height:1.2;padding-top:0;padding-bottom:0}
@@ -179,6 +215,20 @@
         dialog.modal{border:0;border-radius:14px;padding:1.3rem 1.4rem;width:min(520px,92vw);max-height:92vh;overflow-y:auto;box-shadow:0 20px 60px #0004;color:inherit}
         dialog.modal.wide{width:min(640px,94vw)}
         dialog.modal::backdrop{background:#1f1a5c66}
+        /* My profile: the /account page and the header pop-up */
+        .me{max-width:34rem;margin:0 auto}
+        .me .card{padding:0;overflow:hidden}
+        .me .kv{grid-template-columns:110px minmax(0,1fr)}
+        .me .kv dd{overflow-wrap:anywhere}
+        .me .danger{margin-top:1rem;padding:1rem}
+        .me .waiting{background:#fff7e6;border:1px solid #f5d489;border-radius:10px;padding:.7rem .85rem;margin-bottom:.7rem;font-size:.88rem;overflow-wrap:anywhere}
+        .me .waiting form{margin-top:.5rem}
+        #me-modal .card{box-shadow:none;border:1px solid #e8eaf0;border-radius:12px;margin:0}
+        #me-modal .me-x{position:absolute;top:.5rem;right:.7rem;z-index:2}
+        #me-modal [data-me-view]{padding-top:1.6rem}
+        .me .prof-body form.f{margin-top:.8rem}
+        .me-note{background:#e3f7ec;color:#0b5b3a;border-radius:8px;padding:.55rem .75rem;margin-bottom:.7rem;font-size:.9rem}
+        .me-more{display:inline-block;margin-top:.7rem;font-size:.85rem;color:#b42318}
         .modal-head{display:flex;justify-content:space-between;align-items:center}
         .modal-x{background:none;border:0;font-size:1.6rem;line-height:1;cursor:pointer;color:#7b8794;padding:0 .3rem}
         .modal-foot{display:flex;justify-content:flex-end;gap:.6rem;margin-top:.6rem}
@@ -228,6 +278,7 @@
         .bell-tag.assigned{background:#dbe8ff;color:#1d4e9e}
         .bell-tag.completed{background:#cdeede;color:#0b5b3a}
         .bell-tag.reminder{background:#fff1d6;color:#8a5200}
+        .bell-tag.profile{background:#ece9ff;color:#4a3fb0}
         .bell-toast{position:fixed;right:1.5rem;bottom:1.5rem;max-width:360px;background:#1F1A5C;color:#fff;padding:.8rem 1.1rem;border-radius:10px;box-shadow:0 10px 30px #0004;font-size:.9rem;z-index:70;text-decoration:none;display:block}
         .bell-toast:hover{background:#2a2380}
         .bell-toast.reminder{background:#8a5200;border-left:5px solid #f0a23b}
@@ -389,10 +440,11 @@
         @media (max-width:640px){
             html{scroll-padding-top:70px}
             header .hright{gap:.4rem}
-            header .hright > .who{display:none}
+            header .hright > .user{display:none}
             @supports selector(:popover-open){
                 .nav-account{display:flex;flex-direction:column;gap:.4rem;margin-top:.3rem;padding:.7rem .8rem .3rem;border-top:1px solid #ffffff26;color:#fff;font-size:.9rem}
                 .nav-account a{padding:.5rem 0}
+                .nav-info{font-size:.82rem;color:#c9d6f5;line-height:1.6;overflow-wrap:anywhere}
                 .nav-account button{width:100%;padding:.6rem}
             }
             main,main:has(.grid-skeleton),main:has(.grid-host),main:has(.dash-hero),main:has(.contact-grid){padding:0 .75rem}
@@ -441,7 +493,7 @@
     <header>
         <nav>
             <a class="brand" href="{{ route(auth()->user()->homeRoute()) }}">
-                <img class="logo" src="{{ asset('images/crc-badge.svg') }}" alt="cRc, Customer Relationship Console" title="cRc, Customer Relationship Console">
+                @include('partials.logo')
             </a>
             {{-- On narrow screens these links fold into a menu (native popover, so it needs no JavaScript). --}}
             <button type="button" class="nav-toggle" popovertarget="nav-links" aria-label="Menu" title="Menu">
@@ -457,8 +509,9 @@
             @endif
             {{-- Phones: the account and log out move from the header bar into the menu. --}}
             <div class="nav-account">
-                <span>{{ auth()->user()->full_name }}<span class="badge">{{ auth()->user()->role }}</span></span>
-                @if(auth()->user()->isAgent())<a href="{{ route('account.show') }}">My account</a>@endif
+                <span><span id="menu-photo" data-sync>@include('partials.user-avatar', ['class' => 'u-ava', 'user' => auth()->user()])</span> <span id="menu-name" data-sync>{{ auth()->user()->full_name }}</span><span class="badge">{{ auth()->user()->role }}</span></span>
+                <span id="menu-info" class="nav-info" data-sync>{{ auth()->user()->email }}<br>{{ auth()->user()->phone ?: 'Phone not set' }}<br>{{ auth()->user()->birthday() ? 'Born '.auth()->user()->birthday() : 'Date of birth not set' }}</span>
+                <a data-me-open="view" href="{{ route('account.show') }}">My profile</a>
                 <form method="POST" action="{{ route('logout') }}" class="who" data-no-ajax>
                     @csrf
                     <button type="submit">Log out</button>
@@ -478,11 +531,36 @@
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/></svg>
             </a>
             @include('partials.notification-bell')
-            <form method="POST" action="{{ route('logout') }}" class="who" data-no-ajax>
-                @csrf
-                @if(auth()->user()->isAgent())<a href="{{ route('account.show') }}" title="My account" style="color:inherit;text-decoration:none">{{ auth()->user()->full_name }}</a>@else{{ auth()->user()->full_name }}@endif<span class="badge">{{ auth()->user()->role }}</span>
-                <button type="submit">Log out</button>
-            </form>
+            {{-- Photo and name; the account menu opens under them (links close it, see public/js/profile.js). --}}
+            @php($me = auth()->user())
+            <div class="user">
+                <button type="button" class="user-btn" popovertarget="user-menu" title="Account menu">
+                    <span id="who-photo" data-sync>@include('partials.user-avatar', ['class' => 'u-ava', 'user' => $me])</span>
+                    <span class="user-name" id="who-name" data-sync>{{ $me->full_name }}</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
+                <div id="user-menu" class="user-menu" popover>
+                    <div id="menu-card" data-sync>
+                        <div class="um-head">
+                            @include('partials.user-avatar', ['class' => 'u-ava big', 'user' => $me])
+                            <div><b>{{ $me->full_name }}</b><span class="um-role">{{ $me->isAdmin() ? 'Administrator' : 'Support agent' }}</span><span class="badge">{{ $me->role }}</span></div>
+                        </div>
+                        <dl class="um-info">
+                            <dt>Email</dt><dd>{{ $me->email }}</dd>
+                            <dt>Phone</dt><dd>{{ $me->phone ?: 'Not set' }}</dd>
+                            <dt>Date of birth</dt><dd>{{ $me->birthday() ?? 'Not set' }}</dd>
+                        </dl>
+                    </div>
+                    <div class="um-links">
+                        {{-- Where those details are set. --}}
+                        <a href="{{ route('account.show') }}" data-me-open="view"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>My profile</a>
+                    </div>
+                    <form method="POST" action="{{ route('logout') }}" class="um-out" data-no-ajax>
+                        @csrf
+                        <button type="submit"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Log out</button>
+                    </form>
+                </div>
+            </div>
         </div>
     </header>
     @include('partials.recent')
@@ -513,6 +591,8 @@
     <script src="{{ asset('js/sidebar.js') }}" defer></script>
     <script src="{{ asset('js/recent.js') }}" defer></script>
     <script src="{{ asset('js/pins.js') }}" defer></script>
+    {{-- "My profile" over the current page: filled from /account. --}}
+    <script id="me-js" src="{{ asset('js/profile.js') }}" data-url="{{ route('account.show') }}" defer></script>
 @endauth
 </body>
 </html>

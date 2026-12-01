@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Calendar\CalendarEventRequest;
 use App\Models\CalendarEvent;
 use App\Repositories\Contracts\CalendarEventRepository;
 use App\Repositories\Contracts\TicketRepository;
@@ -9,7 +10,6 @@ use App\Support\UserTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -19,8 +19,6 @@ use Illuminate\View\View;
  */
 class CalendarController extends Controller
 {
-    private const ALL_DAY_REMINDER_HOUR = '09:00';
-
     public function __construct(
         private readonly CalendarEventRepository $plans,
         private readonly TicketRepository $tickets,
@@ -78,19 +76,19 @@ class CalendarController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(CalendarEventRequest $request): RedirectResponse
     {
-        [$data, $local] = $this->validated($request);
+        [$data, $local] = $request->plan();
 
         $this->plans->create($data + ['user_id' => $request->user()->user_id, 'status' => 'planned']);
 
         return $this->backToDay($local)->with('status', 'Added to your calendar.');
     }
 
-    public function update(Request $request, CalendarEvent $event): RedirectResponse
+    /** Someone else's plan is already a 404 in CalendarEventRequest, before anything is validated. */
+    public function update(CalendarEventRequest $request, CalendarEvent $event): RedirectResponse
     {
-        $this->own($request, $event);
-        [$data, $local] = $this->validated($request);
+        [$data, $local] = $request->plan();
 
         // Moving the plan or changing its reminder re-arms the reminder; fixing a typo in the title must not send it again.
         $rescheduled = ! $event->start_at->equalTo($data['start_at']) || $event->remind_minutes !== $data['remind_minutes'];
@@ -134,32 +132,5 @@ class CalendarController extends Controller
     private function backToDay(CarbonImmutable $local): RedirectResponse
     {
         return redirect()->route('calendar.index', ['month' => $local->format('Y-m'), 'day' => $local->format('Y-m-d')]);
-    }
-
-    /** @return array{0: array<string, mixed>, 1: CarbonImmutable} the columns to save and the start in the user's clock */
-    private function validated(Request $request): array
-    {
-        $v = $request->validate([
-            'title' => ['required', 'string', 'max:150'],
-            'date' => ['required', 'date_format:Y-m-d'],
-            'time' => ['nullable', 'date_format:H:i'],
-            'all_day' => ['nullable', 'boolean'],
-            'remind_minutes' => ['nullable', 'integer', Rule::in(CalendarEvent::REMINDERS)],
-            'notes' => ['nullable', 'string', 'max:2000'],
-        ]);
-
-        $tz = UserTime::zone($request);
-        $allDay = $request->boolean('all_day');
-        $start = UserTime::toUtc($v['date'], $allDay ? self::ALL_DAY_REMINDER_HOUR : ($v['time'] ?? self::ALL_DAY_REMINDER_HOUR), $tz);
-
-        return [[
-            'title' => trim($v['title']),
-            'notes' => filled($v['notes'] ?? null) ? trim($v['notes']) : null,
-            'start_at' => $start,
-            'all_day' => $allDay,
-            'remind_minutes' => isset($v['remind_minutes']) && $v['remind_minutes'] !== '' ? (int) $v['remind_minutes'] : null,
-            // Scheduling (or moving) a plan that is already in the past must not fire a reminder straight away.
-            'reminded_at' => $start->lte(now()) ? now()->utc() : null,
-        ], $start->setTimezone($tz)];
     }
 }

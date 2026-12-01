@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Ticket\AssignTicketRequest;
+use App\Http\Requests\Ticket\StoreTicketRequest;
+use App\Http\Requests\Ticket\UpdateTicketRequest;
 use App\Jobs\SendTicketAssignedNotification;
 use App\Models\Company;
 use App\Models\Contact;
@@ -16,9 +19,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -91,27 +91,11 @@ class TicketController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    /** Permission, rules and the agent's contact check live in StoreTicketRequest. */
+    public function store(StoreTicketRequest $request): RedirectResponse
     {
-        Gate::authorize('create', Ticket::class);
-
         $user = $request->user();
-
-        $data = $request->validate([
-            'contact_id' => ['required', 'integer', Rule::exists('contacts', 'contact_id')->where('is_active', 1)],
-            'topic' => ['required', Rule::in(Ticket::TOPICS)],
-            'priority' => ['required', Rule::in(Ticket::PRIORITIES)],
-            'title' => ['required', 'string', 'max:200'],
-            'description' => ['nullable', 'string', 'max:5000'],
-            'due_at' => ['nullable', 'date'],
-            'assigned_to' => ['nullable', 'integer', $this->assignableAgentRule()],
-        ]);
-
-        // Rule::exists ignores the Contact scope: an agent may only open a ticket for a contact they can see
-        // (a company of one of their tickets). Checked through the model so the scope applies.
-        if ($user->isAgent() && ! Contact::whereKey($data['contact_id'])->exists()) {
-            throw ValidationException::withMessages(['contact_id' => 'Choose a contact from a company you work with.']);
-        }
+        $data = $request->validated();
 
         // An agent can never pick the assignee: their own ticket is assigned to themselves,
         // otherwise they would lose sight of what they just logged.
@@ -164,19 +148,10 @@ class TicketController extends Controller
         ]);
     }
 
-    public function update(Request $request, Ticket $ticket, TicketCompletion $completion): RedirectResponse
+    /** Permission and the forward-only status rule live in UpdateTicketRequest. */
+    public function update(UpdateTicketRequest $request, Ticket $ticket, TicketCompletion $completion): RedirectResponse
     {
-        Gate::authorize('update', $ticket);
-
-        // Company, contact and assignee are deliberately not editable here.
-        $data = $request->validate([
-            'topic' => ['required', Rule::in(Ticket::TOPICS)],
-            'priority' => ['required', Rule::in(Ticket::PRIORITIES)],
-            'status' => ['required', Rule::in([$ticket->status, ...$ticket->nextStatuses()])],
-            'title' => ['required', 'string', 'max:200'],
-            'description' => ['nullable', 'string', 'max:5000'],
-            'due_at' => ['nullable', 'date'],
-        ], ['status.in' => 'The status can only move forward from '.Ticket::statusLabel($ticket->status).'.']);
+        $data = $request->validated();
 
         $oldStatus = $ticket->status;
         $this->tickets->update($ticket, $data);
@@ -188,14 +163,9 @@ class TicketController extends Controller
     }
 
     /** Admin only: assign an unassigned ticket or move it to another agent. */
-    public function assign(Request $request, Ticket $ticket): RedirectResponse
+    public function assign(AssignTicketRequest $request, Ticket $ticket): RedirectResponse
     {
-        Gate::authorize('assign', $ticket);
-
-        $data = $request->validate([
-            'assigned_to' => ['required', 'integer', $this->assignableAgentRule()],
-            'reason' => ['nullable', 'string', 'max:255'],
-        ]);
+        $data = $request->validated();
 
         $admin = $request->user();
         $newAssignee = User::findOrFail($data['assigned_to']);
@@ -223,12 +193,6 @@ class TicketController extends Controller
         $target = $request->input('from') === 'dashboard' ? route('admin.dashboard') : route('tickets.show', $ticket);
 
         return redirect($target)->with('status', "{$ticket->ticket_no} assigned to {$newAssignee->full_name}.");
-    }
-
-    /** Only active, not deleted agents can receive tickets (Rule::exists ignores SoftDeletes, so deleted_at is checked here). */
-    private function assignableAgentRule()
-    {
-        return Rule::exists('users', 'user_id')->where('role', User::ROLE_AGENT)->where('is_active', 1)->whereNull('deleted_at');
     }
 
     private function assignableAgents()

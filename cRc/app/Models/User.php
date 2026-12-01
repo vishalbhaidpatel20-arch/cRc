@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['full_name', 'email', 'phone', 'whatsapp_no', 'designation', 'department', 'password_hash', 'role', 'all_companies', 'is_active', 'created_by'])]
+#[Fillable(['full_name', 'email', 'phone', 'whatsapp_no', 'designation', 'department', 'date_of_birth', 'photo_path', 'password_hash', 'role', 'all_companies', 'is_active', 'created_by'])]
 #[Hidden(['password_hash'])]
 class User extends Authenticatable
 {
@@ -75,6 +75,26 @@ class User extends Authenticatable
     public function isRemoved(): bool
     {
         return $this->trashed();
+    }
+
+    /** The photo's address (it changes with the file, so browsers never show an old one), or null. */
+    public function photoUrl(): ?string
+    {
+        return $this->photo_path
+            ? route('users.photo', ['user' => $this->user_id, 'v' => substr(md5($this->photo_path), 0, 8)])
+            : null;
+    }
+
+    /** "5 Mar 1995", or null when not set. */
+    public function birthday(): ?string
+    {
+        return $this->date_of_birth ? \Illuminate\Support\Carbon::parse($this->date_of_birth)->format('j M Y') : null;
+    }
+
+    public function initials(): string
+    {
+        return collect(preg_split('/\s+/', trim($this->full_name)))->filter()->take(2)
+            ->map(fn ($word) => mb_strtoupper(mb_substr($word, 0, 1)))->implode('');
     }
 
     /** Where this user lands after login. */

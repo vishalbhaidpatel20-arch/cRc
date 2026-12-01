@@ -311,9 +311,9 @@ class PartialRefreshTest extends TestCase
 
         $html = $this->actingAs($admin)->get(route('tickets.show', $ticket))->assertOk()->getContent();
 
-        // A placeholder holds the details grid's place, then the five field rows follow a Detail/Value header.
-        $this->assertMatchesRegularExpression('/<div class="grid-skeleton" data-total="5"\s+data-page-size="5"[^>]*>.*?<table class="list" data-grid data-page-size="5">\s*<tr><th data-nosort>Detail<\/th>/s', $html);
-        foreach (['detail-company' => 'Company', 'detail-contact' => 'Raised by', 'detail-assignee' => 'Assigned to', 'detail-due' => 'Due', 'detail-created' => 'Created'] as $id => $label) {
+        // A placeholder holds the details grid's place, then the seven field rows follow a Detail/Value header.
+        $this->assertMatchesRegularExpression('/<div class="grid-skeleton" data-total="7"\s+data-page-size="7"[^>]*>.*?<table class="list" data-grid data-page-size="7">\s*<tr><th data-nosort>Detail<\/th>/s', $html);
+        foreach (['detail-company' => 'Company', 'detail-contact' => 'Raised by', 'detail-phone' => 'Phone', 'detail-email' => 'Email', 'detail-assignee' => 'Assigned to', 'detail-due' => 'Due', 'detail-created' => 'Created'] as $id => $label) {
             $this->assertMatchesRegularExpression('/<tr id="'.$id.'"><td class="muted">'.$label.'<\/td>/', $html);
         }
         $this->assertStringContainsString('Divya Menon', $html);

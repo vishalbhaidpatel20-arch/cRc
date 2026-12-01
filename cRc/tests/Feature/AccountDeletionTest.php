@@ -227,7 +227,7 @@ class AccountDeletionTest extends TestCase
 
     public function test_admins_have_no_self_delete(): void
     {
-        $this->as($this->admin)->get(route('account.show'))->assertForbidden();
+        $this->as($this->admin)->get(route('account.show'))->assertOk()->assertDontSee('Delete my account');
         $this->as($this->admin)->delete(route('account.destroy'), ['password' => 'password'])->assertForbidden();
 
         $this->assertFalse($this->admin->fresh()->isRemoved());

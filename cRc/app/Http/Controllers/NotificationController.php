@@ -67,6 +67,11 @@ class NotificationController extends Controller
             return redirect()->route('calendar.index', ['month' => $local->format('Y-m'), 'day' => $local->format('Y-m-d')]);
         }
 
+        // A profile change: admins decide on it, the agent sees the result on their profile.
+        if (isset($notification->data['profile_request'])) {
+            return redirect()->route($request->user()->isAdmin() ? 'admin.profile-requests.index' : 'account.show');
+        }
+
         $ticketId = $notification->data['ticket_id'] ?? null;
         if (! $ticketId) {
             return redirect()->route('notifications.index');

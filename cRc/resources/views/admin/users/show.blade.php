@@ -1,6 +1,5 @@
 @extends('layouts.app')
 @section('title', $agent->full_name)
-@php($initials = collect(preg_split('/\s+/', trim($agent->full_name)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode(''))
 @php($zone = \App\Support\UserTime::zone(request()))
 
 @push('assets')
@@ -23,7 +22,7 @@
         <aside data-region="agent-side">
             <div class="prof-hero">
                 <div class="prof-banner"></div>
-                <div class="avatar xl">{{ $initials }}</div>
+                @include('partials.user-avatar', ['class' => 'avatar xl', 'user' => $agent])
                 <div class="prof-name">{{ $agent->full_name }}</div>
                 <div class="muted">{{ $agent->designation ?: 'Support agent' }}</div>
                 <div class="hist-tags" style="justify-content:center">
@@ -86,7 +85,7 @@
                             <td>{{ $t->company->name }}<div class="muted" style="font-size:.8rem">{{ $t->contact->full_name }}</div></td>
                             <td><span class="tag {{ $t->priority }}">{{ $t->priority }}</span></td>
                             <td><span class="pill st-{{ $t->status }}">{{ \App\Models\Ticket::statusLabel($t->status) }}</span></td>
-                            <td>@if($t->due_at)<span style="white-space:nowrap" class="{{ $t->isOverdue() ? 'overdue' : 'muted' }}">{{ $t->due_at->format('j M Y') }}</span>@else<span class="muted">-</span>@endif</td>
+                            <td>@if($t->due_at)<span style="white-space:nowrap" class="nw {{ $t->isOverdue() ? 'overdue' : 'muted' }}">{{ $t->due_at->format('j M Y') }}</span>@else<span class="muted">-</span>@endif</td>
                         </tr>
                     @empty
                         <tr><td colspan="6" class="muted">No tickets assigned to {{ $agent->full_name }}.</td></tr>

@@ -2,13 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Template\MessageTemplateRequest;
 use App\Models\MessageTemplate;
 use App\Repositories\Contracts\MessageTemplateRepository;
-use App\Services\TemplateRenderer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -17,7 +15,7 @@ use Illuminate\View\View;
  */
 class TemplateController extends Controller
 {
-    public function __construct(private TemplateRenderer $renderer, private readonly MessageTemplateRepository $templates) {}
+    public function __construct(private readonly MessageTemplateRepository $templates) {}
 
     /** Redirect to the (default, active) list page where this template sits, so its highlighted row is visible. */
     private function listRedirect(MessageTemplate $template)
@@ -45,9 +43,9 @@ class TemplateController extends Controller
         return view('templates.form', ['template' => new MessageTemplate(['category' => 'general', 'channel' => 'email', 'is_active' => true])]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(MessageTemplateRequest $request): RedirectResponse
     {
-        $template = $this->templates->create($this->validated($request) + ['is_active' => true]);
+        $template = $this->templates->create($request->templateData() + ['is_active' => true]);
 
         return $this->listRedirect($template)
             ->with('status', "Template {$template->name} created.")
@@ -59,9 +57,9 @@ class TemplateController extends Controller
         return view('templates.form', compact('template'));
     }
 
-    public function update(Request $request, MessageTemplate $template): RedirectResponse
+    public function update(MessageTemplateRequest $request, MessageTemplate $template): RedirectResponse
     {
-        $this->templates->update($template, $this->validated($request, $template));
+        $this->templates->update($template, $request->templateData());
 
         return $this->listRedirect($template)
             ->with('status', 'Template updated.')
@@ -73,34 +71,5 @@ class TemplateController extends Controller
         $active = $template->toggleActive();   // from the HasActiveFlag trait
 
         return back()->with('status', $active ? 'Template activated.' : 'Template deactivated.');
-    }
-
-    private function validated(Request $request, ?MessageTemplate $template = null): array
-    {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:120',
-                // The same name may exist once per channel (email + whatsapp).
-                Rule::unique('message_templates', 'name')
-                    ->where('channel', $request->input('channel'))
-                    ->ignore($template?->template_id, 'template_id')],
-            'category' => ['required', Rule::in(MessageTemplate::CATEGORIES)],
-            'channel' => ['required', Rule::in(MessageTemplate::CHANNELS)],
-            'subject' => ['nullable', 'string', 'max:200', 'required_if:channel,email'],
-            'body' => ['required', 'string', 'max:5000'],
-        ]);
-
-        if ($data['channel'] === 'whatsapp') {
-            $data['subject'] = null;   // WhatsApp messages have no subject line
-        }
-
-        $unknown = $this->renderer->unknownPlaceholders(($data['subject'] ?? '')."\n".$data['body']);
-        if ($unknown !== []) {
-            throw ValidationException::withMessages([
-                'body' => 'Unknown placeholder(s): '.implode(', ', array_map(fn ($p) => '{{'.$p.'}}', $unknown))
-                    .'. Allowed: '.implode(', ', array_map(fn ($p) => '{{'.$p.'}}', array_keys(MessageTemplate::PLACEHOLDERS))).'.',
-            ]);
-        }
-
-        return $data;
     }
 }

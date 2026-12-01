@@ -34,6 +34,13 @@ Internal support desk: a software company tracks its 10 client companies, the cl
   every new page route to its `match`. The header link of the section is `active` (`#nav-links` is `data-sync`). Test: `BreadcrumbTest`.
 - List filters: Companies has City and Industry (values from `CompanyRepository::filterValues`, scoped); Contacts has phone (also
   WhatsApp), email and "last contacted" (today / 7 days / 30 days / older / never). Test: `ListFilterTest`.
+- Validation: every form is checked by a Form Request in `app/Http/Requests/<Area>/`, never `$request->validate()` in a controller
+  (`FormRequestTest` fails if one appears). `authorize()` calls the policy (it runs BEFORE validation); another user's calendar
+  plan aborts 404 there; the inactive-contact refusal is in `prepareForValidation()`; checks needing the whole input go in
+  `after()` once other rules passed. Agent-visible records are looked up through their model (never `Rule::exists`). Shared rule:
+  `App\Rules\AssignableAgent`. Do not name a request method `data()` (Laravel's Request has it). List filters stay in controllers.
+- Header and login logo: `partials/logo` is the badge as inline SVG so c, R, c and the dot "dance" (user's request; every 6 s, non-stop on
+  hover, still under `prefers-reduced-motion`). Keep its shapes the same as `public/images/crc-badge.svg` (favicon, footer).
 - Repositories (`app/Repositories`, Company, Contact, MessageTemplate, CalendarEvent, User, Interaction, Ticket): controllers take an interface (`App\Repositories\Contracts\CompanyRepository`), bound to the Eloquent class in `AppServiceProvider`. A repository only reads and writes; it never decides access (global scopes and policies stay the single source) and never calls `withoutGlobalScopes()`. Base: `Contracts\Repository` + `EloquentRepository`. Test: `tests/Unit/Repositories/`. Who may see which rows stays in the controller or policy ; calendar plans are listed only through the owner id. `TicketRepository::lockedForAssignment()` is the one method that skips the Ticket scope (admin assignment lock); jobs still use `Ticket::withoutGlobalScopes()` themselves. `InteractionRepository` has no update or delete (the log is append-only). New query? Add it to the repository (interface + Eloquent class + a test in `tests/Unit/Repositories/`), not to the controller. Still direct in controllers on purpose: small one-off lookups for pickers and validation (`Company::active()`, `Contact::whereKey()` for the agent-visibility check, `User::findOrFail` after `Rule::exists`), `Admin\ModuleController` (ProductModule), `NotificationController`. Jobs and services (`AccountRemoval`, `TicketCompletion`, `EventReminders`) keep using models: they are system code.
 - Never hard-delete users, companies or contacts: deactivate with `is_active`. FKs use RESTRICT for history,
   CASCADE for child rows, SET NULL for optional links (see `database/sql/01_schema.sql`).
@@ -44,6 +51,21 @@ Internal support desk: a software company tracks its 10 client companies, the cl
   A deleted agent's email stays taken (unique index). `User::isRemoved()` means `trashed()`. Admins restore a deleted agent from
   the "Deleted agents" list on the Users page (`PATCH /admin/users/{user}/restore`, route `->withTrashed()`, `data-region="deleted"`):
   the account comes back active, but queued tickets are not handed back automatically.
+- Header account menu (user's screenshot): photo (or initials, `partials/user-avatar`) + name + chevron; the dropdown
+  (`#user-menu` popover) shows ONLY (user's request, no other links): photo, name, "Administrator" / "Support agent", role,
+  email, phone, date of birth (`users.date_of_birth`, set on My profile, kept as a `Y-m-d` string), "My profile" and Log out. `users.photo_path` (private disk,
+  `user-photos/`, PNG/JPG/WebP, 2 MB, no SVG; served to the owner and admins only); an agent's photo also waits for approval,
+  and unused files are deleted. Under 640px the menu icon holds photo, name, "My profile" and Log out.
+- My profile (`AccountController`, `/account`, everyone; the name in the header and "My profile" in the phone menu): view and
+  edit your OWN name (user's wishes: no page opened, no separate "edit" option: "My profile" shows the details already in
+  a form; `public/js/profile.js` puts the `data-region="profile"` block and flash of `/account` into the `#me-modal` pop-up;
+  `/account` stays as the no-JavaScript page), email, phone, WhatsApp, designation, department and password (`UpdateProfileRequest`; a new email or
+  password needs the current one; role, active flag and company access cannot be changed here). ADMINS save at once; an AGENT's details only after an admin
+  approves (user's rule): `profile_change_requests`, `App\Services\ProfileChanges`, `/admin/profile-requests` (button on the
+  Users page, with a count), notifications both ways. One waiting request per agent; resending makes a NEW row so an admin
+  never approves unseen values. An agent's password change is immediate (current password). Test: `ProfileApprovalTest`.
+  Agents also delete their
+  account there (admins cannot). The header name is `data-sync` so it updates after saving. Test: `ProfileTest`.
 - There is NO public registration. Only admins create agents (`Admin\UserController`); role is forced to `agent`
   server-side. Do not add a `/register` route.
 - Access control: `role:admin` / `role:agent` middleware plus `active` (logs out deactivated users). Agents see only what
@@ -107,6 +129,13 @@ Internal support desk: a software company tracks its 10 client companies, the cl
   reads only the conversations the access rule above allows; admins read the whole log. Linking a conversation to a ticket must go
   through the `Ticket` model so the visibility scope applies (never `Rule::exists('tickets')`, which bypasses it). The
   author (`user_id`) always comes from the session. The DB trigger keeps `contacts.last_contacted_at` current.
+- Call and email from the contact page (`contacts/_reach`, active contacts only; test `ContactReachTest`): "Call" dials (`tel:`) AND
+  opens "Save this call" (a browser cannot know whether a call happened, so the person writes it and saves; Cancel saves
+  nothing). "Email" opens a compose pop-up; `POST /contacts/{contact}/email` (`ContactEmailRequest`, `ContactMessage`, throttled)
+  sends at once (not queued) to the contact's stored address, reply-to the sender, and logs only after it has gone. Unfilled
+  template fields are refused. With `MAIL_MAILER=log` nothing is delivered and both the status message and the log entry say
+  so. Real sending needs SMTP settings in `.env` (see `.env.example`). WhatsApp and the agent profile links are plain links.
+  A pop-up submit must not fill the log panel (`conversation-panel` ignores old input and errors when `old('_modal')` is set).
 - Contact page (`contacts/show`): two columns (details, module tags, "Prefers" on the left; log form above the
   history on the right).  Product
   modules (`product_modules`) are managed by admins under `/admin/modules` and ticked per contact in the contact form;
@@ -217,7 +246,7 @@ Internal support desk: a software company tracks its 10 client companies, the cl
   `SecurityJourneyTest`.
 - Message templates: admins manage, agents only use active ones. Placeholders are a fixed whitelist
   (`MessageTemplate::PLACEHOLDERS`: name, company, ticket_no, ticket_title, agent_name), filled by `TemplateRenderer`
-  with plain text substitution (nothing evaluated). Nothing is sent. In Blade never write a literal double-brace pair
+  with plain text substitution (nothing evaluated). A template by itself sends nothing. In Blade never write a literal double-brace pair
   inside an echo: use `MessageTemplate::token('name')`.
 - Keep authorization in middleware/policies, not scattered in views. Hiding a button is not security.
 - Use the Write/Edit tools to create files; very large inline bash heredocs have failed in this environment.

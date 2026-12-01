@@ -438,6 +438,29 @@ dashboard has no path; the header link of the section is marked. Updating after 
 Factories only. Companies by city and industry (alone and together), an agent's dropdowns list only their companies' values;
 contacts by part of the phone or WhatsApp number, part of the email, and each "last contacted" choice.
 
+## ContactReachTest (call and email from the contact page; 7 tests)
+
+Both pop-ups on active contacts only; a saved call is an outgoing call in the log; an email goes to the contact's own
+address (never one from the request), reply-to the sender, as plain text, then is logged; the `log` mailer says "not
+delivered"; a failed send logs nothing and reopens the pop-up; header injection, missing fields, unfilled template fields,
+inactive and hidden contacts send nothing.
+
+## ProfileTest (My profile; 6 tests: name menu contents, date of birth, photo upload)
+
+The header name opens it for admins and agents; own details save without a password, role/active/other user are ignored;
+a new email or password needs the current password; taken email, empty name and short password change nothing.
+
+## ProfileApprovalTest (agent profile changes, photo included, need an admin; 7 tests)
+
+Nothing changes until approval and admins are told; approve applies and tells the agent; reject changes nothing;
+resending replaces the request (the old one cannot be approved); sending the saved values withdraws it and the agent can
+cancel; password changes at once; agents cannot approve; a taken email or deleted account is refused.
+
+## FormRequestTest (validation files; 5 tests)
+
+No controller validates inline; permission comes before validation (someone else's calendar plan 404, another agent's ticket
+404, assign 403 for agents); an inactive contact is refused before the other fields; only an active agent can be assigned.
+
 ## 5. Rules for keeping this file current
 
 1. New journey or new fixed value in a test: add it to section 3 in the same change.

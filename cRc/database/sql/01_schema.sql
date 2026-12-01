@@ -17,6 +17,8 @@ CREATE TABLE users (
   whatsapp_no    VARCHAR(30)  NULL,
   designation    VARCHAR(100) NULL,
   department     VARCHAR(100) NULL,
+  date_of_birth  DATE         NULL,
+  photo_path     VARCHAR(255) NULL,
   password_hash  VARCHAR(255) NULL COMMENT 'NULL until the invite is accepted',
   role           ENUM('admin','agent') NOT NULL DEFAULT 'agent',
   all_companies  TINYINT(1)   NOT NULL DEFAULT 1,
@@ -295,3 +297,18 @@ CREATE TABLE calendar_events (
     REFERENCES users (user_id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- 16. profile_change_requests (an agent's profile change waiting for an admin) -------------------
+CREATE TABLE profile_change_requests (
+  request_id   INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id      INT UNSIGNED NOT NULL,
+  new_values   TEXT         NOT NULL COMMENT 'JSON: field => new value',
+  status       ENUM('pending','approved','rejected','cancelled') NOT NULL DEFAULT 'pending',
+  reviewed_by  INT UNSIGNED NULL,
+  reviewed_at  DATETIME     NULL,
+  created_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (request_id),
+  KEY idx_pcr_status (status, created_at),
+  KEY idx_pcr_user (user_id, status),
+  CONSTRAINT fk_pcr_user FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE,
+  CONSTRAINT fk_pcr_reviewer FOREIGN KEY (reviewed_by) REFERENCES users (user_id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

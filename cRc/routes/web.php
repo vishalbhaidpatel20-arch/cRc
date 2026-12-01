@@ -66,6 +66,12 @@ Route::middleware(['auth', 'active'])->group(function () {
         // Undo a delete: withTrashed() so the route can find a soft-deleted agent (normal binding skips them).
         Route::patch('/users/{user}/restore', [UserController::class, 'restore'])->withTrashed()->name('users.restore');
 
+        // Agents' profile changes wait here for approval.
+        Route::get('/profile-requests', [\App\Http\Controllers\Admin\ProfileRequestController::class, 'index'])->name('profile-requests.index');
+        Route::get('/profile-requests/{profileRequest}/photo', [\App\Http\Controllers\Admin\ProfileRequestController::class, 'photo'])->name('profile-requests.photo');
+        Route::post('/profile-requests/{profileRequest}/approve', [\App\Http\Controllers\Admin\ProfileRequestController::class, 'approve'])->name('profile-requests.approve');
+        Route::post('/profile-requests/{profileRequest}/reject', [\App\Http\Controllers\Admin\ProfileRequestController::class, 'reject'])->name('profile-requests.reject');
+
         // Product modules (names are entered by the admin, never hard-coded).
         Route::get('/modules', [ModuleController::class, 'index'])->name('modules.index');
         Route::post('/modules', [ModuleController::class, 'store'])->name('modules.store');
@@ -76,11 +82,15 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/', AgentDashboardController::class)->name('dashboard');
     });
 
+    // "My profile": everyone views and edits their own details (throttled: it asks for the current password).
+    Route::get('/account', [AccountController::class, 'show'])->name('account.show');
+    Route::put('/account', [AccountController::class, 'update'])->middleware('throttle:10,1')->name('account.update');
+    // A staff photo: its owner and admins only.
+    Route::get('/users/{user}/photo', [AccountController::class, 'photo'])->name('users.photo');
+    // An agent withdraws their waiting profile change.
+    Route::delete('/account/request', [AccountController::class, 'cancelRequest'])->middleware('role:agent')->name('account.request.cancel');
     // An agent can delete their own account (admins delete agents from /admin/users).
-    Route::middleware('role:agent')->group(function () {
-        Route::get('/account', [AccountController::class, 'show'])->name('account.show');
-        Route::delete('/account', [AccountController::class, 'destroy'])->name('account.destroy');
-    });
+    Route::delete('/account', [AccountController::class, 'destroy'])->middleware('role:agent')->name('account.destroy');
 
     // Tickets. Admins and agents both use these routes; what an agent can see is decided by the
     // Ticket global scope + TicketPolicy (agents only ever reach tickets assigned to them).
@@ -105,6 +115,9 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/interactions', [InteractionController::class, 'index'])->name('interactions.index');
     Route::post('/tickets/{ticket}/interactions', [InteractionController::class, 'storeForTicket'])->name('tickets.interactions.store');
     Route::post('/contacts/{contact}/interactions', [InteractionController::class, 'storeForContact'])->name('contacts.interactions.store');
+    // Write and send an email from the contact page; it is logged once sent. Throttled: it reaches people outside.
+    Route::post('/contacts/{contact}/email', [InteractionController::class, 'sendEmail'])
+        ->middleware('throttle:20,1')->name('contacts.email.send');
 
     // Calendar: tickets by due date and the user's own plans (owner-only, enforced in the controller).
     Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');

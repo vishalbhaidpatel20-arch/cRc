@@ -17,9 +17,9 @@
     </div>
     <p class="muted" style="margin:.3rem 0 0">
         @if(auth()->user()->isAdmin())
-            You are told here when an agent completes a ticket you assigned.
+            You are told here when an agent completes a ticket you assigned or asks for a profile change.
         @else
-            You are told here when an admin assigns you a ticket.
+            You are told here when an admin assigns you a ticket or decides on your profile change.
         @endif
     </p>
 

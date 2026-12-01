@@ -18,8 +18,9 @@
                     @unless($contact->is_active)<span class="pill late">Inactive</span>@endunless
                 </div>
                 <div class="prof-quick">
-                    @if($contact->phone)<a href="tel:{{ preg_replace('/[^0-9+]/', '', $contact->phone) }}">Call</a>@endif
-                    <a href="mailto:{{ $contact->email }}">Email</a>
+                    @if($contact->phone)<a href="tel:{{ preg_replace('/[^0-9+]/', '', $contact->phone) }}" @if($contact->is_active) data-call-log="call-log-modal" @endif>Call</a>@endif
+                    {{-- With JavaScript: written and sent from the app. Without: the device's mail program. --}}
+                    <a href="mailto:{{ $contact->email }}" @if($contact->is_active) data-modal="email-modal" @endif>Email</a>
                     @if($contact->whatsapp_no)<a href="https://wa.me/{{ preg_replace('/\D/', '', $contact->whatsapp_no) }}" target="_blank" rel="noopener">WhatsApp</a>@endif
                 </div>
             </div>
@@ -78,6 +79,10 @@
         </section>
     </div>
 </div>
+
+@if($contact->is_active)
+    @include('contacts._reach')
+@endif
 
 @if($isAdmin)
     <x-modal id="contact-edit-modal" marker="contact-edit" title="Edit contact" :action="route('contacts.update', $contact)" method="PUT" submit="Save changes" wide>

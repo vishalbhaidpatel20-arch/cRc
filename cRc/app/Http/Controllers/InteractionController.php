@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Interaction\ContactEmailRequest;
+use App\Http\Requests\Interaction\ContactInteractionRequest;
+use App\Http\Requests\Interaction\TicketInteractionRequest;
+use App\Mail\ContactMessage;
 use App\Models\Contact;
 use App\Models\Interaction;
 use App\Models\Ticket;
@@ -15,8 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
 
 /**
@@ -57,53 +60,59 @@ class InteractionController extends Controller
         ]);
     }
 
-    /** Log a conversation from a ticket screen. The ticket is fixed; the contact is from the ticket's company. */
-    public function storeForTicket(Request $request, Ticket $ticket): RedirectResponse
+    /** Log a conversation from a ticket screen. The ticket is fixed; TicketInteractionRequest checks the rest. */
+    public function storeForTicket(TicketInteractionRequest $request, Ticket $ticket): RedirectResponse
     {
-        Gate::authorize('view', $ticket);
+        $data = $request->validated();
 
-        $data = $this->validated($request);
-        $contact = Contact::where('company_id', $ticket->company_id)->active()
-            ->find($request->input('contact_id'));
-
-        if (! $contact) {
-            throw ValidationException::withMessages(['contact_id' => 'Choose an active contact from this ticket\'s company.']);
-        }
-
-        $this->record($request->user(), $contact, $ticket, $data);
+        $this->record($request->user(), $request->contact(), $ticket, $data);
 
         return redirect()->route('tickets.show', $ticket)->withFragment('conversations')
             ->with('status', $this->loggedMessage($ticket, $data));
     }
 
-    /** Log a conversation from a contact screen. The ticket link is optional. */
-    public function storeForContact(Request $request, Contact $contact): RedirectResponse
+    /** Log a conversation from a contact screen. The ticket link is optional; ContactInteractionRequest checks it. */
+    public function storeForContact(ContactInteractionRequest $request, Contact $contact): RedirectResponse
     {
-        if (! $contact->is_active) {
-            throw ValidationException::withMessages(['summary' => 'This contact is inactive.']);
-        }
-
-        $data = $this->validated($request);
-        $ticket = null;
-
-        if ($request->filled('ticket_id')) {
-            // Looked up through the Ticket model on purpose, so the visibility scope applies:
-            // an agent cannot link a conversation to a ticket they cannot see.
-            $ticket = $this->tickets->findForCompany($contact->company_id, $request->input('ticket_id'));
-
-            if (! $ticket) {
-                throw ValidationException::withMessages(['ticket_id' => 'Choose one of your tickets for this contact\'s company.']);
-            }
-        }
-
-        if (! empty($data['ticket_status']) && ! $ticket) {
-            throw ValidationException::withMessages(['ticket_status' => 'Pick the ticket under "About ticket" to change its status.']);
-        }
+        $data = $request->validated();
+        $ticket = $request->ticket();
 
         $this->record($request->user(), $contact, $ticket, $data);
 
         return redirect()->route('contacts.show', $contact)->withFragment('conversations')
             ->with('status', $this->loggedMessage($ticket, $data));
+    }
+
+    /**
+     * Send an email from the contact page and log it. Sent right away (not queued) so that only an email that really
+     * left is logged. With the "log" mailer nothing is delivered, and both the message and the log entry say so.
+     */
+    public function sendEmail(ContactEmailRequest $request, Contact $contact): RedirectResponse
+    {
+        $data = $request->validated();
+
+        try {
+            Mail::to($contact->email, $contact->full_name)
+                ->send(new ContactMessage($data['subject'], $data['message'], $request->user()));
+        } catch (\Throwable $e) {
+            report($e);
+
+            return redirect()->route('contacts.show', $contact)->withInput()
+                ->withErrors(['message' => 'The email could not be sent, so nothing was logged. Check the mail settings and try again.']);
+        }
+
+        $testMode = config('mail.default') === 'log';
+
+        $this->record($request->user(), $contact, $request->ticket(), [
+            'topic' => $data['topic'],
+            'channel' => 'email',
+            'direction' => 'outbound',
+            'summary' => ($testMode ? "[Test mode, not delivered]\n" : '')."Subject: {$data['subject']}\n\n{$data['message']}",
+        ]);
+
+        return redirect()->route('contacts.show', $contact)->withFragment('conversations')->with('status', $testMode
+            ? 'Test mode: the email was NOT delivered (mail is not set up). It was saved in the conversation log.'
+            : "Email sent to {$contact->email} and saved in the conversation log.");
     }
 
     /** "Conversation logged." plus, when the status was changed with it, "TKT-0007 is now Resolved." */
@@ -121,10 +130,6 @@ class InteractionController extends Controller
         // Changing the status with the log follows the same rule as the ticket Edit form (admin, or the agent holding it).
         if ($ticket && ! empty($data['ticket_status'])) {
             Gate::authorize('update', $ticket);
-
-            if (! $ticket->canMoveTo($data['ticket_status'])) {
-                throw ValidationException::withMessages(['ticket_status' => 'The status can only move forward from '.Ticket::statusLabel($ticket->status).'.']);
-            }
         }
 
         return DB::transaction(function () use ($user, $contact, $ticket, $data) {
@@ -149,19 +154,6 @@ class InteractionController extends Controller
 
             return $interaction;
         });
-    }
-
-    private function validated(Request $request): array
-    {
-        return $request->validate([
-            'topic' => ['required', Rule::in(Interaction::TOPICS)],
-            'channel' => ['required', Rule::in(Interaction::CHANNELS)],
-            'direction' => ['required', Rule::in(Interaction::DIRECTIONS)],
-            'summary' => ['required', 'string', 'max:5000'],
-            'interaction_at' => ['nullable', 'date', 'before_or_equal:now'],
-            // Empty = keep the ticket's status as it is.
-            'ticket_status' => ['nullable', Rule::in(Ticket::STATUSES)],
-        ]);
     }
 
     private function dateOrNull(?string $value): ?Carbon

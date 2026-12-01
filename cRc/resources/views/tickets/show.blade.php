@@ -23,12 +23,13 @@
 
     {{-- The ticket's details as a small data grid (field / value), like every other table in the app. --}}
     <div style="max-width:820px">
-        <x-grid-skeleton :total="5" :page-size="5" />
-        <table class="list" data-grid data-page-size="5">
+        <x-grid-skeleton :total="7" :page-size="7" />
+        <table class="list" data-grid data-page-size="7">
             <tr><th data-nosort>Detail</th><th data-nosort data-flex="4">Value</th></tr>
             <tr id="detail-company"><td class="muted">Company</td><td><a href="{{ route('companies.show', $ticket->company) }}">{{ $ticket->company->name }}</a></td></tr>
-            <tr id="detail-contact"><td class="muted">Raised by</td><td><a href="{{ route('contacts.show', $ticket->contact) }}">{{ $ticket->contact->full_name }}</a>
-                <span class="muted">{{ $ticket->contact->phone }} {{ $ticket->contact->email }}</span></td></tr>
+            <tr id="detail-contact"><td class="muted">Raised by</td><td><a href="{{ route('contacts.show', $ticket->contact) }}">{{ $ticket->contact->full_name }}</a></td></tr>
+            <tr id="detail-phone"><td class="muted">Phone</td><td>{{ $ticket->contact->phone ?: '-' }}</td></tr>
+            <tr id="detail-email"><td class="muted">Email</td><td>{{ $ticket->contact->email ?: '-' }}</td></tr>
             <tr id="detail-assignee"><td class="muted">Assigned to</td><td>{!! $ticket->assignee ? e($ticket->assignee->full_name) : '<span class="muted">Unassigned</span>' !!}</td></tr>
             <tr id="detail-due"><td class="muted">Due</td><td>@if($ticket->isOverdue())<span class="overdue">{{ $ticket->due_at?->format('d M Y H:i') }}</span>@else{{ $ticket->due_at?->format('d M Y H:i') ?? '-' }}@endif</td></tr>
             <tr id="detail-created"><td class="muted">Created</td><td>{{ $ticket->created_at?->format('d M Y H:i') }}</td></tr>

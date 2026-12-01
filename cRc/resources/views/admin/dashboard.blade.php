@@ -51,7 +51,7 @@
             @forelse($queue as $t)
                 <tr>
                     <td style="white-space:nowrap"><a href="{{ route('tickets.show', $t) }}">{{ $t->ticket_no }}</a> @include('partials.pin-button', ['type' => 'ticket', 'id' => $t->ticket_id])</td>
-                    <td>{{ $t->title }}<div class="muted" style="font-size:.85rem">{{ $t->company->name }} &middot; {{ $t->contact->full_name }}</div></td>
+                    <td><span class="one-line">{{ $t->title }}</span><div class="muted one-line" style="font-size:.85rem">{{ $t->company->name }} &middot; {{ $t->contact->full_name }}</div></td>
                     <td><span class="tag {{ $t->priority }}">{{ $t->priority }}</span></td>
                     <td class="{{ $t->isOverdue() ? 'overdue' : 'muted' }}" style="white-space:nowrap">{{ $t->due_at ? 'Due '.$t->due_at->format('j M') : $t->created_at->diffForHumans(null, true) }}</td>
                     <td style="text-align:right">

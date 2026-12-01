@@ -3,10 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Module\ModuleRequest;
 use App\Models\ProductModule;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /** Admin-only. Module names are entered here, never hard-coded in the app. */
@@ -19,24 +18,18 @@ class ModuleController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(ModuleRequest $request): RedirectResponse
     {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:100', 'unique:product_modules,name'],
-            'description' => ['nullable', 'string', 'max:255'],
-        ]);
+        $data = $request->validated();
 
         ProductModule::create($data);
 
         return redirect()->route('admin.modules.index')->with('status', "Module {$data['name']} added.");
     }
 
-    public function update(Request $request, ProductModule $module): RedirectResponse
+    public function update(ModuleRequest $request, ProductModule $module): RedirectResponse
     {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:100', Rule::unique('product_modules', 'name')->ignore($module->module_id, 'module_id')],
-            'description' => ['nullable', 'string', 'max:255'],
-        ]);
+        $data = $request->validated();
 
         $module->update($data);
 

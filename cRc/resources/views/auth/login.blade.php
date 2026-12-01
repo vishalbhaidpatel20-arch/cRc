@@ -17,7 +17,7 @@
     .login-brand > *{position:relative;z-index:1}
     .login-logo{display:flex;align-items:center;gap:.85rem}
     .login-logo-tile{width:54px;height:54px;border-radius:15px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px #0003}
-    .login-logo-tile img{width:42px;height:42px;display:block}
+    .login-logo-tile svg{width:42px;height:42px;display:block}
     .login-logo-text{font-weight:600;letter-spacing:.01em;font-size:1.02rem;line-height:1.25}
     .login-logo-text small{display:block;font-weight:400;opacity:.75;font-size:.8rem}
     .login-pitch h1{margin:0 0 1rem;font-size:2.35rem;line-height:1.12;letter-spacing:-.025em;font-weight:700}
@@ -32,7 +32,7 @@
     .login-form-wrap{width:100%;max-width:400px}
     .login-mobile-brand{display:none;align-items:center;gap:.7rem;margin-bottom:1.6rem}
     .login-mobile-brand .login-logo-tile{width:46px;height:46px;border-radius:13px;background:#f3f0ff;box-shadow:none}
-    .login-mobile-brand .login-logo-tile img{width:34px;height:34px}
+    .login-mobile-brand .login-logo-tile svg{width:34px;height:34px}
     .login-form-wrap h2{margin:0;font-size:1.85rem;letter-spacing:-.02em;color:#1F1A5C}
     .login-form-wrap .lead{margin:.4rem 0 1.8rem;color:#6b7785}
     .lg-label{display:block;font-size:.85rem;font-weight:600;color:#3e4c59;margin:0 0 .4rem}
@@ -61,7 +61,7 @@
 <div class="login-shell">
     <aside class="login-brand" aria-label="About cRc">
         <div class="login-logo">
-            <span class="login-logo-tile"><img src="{{ asset('images/crc-badge.svg') }}" alt=""></span>
+            <span class="login-logo-tile">@include('partials.logo', ['class' => 'login-badge', 'decorative' => true])</span>
             <span class="login-logo-text">cRc<small>Customer Relationship Console</small></span>
         </div>
 
@@ -90,7 +90,7 @@
     <section class="login-form-side">
         <div class="login-form-wrap">
             <div class="login-mobile-brand">
-                <span class="login-logo-tile"><img src="{{ asset('images/crc-badge.svg') }}" alt=""></span>
+                <span class="login-logo-tile">@include('partials.logo', ['class' => 'login-badge', 'decorative' => true])</span>
                 <span class="login-logo-text" style="color:#1F1A5C">cRc<small style="opacity:.7">Customer Relationship Console</small></span>
             </div>
 

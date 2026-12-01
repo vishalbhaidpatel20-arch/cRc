@@ -4,6 +4,8 @@ namespace App\Support;
 
 use App\Models\Ticket;
 use App\Notifications\EventReminder;
+use App\Notifications\ProfileChangeRequested;
+use App\Notifications\ProfileChangeReviewed;
 use App\Notifications\TicketAssigned;
 use App\Notifications\TicketCompleted;
 use Carbon\Carbon;
@@ -64,6 +66,20 @@ class NotificationPresenter
                 'detail' => ! empty($d['all_day']) ? 'All day today' : (! empty($d['start_at']) ? ucfirst(Carbon::parse($d['start_at'])->diffForHumans()) : null),
                 'tag' => 'Reminder',
                 'kind' => 'reminder',
+                'visible' => true,
+            ],
+            ProfileChangeRequested::class => [
+                'text' => ($d['agent_name'] ?? 'An agent').' asked to change their profile',
+                'detail' => null,
+                'tag' => 'Profile',
+                'kind' => 'profile',
+                'visible' => true,
+            ],
+            ProfileChangeReviewed::class => [
+                'text' => ($d['reviewed_by'] ?? 'An admin').' '.(($d['decision'] ?? '') === 'approved' ? 'approved' : 'rejected').' your profile change',
+                'detail' => null,
+                'tag' => 'Profile',
+                'kind' => 'profile',
                 'visible' => true,
             ],
             default => ['text' => 'You have a new notification', 'detail' => null, 'tag' => 'Notice', 'kind' => 'other', 'visible' => true],

@@ -3,15 +3,16 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\User\StoreAgentRequest;
 use App\Models\Company;
 use App\Models\User;
 use App\Repositories\Contracts\InteractionRepository;
+use App\Repositories\Contracts\ProfileChangeRepository;
 use App\Repositories\Contracts\TicketRepository;
 use App\Repositories\Contracts\UserRepository;
 use App\Services\AccountRemoval;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 /**
@@ -26,7 +27,7 @@ class UserController extends Controller
         private readonly InteractionRepository $interactions,
     ) {}
 
-    public function index(Request $request): View
+    public function index(Request $request, ProfileChangeRepository $requests): View
     {
         $users = $this->users
             ->listing(trim((string) $request->query('q')), config('crc.per_page'))
@@ -34,6 +35,7 @@ class UserController extends Controller
 
         return view('admin.users.index', [
             'users' => $users,
+            'pendingRequests' => $requests->pendingCount(),
             // Soft-deleted agents, newest first, for the "Deleted agents" list with its Restore buttons.
             'deleted' => $this->users->deletedAgents(),
             'companies' => Company::active()->orderBy('name')->get(),   // for the pop-up
@@ -98,23 +100,9 @@ class UserController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(StoreAgentRequest $request): RedirectResponse
     {
-        $data = $request->validate([
-            'full_name' => ['required', 'string', 'max:120'],
-            // unique:users also counts soft-deleted agents (their row keeps the address), so the message says so.
-            'email' => ['required', 'email', 'max:190', 'unique:users,email'],
-            'phone' => ['nullable', 'string', 'max:30'],
-            'whatsapp_no' => ['nullable', 'string', 'max:30'],
-            'designation' => ['nullable', 'string', 'max:100'],
-            'department' => ['nullable', 'string', 'max:100'],
-            'password' => ['required', 'confirmed', Password::min(8)],
-            'all_companies' => ['required', 'boolean'],
-            'companies' => ['exclude_if:all_companies,1', 'required', 'array', 'min:1'],
-            'companies.*' => ['integer', 'exists:companies,company_id'],
-        ], [
-            'email.unique' => 'This email is already used, possibly by a deleted agent (deleted accounts keep their address).',
-        ]);
+        $data = $request->validated();
 
         // The repository forces role "agent": it is never read from the request.
         $agent = $this->users->createAgent([

@@ -2,15 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Contact\ContactRequest;
 use App\Models\Contact;
-use App\Support\UserTime;
 use App\Repositories\Contracts\ContactRepository;
 use App\Repositories\Contracts\InteractionRepository;
 use App\Repositories\Contracts\TicketRepository;
 use App\Services\TemplateRenderer;
+use App\Support\UserTime;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -93,9 +93,9 @@ class ContactController extends Controller
         return view('contacts.form', ['contact' => $contact] + $this->formData($contact));
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(ContactRequest $request): RedirectResponse
     {
-        [$data, $moduleIds, $preferredTime] = $this->split($this->validated($request));
+        [$data, $moduleIds, $preferredTime] = $this->split($request->contactData());
 
         $contact = $this->contacts->createWithExtras($data, $moduleIds, $preferredTime);
 
@@ -114,9 +114,9 @@ class ContactController extends Controller
         return view('contacts.form', ['contact' => $contact] + $this->formData($contact));
     }
 
-    public function update(Request $request, Contact $contact): RedirectResponse
+    public function update(ContactRequest $request, Contact $contact): RedirectResponse
     {
-        [$data, $moduleIds, $preferredTime] = $this->split($this->validated($request, $contact));
+        [$data, $moduleIds, $preferredTime] = $this->split($request->contactData());
 
         $this->contacts->updateWithExtras($contact, $data, $moduleIds, $preferredTime);
 
@@ -147,29 +147,5 @@ class ContactController extends Controller
             'companies' => $this->contacts->formCompanies($contact),
             'allModules' => $this->contacts->modules(),
         ];
-    }
-
-    private function validated(Request $request, ?Contact $contact = null): array
-    {
-        $data = $request->validate([
-            'company_id' => ['required', 'integer', Rule::exists('companies', 'company_id')],
-            'full_name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'email', 'max:190',
-                Rule::unique('contacts', 'email')->ignore($contact?->contact_id, 'contact_id')],
-            'phone' => ['nullable', 'string', 'max:30'],
-            'whatsapp_no' => ['nullable', 'string', 'max:30'],
-            'position' => ['nullable', 'string', 'max:100'],
-            'department' => ['nullable', 'string', 'max:100'],
-            'business_name' => ['nullable', 'string', 'max:150'],
-            'product_role' => ['required', Rule::in(Contact::PRODUCT_ROLES)],
-            'preferred_channel' => ['required', Rule::in(Contact::CHANNELS)],
-            'preferred_time' => ['nullable', 'string', 'max:40'],
-            'modules' => ['nullable', 'array'],
-            'modules.*' => ['integer', Rule::exists('product_modules', 'module_id')],
-        ]);
-
-        $data['is_primary'] = $request->boolean('is_primary');
-
-        return $data;
     }
 }

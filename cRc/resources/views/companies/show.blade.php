@@ -105,13 +105,13 @@
             @forelse($tickets as $t)
                 <tr>
                     <td class="co-nowrap"><a href="{{ route('tickets.show', $t) }}">{{ $t->ticket_no }}</a> @include('partials.pin-button', ['type' => 'ticket', 'id' => $t->ticket_id])</td>
-                    <td><strong>{{ $t->title }}</strong>@if($t->description)<div class="muted" style="font-size:.85rem">{{ $t->description }}</div>@endif</td>
+                    <td><strong class="one-line">{{ $t->title }}</strong>@if($t->description)<div class="muted one-line" style="font-size:.85rem">{{ $t->description }}</div>@endif</td>
                     <td>{{ $t->contact->full_name }}</td>
                     <td><span class="pill {{ $t->topic }}">{{ ucfirst($t->topic) }}</span></td>
                     <td><span class="tag {{ $t->priority }}">{{ $t->priority }}</span></td>
                     <td><span class="pill st-{{ $t->status }}">{{ \App\Models\Ticket::statusLabel($t->status) }}</span></td>
                     @if($isAdmin)<td>{!! $t->assignee ? e($t->assignee->full_name) : '<span class="muted">Unassigned</span>' !!}</td>@endif
-                    <td>@if($t->due_at)<span class="co-nowrap {{ $t->isOverdue() ? 'overdue' : 'muted' }}">{{ $t->due_at->format('j M Y') }}</span>@else<span class="muted">-</span>@endif</td>
+                    <td>@if($t->due_at)<span class="nw co-nowrap {{ $t->isOverdue() ? 'overdue' : 'muted' }}">{{ $t->due_at->format('j M Y') }}</span>@else<span class="muted">-</span>@endif</td>
                     <td><span class="co-nowrap">{{ $t->created_at->format('j M Y') }}</span><div class="muted co-nowrap" style="font-size:.8rem">Updated {{ $t->updated_at->format('j M') }}</div></td>
                 </tr>
             @empty

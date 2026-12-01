@@ -52,9 +52,10 @@ function unbreakableWidth(rows, i) {
     rows.forEach((row) => {
         const text = row.text[i] || '';
         // On wide screens a name that is a link ("Rudra Kapoor") stays on one line; a tag beside it may go to the second
-        // line. Narrower, names wrap instead, or the last columns would be pushed out of view.
+        // line. The same on tablets and phones, where the grid scrolls sideways anyway and a two-line name pushed the tag
+        // ("Primary") out of the row. In between, names wrap, or the last columns would be pushed out of view.
         const link = row.html[i].match(/<a\s[^>]*>([^<]{1,24})<\/a>/);
-        if (link && window.innerWidth >= 1440) longest = Math.max(longest, link[1].trim().length);
+        if (link && (window.innerWidth >= 1440 || window.innerWidth < 900)) longest = Math.max(longest, link[1].trim().length);
         if (row.html[i].includes('<svg') && row.html[i].includes('class="nw"')) icon = 24; // channel icon before its label
         const hasNoWrap = row.html[i].includes('class="nw"') || row.html[i].includes('class="pill');
         const len = hasNoWrap && !/\s{2,}/.test(text) && text.split(' ').length <= 3 ? text.length : Math.max(0, ...text.split(' ').map((w) => w.length));

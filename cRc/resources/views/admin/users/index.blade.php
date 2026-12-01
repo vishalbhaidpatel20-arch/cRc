@@ -10,6 +10,7 @@
 <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center">
         <h2 style="margin:0">Users</h2>
+        <a class="btn outline" style="margin-left:auto;margin-right:.5rem" href="{{ route('admin.profile-requests.index') }}">Profile requests @if($pendingRequests)<span class="pill late">{{ $pendingRequests }}</span>@endif</a>
         <a class="btn" id="new-user-link" data-modal="user-modal" href="{{ route('admin.users.create') }}">+ New agent</a>
     </div>
     @include('partials.flash')
