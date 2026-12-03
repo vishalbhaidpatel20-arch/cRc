@@ -71,6 +71,9 @@ interface TicketRepository extends Repository
     /** Open tickets counted per status: status => total. */
     public function openByStatus(): Collection;
 
+    /** Tickets per status (every status, resolved too), for the status cards on the ticket list. */
+    public function countByStatus(): Collection;
+
     /** The most urgent open tickets (priority first, then oldest) with company and contact. */
     public function topOpen(int $limit): Collection;
 

@@ -94,30 +94,29 @@ Internal support desk: a software company tracks its 10 client companies, the cl
   responsive rules are one block near the END of the layout `<style>` (they override the base rules; page CSS in `@push('assets')`
   comes later still, so page-specific small-screen rules go in that page's own `<style>`). Breakpoints: 1100px the header links fold
   into a menu (`.nav-toggle` + `#nav-links`, a native popover; closed by `sidebar.js` after a link); 920px `.contact-grid` stacks;
-  860px the sidebar rail becomes a row on top (`<main>` must stay `flex:1 0 auto` there, or the footer covers it); 640px name and
+  860px the sidebar becomes a "Menu" bar on top (`<main>` must stay `flex:1 0 auto` there, or the footer covers it); 640px name and
   Log out move into the menu (`.nav-account`: put any new header-bar account link there too), pop-ups and the bell panel use the
   full width, the grid pager drops its row count, calendar entries become coloured bars. `pointer:coarse` gives 16px fields (stops
   iOS zoom) and bigger buttons. Avoid fixed pixel widths and `minmax(240px,..)` without `min(240px,100%)`. Check new pages at
   360, 768 and 1366px.
-- Left sidebar (`partials/sidebar`, `public/js/sidebar.js`): a compact 72px rail (= header left padding x2 + 48px logo, so the tiles line up
-  under the header logo) with two buttons, "Modules" first and then "Tickets". "Modules" opens a strip that slides out from just below the navbar
-  (`popover="manual"` at the user's request: only the Modules button closes it; one slim row, `‹ ›` buttons plus wheel/swipe,
-  no visible scrollbar with JavaScript; the user does NOT want it wrapped). "Tickets" is a `<details>` (the user's request: NOT
-  a strip like Modules): its statuses open right under the button, inside the rail (its status tiles the SAME size as the module tiles, 44px icons: the user wants every sidebar component equal; under 860px as a drop-down over the page,
-  closed after a choice). `sidebar.js` re-opens both after navigation (`sessionStorage`). Tickets: one tile per status (All, Open, In progress, Waiting, Resolved) in its status colour, no
-  counts; the active tile (server-side and `sidebar.js`) is filled with a bar on the left. Modules panel: every product module
-  with a logo (`partials/module-icon`, picked from words in the name, with a general fallback; names stay admin-entered), for
-  all signed-in users; its title is just "All" (admins manage modules from the dashboard quick link). The list comes from `ContactRepository::modules()` through a view
-  composer in `AppServiceProvider`. Module names are therefore on every page: tests that check a module is absent must look
-  inside `<main>`. The rail carries `data-sync`: `partial.js` copies any `[data-sync][id]` element outside `<main>` from each
-  in-place response. Always visible on signed-in pages, beside `<main>` inside `.app-body` (NOT in the header nav), sticky and it must NOT move while scrolling (the sticky box is only as tall as its buttons;
-  `.app-body` paints the full-height strip; it stays sticky under 860px too). Pages with little content must not scroll: no
-  forced `min-height` on `<main>`. The footer shows ONLY where the content is longer than the screen (`public/js/footer.js`);
-  one-table list pages never show it (`<div hidden data-no-footer></div>` in the view: add it to new list pages). A
-  row on top under 860px.
+- Left sidebar (`partials/sidebar`, `public/js/sidebar.js`, test `SideMenuTest`): OPEN by default (210px, logo + name rows), a fold
+  button at its top folds it to logos only (88px, NO names; with the pointer on it the rail widens to 210px and PUSHES the page aside (never covers it; user: it cut the page off) and shows the names, class `just-folded` stops that right after folding; `localStorage` `crc-side-collapsed`, class `side-collapsed` on `<html>` set by an
+  inline script in `<head>`; wide screens only). Module logos and child icons are ONE size (38px) in both forms (user: different sizes looked uneven); modules stand out by bold name and white card, child items sit behind a guide line. Under "Modules" there are exactly
+  TWO main modules (user's request), named "Support Desk" and "CRM Desk": "Support Desk" (ticket statuses All / Open / In progress / Waiting / Resolved, then Companies,
+  Contacts and, for admins, Users and Team progress: these page links moved here from the navbar, which keeps only Dashboard) and
+  "CRM Desk" (Leads, Contacts, Accounts, Deals, Tasks, Meetings, Calls, Campaigns: all "coming soon", NO links, never to the support
+  desk pages). A module's child items show UNDER it on hover; a click on the module or on a child pins it open until the module is
+  clicked again (`sessionStorage` `crc-fly-open`); Support starts open on its own pages. Page links in Support use `side-row`
+  (`BreadcrumbTest` pins `side-row active`); keep `st-<status>` / `side-link` / `active` / `data-side-status` (tests pin them).
+  Product modules (`/admin/modules`, tags on contacts) are NOT sidebar modules. `<aside id="side-menu" data-sync>`: `partial.js`
+  redraws it after in-place navigation. Under 860px it is a row on top and a tapped module's items drop down as a card. The Recent
+  strip uses the `.side-panel` CSS. Pages with little content must not scroll (no forced `min-height` on `<main>`).
+  The footer is FULL width under the sidebar (user: beside it looked like an overlap). So the footer never pushes the sticky
+  sidebar up (user: "the sidebar moves"), `fitSide()` in `sidebar.js` sets the sidebar's max-height on scroll so it ENDS at the
+  footer's top: it gets shorter and scrolls inside itself, it never moves.
 - Recent pages (`partials/recent`, `public/js/recent.js`): HOVERING the header cRc logo (arrow down from the keyboard) shows a slide-out strip; a click still goes to the dashboard. The strip has with the pages
   visited in this tab (newest first with the date and time of the last visit, up to 50 in one scrolling row, current one left out), and a "Dashboard" link (no "Clear" button: the user had it removed). Browser-only: `sessionStorage`
-  keyed by user id and cleared on log out (titles can name contacts and tickets); nothing goes to the server. Without
+  keyed by user id and cleared on log out (titles can name contacts and tickets); nothing goes to the server. Per module (user's request): each visit is stored with its module (`#module-theme`), the strip shows the module being used, and two tabs (Support Desk / CRM Desk) switch history; the first link is that module's dashboard. Without
   JavaScript, and on touch screens, the logo is just the dashboard link. Test: `RecentPagesTest` (markup only).
 - Grid look: the AG Grid theme lives in `resources/js/grid.jsx` (`crcTheme`, `themeQuartz.withParams`: blue header, striped and
   hover rows, rounded corners); sortable columns always show sort arrows; each column is at least as wide as its header text.
@@ -142,6 +141,8 @@ Internal support desk: a software company tracks its 10 client companies, the cl
   the contact's best time to reach is stored in `contact_profiles.preferred_time`. The template picker fills the
   message box with a few lines of JavaScript (all templates are rendered server-side into `data-` attributes; a
   `<noscript>` form falls back to `?template=ID`). Channel display names come from `Interaction::channelLabel()`.
+- Dashboard look (user: "professional"): the Support (admin, agent) and CRM dashboards mark their hero `data-banner`: a WHITE header card in normal colours (user: the gradient banner looked ugly; no gradient), cards with a colour accent and a short entrance animation (CSS block after `.dbar-n` in the layout; nothing under `prefers-reduced-motion`). Keep `class="dash-hero"` exactly (tests). The admin dashboard has a status donut + tiles; the CRM page has KPI cards with trend lines, a sales funnel, a source donut, a leads table (plain, sample data, not a grid), an agenda timeline, deals and campaigns. In a Blade file that has a `@php ... @endphp` block never use the one-line `@php(...)` form: the block's regex swallows it (500 error).
+- The sidebar scrolls on its own: `overscroll-behavior:contain`, and `sidebar.js` keeps the mouse wheel inside it on wide screens, so the page never moves while scrolling the sidebar.
 - Dashboard design: both dashboards share one look: a `.dash-hero` header (greeting and date are filled in by a tiny inline script from the
   browser's clock, because the server runs in UTC), `<x-stat>` icon cards (tone: brand/info/good/warn/bad), `.panel` blocks in a 2/3 + 1/3
   `.dash-grid`, `partials.dash-bars` for the breakdown bars. Do not pair a tall list with a short panel (it leaves a blank):
@@ -149,8 +150,9 @@ Internal support desk: a software company tracks its 10 client companies, the cl
   "<First name>'s dashboard" (the `<title>` stays "Admin dashboard" / "Agent dashboard"). Keep the strings the tests pin ("Welcome, <name>", "Unassigned queue",
   "Workload per agent", "assigned by <admin>", the quick-link URLs). Panels that change in place carry `data-region` names (admin: `cards`,
   `queue`, `workload`; agent: `agent-stats`, `agent-next`, `agent-assigned`, `agent-priority`).
-- Admin dashboard (`Admin\DashboardController`, `/admin`): admin only. Cards (open, unassigned, critical, overdue,
-  conversations today), the unassigned queue (priority, then oldest) with an inline assign form
+- Admin dashboard (`Admin\DashboardController`, `/admin`, the "Support" dashboard): admin only. Cards (open, unassigned, critical, overdue,
+  conversations today), a "Tickets by status" tile per status (resolved too, `countByStatus()`, region `status-tiles`), "Team today" (verdict counts
+  from `AgentProgress::forDay` and up to 4 agents needing attention, region `team`), the unassigned queue (priority, then oldest) with an inline assign form
   that posts to `tickets.assign` with `from=dashboard` (the only redirect value honoured), and workload per agent
   (LEFT JOIN with the status condition in ON so zero-load agents appear; a deactivated agent still holding open
   tickets is shown and flagged). The navbar has no Tickets/Templates/Modules links: admins reach Templates, Modules
@@ -220,8 +222,38 @@ Internal support desk: a software company tracks its 10 client companies, the cl
   `routes/console.php`; on the server add the cron line `* * * * * php artisan schedule:run` so people who are not in the app are reminded too). The feed gives
   the toast its kind, url and age: a reminder toast is amber, stays 15 s, is clickable, and also shows on the first poll when it just came due. Schema:
   migration `2026_11_04_000015`, mirrored in `database/sql/01_schema.sql`, `00_reset.sql` and `03_seed.sql` (20 sample plans).
-- Team progress (`Admin\ProgressController`, `GET /admin/progress`, `admin.progress`, admin only; a chart icon in the header beside the calendar, admins only, and a dashboard button): the admin's daily check of every active agent for one day (`?date=YYYY-MM-DD` in the admin's own clock via `UserTime`, future or invalid = today). `App\Services\AgentProgress::forDay()` (system/report code, reads tables directly) gives per agent: resolved, conversations logged, tickets received, "planned work" (tickets due that day, completed = resolved), open and overdue now, and a verdict: attention (overdue now when the day is today, or planned work not completed on a past day) > idle (open tickets, no activity) > good > free. `tickets.resolved_at` (migration `2026_11_25_000002`, mirrored in `01_schema.sql`) is set by the `Ticket` saving hook when the status becomes resolved and cleared when reopened; the report falls back to `updated_at` for older rows. Regions: `progress-nav`, `progress-cards`, `progress-table`. Test: `TeamProgressTest`.
+- Team progress (`Admin\ProgressController`, `GET /admin/progress`, `admin.progress`, admin only; a chart icon in the header beside the calendar, admins only, and a dashboard button): the admin's daily check of every active agent for one day (`?date=YYYY-MM-DD` in the admin's own clock via `UserTime`, future or invalid = today). `App\Services\AgentProgress::forDay()` (system/report code, reads tables directly) gives per agent: resolved, conversations logged, tickets received, "planned work" (tickets due that day, completed = resolved), open and overdue now, and a verdict: attention (overdue now when the day is today, or planned work not completed on a past day) > idle (open tickets, no activity) > good > free. `tickets.resolved_at` (migration `2026_11_25_000002`, mirrored in `01_schema.sql`) is set by the `Ticket` saving hook when the status becomes resolved and cleared when reopened; the report falls back to `updated_at` for older rows. The page is kept SIMPLE (user's request: "which agent is doing good?"): no wide table: a white header card (`data-banner`), four summary cards (Doing well / Needs attention / Not active / No work) that FILTER the groups in the browser, then one compact card per agent in those groups (initials, name, one-line reason, Resolved / Logged / Open / Overdue, a due-work or load bar); Doing well comes first, best agents first, the other groups worst first, with a "Day" / "Last 7 days" switch (`?days=7`, `AgentProgress::forDays()`). The link is in the sidebar Modules list (admins only), not the header. Regions: `progress-nav`, `progress-cards`, `progress-table`. Test: `TeamProgressTest`.
 - Agent profile (`Admin\UserController::show`, `GET /admin/users/{user}`, `admin.users.show`, admin only, agents only: an admin or a deleted agent is a 404): like the contact page (profile hero, details, quick Call/Email/WhatsApp links, "Works with" companies for a restricted agent) plus open / overdue / resolved tiles, all their tickets (`TicketRepository::forAgent`) and their latest conversations (`InteractionRepository::latestByUser`). Staff details live on `users`: `whatsapp_no`, `designation`, `department` (migration `2026_11_25_000003`, mirrored in `01_schema.sql`, asked for in the New agent form, all optional). Names on the Users page and Team progress link to it. Test: `AgentProfileTest`.
+- Navbar: NO page links (user's request). The sidebar module logos are the way in: the Support logo (`<a data-fly="support">`)
+  opens the support dashboard (`homeRoute()`), the CRM logo `crm.dashboard`; on wide screens a click goes there (and pins the
+  module's items open); on phones the first tap only opens the module's card, which repeats a "Dashboard" link (`.side-dash`, phones
+  only). The header menu button shows only under 640px (it holds just the account items). Login still lands on the support
+  dashboard. Test: `CrmDashboardTest`.
+- Support Desk logo (sidebar, `.sup-logo`, user's request): the headset tilts as if listening every 6 s with sound-wave rings and a blinking
+  orange mic dot; on hover it bobs, glows and its items slide in one by one (hover only, not on every page change). CSS after `.crm-badge`
+  in the layout; nothing moves under `prefers-reduced-motion`. Test: `SideMenuTest`.
+- CRM Desk logo (`partials/crm-logo`, user's request): the SAME badge as the cRc logo (`partials/logo`, same shapes, dot and dance) but reading "cRm" on pink `#D6336C`; it is the CRM Desk module logo in the sidebar. Keep the two badges alike when one changes.
+- Module colours (user's request): CRM Desk pages (`crm.*`, search with `module=crm`) wear the CRM pink on the navbar, the cRc
+  logo and the footer; every other page the usual blue. `<html data-module="crm|support">` is set by the layout and, after in-place
+  navigation, copied from the TEXT of the `#module-theme` marker (`data-sync`; partial.js copies only innerHTML, so never keep such state in an attribute) by `sidebar.js`; a click on a sidebar module item (or the header logo) switches it at once. The footer logo is now the inline
+  `partials.logo` (class `f-logo`) so it can change colour. CSS: the `html[data-module=crm]` rules after `footer.site`.
+- Setup (`SetupController`, `GET /setup`, `setup`, the gear icon in the header beside the calendar, everyone; test `SetupTest`):
+  the app's settings in cards by area (user's screenshot): General, Security Control, Channels, Customization, Automation, Data
+  Administration, Reports, Marketplace, Developer Hub, with a "Search Setup" box that filters the cards in the browser. Items with
+  a page link to it (Personal Settings, Users, Modules and Fields, Templates, Team progress); everything else is a placeholder
+  ("soon", no link, user: "data is just dummy, add later"). Admin-only pages are LEFT OUT for agents. New setting page: give its
+  item a `url` in the controller.
+- Global search (`partials/global-search` beside the logo, `public/js/search.js`, `SearchController`, `GET /search?q=&module=`, test
+  `GlobalSearchTest`): searches ONLY the module being used (user's request): on CRM Desk pages (`crm.*`, or the results page with
+  `module=crm`) the CRM Desk sample data, everywhere else the Support Desk (tickets, companies, contacts through their repositories'
+  `listing()`, so the agent scopes apply; Users for admins only). Results show under the box while typing (`?preview=1` returns only
+  `search/_results`), Enter opens `search.index`; arrows, Escape and "/" work. Autocomplete order (`SearchController::rank`): names STARTING with the text first, then a word starting with it, then the rest; on a tie people first (Users, Contacts, Leads, Companies, then tickets); the typed part is wrapped in `<mark>` (escaped first). Tests compare visible text (`assertSeeText`). The form is `data-sync` (id `global-search`) so the
+  module follows in-place navigation. A new module: add it to `SearchController::MODULES` and a branch in the controller.
+- CRM module: a SEPARATE module that will have its own companies and contacts (user's request: never merged with the support
+  desk's). Nothing is built yet: `GET /crm` (`CrmDashboardController`, everyone signed in) shows a dashboard of SAMPLE data only
+  (fixed made-up values in `CrmDashboardController::sample()`, marked "Sample data", no tables, no queries, nothing saved): leads,
+  deals, tasks, meetings, calls, campaigns. The sidebar CRM card lists its eight components as "coming soon" with no links. Do not
+  point any of it at `companies.*` / `contacts.*`; replace the sample with real data when the CRM is built.
 - There is NO follow-up system (removed at the user's request, 2026-11-28): no `/follow-ups`, model, "Follow up on" field or
   dashboard cards. The `follow_ups` table, its migration and the SQL files are kept so old data is not lost; nothing in the
   app reads or writes it. `follow_up` is still a conversation topic and template category. Do not rebuild it unasked.
@@ -259,6 +291,9 @@ Internal support desk: a software company tracks its 10 client companies, the cl
 - MariaDB-specific pieces live in migrations: the `trg_interactions_after_insert` trigger, the `chk_tc_author`
   CHECK, FULLTEXT indexes. They cannot run on SQLite.
 - `00_reset.sql` wipes all tables: run it only when the user asks for a rebuild.
+- `05_demo_team_progress.sql`: OPTIONAL demo data for Team progress (the seed puts every agent in "Needs attention"): makes Neel
+  Trivedi, Harsh Parmar and Dev Solanki "Doing well" and Meera Chauhan "Not active" for today. The user runs it by hand; no undo
+  but reloading the seed.
 - Backups: `php artisan crc:backup-db` (`app/Console/Commands/BackupDatabase.php`) writes `crc-YYYYMMDD-HHMMSS.sql.gz` (mysqldump
   `--single-transaction --routines --triggers`, password via `MYSQL_PWD`, never on the command line) to `CRC_BACKUP_PATH` and prunes its own
   files older than `CRC_BACKUP_KEEP_DAYS` (14). Settings in `config('crc.backup')`. Dev PC: `C:/Users/DELL/Desktop/crc-backups` with XAMPP's

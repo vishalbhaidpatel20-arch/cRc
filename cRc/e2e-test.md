@@ -208,11 +208,34 @@ These are single-feature tests in `tests/Feature/`. They use the same rules as s
 | Agent | `Priya Nair`, Support Team Lead, Customer Support, phone and WhatsApp 9811111111; tickets: 1 open overdue, 1 open, 1 resolved (+ another agent's ticket that must not show) |
 | Checks | agents get 403 and guests go to login; stats open 2, overdue 1, resolved 7 days 1, resolved total 1; a restricted agent lists "Allowed Co"; admins and deleted agents are 404; names link from Users and Team progress; the New agent form saves designation, department and WhatsApp |
 
-### TeamProgressTest (8 tests)
+### CrmDashboardTest (4 tests)
+| Data | Value |
+|---|---|
+| Sidebar / navbar | the Support logo links to the user's dashboard, the CRM logo to `/crm`; the navbar has no page links |
+| CRM | `/crm` for admins and agents, guests go to login; fixed sample values only, never a support desk company or contact |
+| Support dashboard | `Late Agent` with an open ticket 2 days overdue and a resolved one: status tiles count 1 resolved, "Team today" shows 1 needing attention ("1 overdue ticket") |
+
+### GlobalSearchTest (6 tests; autocomplete order: names starting with the text first, people before tickets on a tie, typed part in `<mark>`)
+| Data | Value |
+|---|---|
+| Module | the header box searches Support Desk on support pages, CRM Desk on `/crm` (hidden `module` field, placeholder) |
+| Support | "zephyr" finds a ticket, `Zephyr Mills`, `Zephyr Contact` and (admins only) `Zephyr Agent`; an agent searching "quasar" finds only their own ticket |
+| CRM | "example foods" in CRM finds the sample lead and deal, never a support desk company with that name (and the reverse) |
+| Preview | `?preview=1` is only the dropdown list; 1 letter asks for 2, no match says so |
+
+### SetupTest (4 tests)
+| Data | Value |
+|---|---|
+| Header | a gear (`title="Setup"`) on every page, marked active on `/setup` |
+| Cards | General ... Developer Hub in order; Users, Modules and Fields, Templates, Personal Settings are links, Audit Log is "coming soon" |
+| Agents | no admin pages listed (Users, Modules and Fields, Team progress left out); guests go to login |
+
+### TeamProgressTest (10 tests; white header, four summary cards that filter the groups (Doing well first), then one compact card per agent per group, with a Day or Last 7 days view)
 | Data | Value |
 |---|---|
 | Agents | `Anna Agent`, `Ben Agent` (+ `Cara Agent`, `Dan Agent` for verdicts, a deactivated `Gone Agent`); time frozen at 12:00 so today/yesterday are stable |
 | Counts | Anna: 2 resolved today + 1 yesterday, 2 conversations today + 1 yesterday, 1 follow-up done today |
+| Last 7 days | Anna: 1 ticket resolved 3 days ago and 1 conversation 5 days ago count in the week (`?days=7`), not in today; a conversation 9 days ago counts in neither |
 | Planned work | Anna: ticket due today and resolved, ticket due today open, follow-up due today pending = 1 of 3 (33%); a cancelled follow-up and a ticket due in 3 days do not count |
 | Verdicts | Anna overdue ticket + overdue follow-up = attention; Ben open work and no activity = idle; Cara open work and a conversation = on track; Dan nothing = free; order attention, idle, good, free |
 | Past day | planned ticket still open = attention ("1 of 1 planned item was not completed"); done = "All planned work completed" |
@@ -348,13 +371,13 @@ to their ticket list, not a 404. The live bell (20 s polling, toast, opening in 
 - Signed-in pages carry the panel, the script and the logo's plain dashboard link; the login page has none. The list itself
   (remembering pages, opening on hover, closing on leave, log out) is checked by hand in the browser.
 
-### SideMenuTest (left sidebar with the Tickets and Modules slide-out panels; 6 tests)
+### SideMenuTest (left sidebar: page links with Tickets first, then "Modules"; ticket status cards; animated Support Desk logo (still under reduced motion); 7 tests)
 
-- Both buttons are there for admins and agents; the Modules panel lists every module by name with a logo (a general one
-  when no word matches); the panel is titled just "All", with no count or manage link. The Modules panel is `popover="manual"` (stays open until its button is clicked again), the Tickets panel is not.
-  Opening, sliding, closing and re-opening after navigation are checked by hand in the browser.
-
-- No count badges; the list being shown is marked `active`, and no tile is active on other pages.
+- The sidebar has one "Tickets" link (no status list), then Companies, Contacts (and Users / Team progress for admins; no
+  Conversations), then the Modules list with every module by name and logo (a general one when no word matches). A CRM module
+  carries its eight components (Leads ... Campaigns) in a card beside it; a module with no components has none.
+- The ticket page has a card per status (All, Open, In progress, Waiting, Resolved) with counts, scoped to the agent; the shown
+  status is marked `dstat-active`. Opening the module cards and the pinned Modules button are checked by hand in the browser.
 
 - Every signed-in page (admin and agent) has the left sidebar (`<aside id="side-menu">`, `js/sidebar.js`) with All / Open /
   In progress / Waiting / Resolved tickets links to `tickets.index?status=...`; the login page has none.

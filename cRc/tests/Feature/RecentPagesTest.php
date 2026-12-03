@@ -33,4 +33,16 @@ class RecentPagesTest extends TestCase
             ->assertDontSee('id="recent-panel"', false)
             ->assertDontSee('js/recent.js', false);
     }
+
+    public function test_the_history_is_kept_per_module(): void
+    {
+        $this->actingAs(User::factory()->admin()->create())->get(route('crm.dashboard'))->assertOk()
+            ->assertSee('<button type="button" data-recent-tab="support">Support Desk</button>', false)
+            ->assertSee('<button type="button" data-recent-tab="crm">CRM Desk</button>', false)
+            ->assertSee('href="'.route('crm.dashboard').'" data-recent-home="crm" hidden>CRM dashboard</a>', false);
+
+        $js = file_get_contents(public_path('js/recent.js'));
+        $this->assertStringContainsString('module: moduleNow()', $js);              // each visit remembers its module
+        $this->assertStringContainsString("(item.module || 'support') === mod", $js);   // and the panel shows one module
+    }
 }

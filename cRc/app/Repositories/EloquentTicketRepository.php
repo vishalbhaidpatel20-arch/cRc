@@ -152,6 +152,11 @@ class EloquentTicketRepository extends EloquentRepository implements TicketRepos
         return $this->query()->open()->selectRaw('tickets.status, count(*) as total')->groupBy('tickets.status')->pluck('total', 'status');
     }
 
+    public function countByStatus(): Collection
+    {
+        return $this->query()->selectRaw('tickets.status, count(*) as total')->groupBy('tickets.status')->pluck('total', 'status');
+    }
+
     public function topOpen(int $limit): Collection
     {
         return $this->query()->open()->with(['company', 'contact'])->byPriority()->orderBy('tickets.created_at')->limit($limit)->get();

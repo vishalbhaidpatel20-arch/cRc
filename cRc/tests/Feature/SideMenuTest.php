@@ -55,33 +55,75 @@ class SideMenuTest extends TestCase
             ->assertDontSee('side-link st-waiting active', false);   // not on the ticket list: nothing active
     }
 
-    public function test_the_modules_button_opens_a_panel_with_every_module_and_its_logo(): void
+    public function test_the_sidebar_has_two_main_modules_support_and_crm(): void
     {
-        ProductModule::create(['name' => 'Payroll']);
-        ProductModule::create(['name' => 'Billing']);
-        ProductModule::create(['name' => 'Zebra Tools']);   // no matching word: the general logo
+        ProductModule::create(['name' => 'Payroll']);   // product modules (tags on contacts) are not sidebar modules
 
         foreach ([User::factory()->admin()->create(), User::factory()->agent()->create()] as $user) {
             $this->app['auth']->forgetGuards();
-            $page = $this->actingAs($user)->get(route($user->homeRoute()))->assertOk()
-                ->assertSee('<details id="side-tickets" class="side-group">', false)   // opens right under the button
-                ->assertSeeInOrder(['<summary', 'data-side-toggle="tickets"', 'id="side-panel-tickets" class="side-sub"'], false)
-                ->assertSee('popovertarget="side-panel-modules"', false)
-                ->assertSeeInOrder(['id="side-panel-modules"', '<strong>All</strong>', 'Billing', 'Payroll', 'Zebra Tools'], false)
-                ->assertDontSee('All modules</strong>', false)
-                ->assertDontSee('Manage modules');
+            $html = $this->actingAs($user)->get(route($user->homeRoute()))->assertOk()
+                ->assertSeeInOrder(['side-modules-sec', 'data-item="support"', '>Support Desk</span>', 'data-item="crm"', '>CRM Desk</span>'], false)
+                ->getContent();
+            $side = substr($html, strpos($html, '<aside id="side-menu"'), strpos($html, '</aside>') - strpos($html, '<aside id="side-menu"'));
+            $support = substr($side, strpos($side, 'data-fly-for="support"'), strpos($side, 'data-item="crm"') - strpos($side, 'data-fly-for="support"'));
 
-            $this->assertSame(3, substr_count($page->getContent(), 'class="module-logo"'));
+            $this->assertSame(2, substr_count($side, 'class="side-item'));   // exactly two main modules
+            $this->assertStringNotContainsString('Payroll', $side);
+            foreach (['Companies', 'Contacts'] as $page) {
+                $this->assertStringContainsString('<span class="side-label">'.$page.'</span>', $support);
+            }
+            $this->assertSame($user->isAdmin(), str_contains($support, '<span class="side-label">Users</span>'));
+            $this->assertSame($user->isAdmin(), str_contains($support, '<span class="side-label">Team progress</span>'));
+            $header = substr($html, 0, strpos($html, '<aside id="side-menu"'));
+            $this->assertStringNotContainsString('>Companies</a>', $header);   // moved out of the navbar
+            $this->assertStringNotContainsString('>Users</a>', $header);
         }
     }
 
-    public function test_the_modules_panel_closes_only_from_its_button_and_tickets_is_not_a_panel(): void
+    public function test_support_carries_the_ticket_statuses_and_opens_on_its_own_pages(): void
     {
-        $this->actingAs(User::factory()->admin()->create())->get('/admin')->assertOk()
-            ->assertSee('<div id="side-panel-modules" class="side-panel" popover="manual">', false)
-            ->assertDontSee('popovertarget="side-panel-tickets"', false)   // Tickets is not a slide-out strip
-            ->assertSee('data-side-scroll="-1"', false)   // arrows that replace the module row's scrollbar
-            ->assertSee('data-side-scroll="1"', false);
+        $html = $this->actingAs(User::factory()->admin()->create())->get(route('companies.index'))->assertOk()->getContent();
+        $support = substr($html, strpos($html, 'data-fly-for="support"'));
+        $support = substr($support, 0, strpos($support, 'data-item="crm"'));
+
+        foreach (array_keys(self::LINKS) as $status) {
+            $this->assertStringContainsString('data-side-status="'.$status.'"', $support);
+        }
+        $this->assertStringContainsString('class="side-item open" data-item="support"', $html);   // open on Companies
+
+        $this->app['auth']->forgetGuards();
+        $calendar = $this->actingAs(User::factory()->admin()->create())->get(route('calendar.index'))->getContent();
+        $this->assertStringContainsString('class="side-item" data-item="support"', $calendar);    // closed elsewhere
+    }
+
+    public function test_crm_is_one_main_module_with_its_eight_components_and_no_links(): void
+    {
+        $html = $this->actingAs(User::factory()->admin()->create())->get('/admin')->assertOk()->getContent();
+        $crm = substr($html, strpos($html, 'data-fly-for="crm"'));
+        $crm = substr($crm, 0, strpos($crm, '</aside>'));
+
+        foreach (['Leads', 'Contacts', 'Accounts', 'Deals', 'Tasks', 'Meetings', 'Calls', 'Campaigns'] as $part) {
+            $this->assertStringContainsString('<span class="side-label">'.$part.'</span>', $crm);
+        }
+        // Nothing built yet: the only link is the CRM dashboard (sample data), never the support desk pages.
+        preg_match_all('/href="([^"]+)"/', $crm, $links);
+        $this->assertSame([route('crm.dashboard')], array_values(array_unique($links[1])));
+    }
+
+    public function test_the_sidebar_has_a_fold_button_and_remembers_it_before_the_first_paint(): void
+    {
+        $this->actingAs(User::factory()->agent()->create())->get(route('agent.dashboard'))->assertOk()
+            ->assertSee('class="side-fold" data-side-fold', false)                 // open by default, a button folds it to logos only
+            ->assertSee("localStorage.getItem('crc-side-collapsed')", false);      // read in the <head>, so it never jumps
+    }
+
+    public function test_the_footer_is_full_width_and_the_sidebar_stops_above_it(): void
+    {
+        $html = $this->actingAs(User::factory()->agent()->create())->get(route('agent.dashboard'))->assertOk()->getContent();
+
+        // the footer is outside .app-body (full width); sidebar.js shortens the sidebar so the footer never pushes it up
+        $this->assertMatchesRegularExpression('~<div class="app-body">.*?</aside>\s*<main>.*?</main>\s*</div>.*?<footer class="site">~s', $html);
+        $this->assertStringContainsString('function fitSide()', file_get_contents(public_path('js/sidebar.js')));
     }
 
     public function test_guests_do_not_get_the_menu(): void
@@ -110,5 +152,14 @@ class SideMenuTest extends TestCase
 
         $this->actingAs($alice)->get(route('tickets.index', ['status' => 'all']))
             ->assertSee('Alice open ticket')->assertSee('Alice resolved ticket')->assertDontSee('Bob open ticket');
+    }
+
+    public function test_the_support_desk_logo_is_animated_and_still_for_reduced_motion(): void
+    {
+        $this->actingAs(User::factory()->admin()->create())->get(route('admin.dashboard'))->assertOk()
+            ->assertSee('module-logo sup-logo', false)
+            ->assertSee('class="sup-head"', false)
+            ->assertSee('@keyframes sup-listen', false)
+            ->assertSee('.sup-logo,.sup-logo *', false);   // the prefers-reduced-motion rule
     }
 }

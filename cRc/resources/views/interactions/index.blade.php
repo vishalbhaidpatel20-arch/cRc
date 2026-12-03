@@ -9,7 +9,6 @@
 <div hidden data-no-footer></div>
 <div class="card">
     <h2 style="margin:0">Conversations</h2>
-    <p class="muted" style="margin:.3rem 0 0">The daily log of every conversation with client contacts. Log new ones from a ticket or a contact page.</p>
     @include('partials.flash')
 
     <form method="GET" class="filters">

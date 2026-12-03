@@ -47,6 +47,9 @@
         'admin.users.show' => [$users, $to($user->full_name)],
         'admin.progress' => [$to('Team progress')],
         'admin.modules.index' => [$to('Modules')],
+        'crm.dashboard' => [$to('CRM')],
+        'search' => [$to('Search')],
+        'setup' => [$to('Setup')],
         default => [],   // the dashboard itself, and anything unlisted: no path
     };
 @endphp

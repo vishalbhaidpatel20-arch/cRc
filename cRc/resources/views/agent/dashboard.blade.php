@@ -9,7 +9,7 @@
 @endpush
 
 @section('content')
-<div class="dash-hero">
+<div class="dash-hero" data-banner>
     <div>
         <div class="dash-eyebrow" data-greeting>Dashboard</div>
         <script>(function (el) { var h = new Date().getHours(); el.textContent = (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + ' · ' + new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }); })(document.currentScript.previousElementSibling);</script>

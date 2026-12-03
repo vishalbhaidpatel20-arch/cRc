@@ -28,11 +28,23 @@ class AgentProgress
     /** @return Collection<int, object> One row per active agent, needing attention first, then idle, then the rest by name. */
     public function forDay(CarbonImmutable $day, string $zone): Collection
     {
-        $startLocal = $day->setTimezone($zone)->startOfDay();
+        return $this->forDays($day, 1, $zone);
+    }
+
+    /**
+     * The same check over the $days days that END on $lastDay (1 = that day only, 7 = the week up to it), in the admin's zone.
+     * "Planned" = tickets due in that period; "overdue now" only counts when the period ends today.
+     *
+     * @return Collection<int, object>
+     */
+    public function forDays(CarbonImmutable $lastDay, int $days, string $zone): Collection
+    {
+        $days = max(1, $days);
+        $lastLocal = $lastDay->setTimezone($zone)->startOfDay();
+        $startLocal = $lastLocal->subDays($days - 1);
         $start = $startLocal->utc()->format('Y-m-d H:i:s');
-        $end = $startLocal->addDay()->utc()->format('Y-m-d H:i:s');
-        $date = $startLocal->format('Y-m-d');
-        $isToday = $date === CarbonImmutable::now($zone)->format('Y-m-d');
+        $end = $lastLocal->addDay()->utc()->format('Y-m-d H:i:s');
+        $isToday = $lastLocal->format('Y-m-d') === CarbonImmutable::now($zone)->format('Y-m-d');
         $now = now()->format('Y-m-d H:i:s');
 
         $agents = User::query()->where('role', User::ROLE_AGENT)->active()->orderBy('full_name')->get(['user_id', 'full_name']);

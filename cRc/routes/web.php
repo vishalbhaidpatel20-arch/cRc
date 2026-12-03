@@ -119,6 +119,15 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/contacts/{contact}/email', [InteractionController::class, 'sendEmail'])
         ->middleware('throttle:20,1')->name('contacts.email.send');
 
+    // CRM module dashboard: a preview with SAMPLE data only (the CRM has no tables yet; never the support desk's companies/contacts).
+    Route::get('/crm', \App\Http\Controllers\CrmDashboardController::class)->name('crm.dashboard');
+
+    // Setup: the gear icon in the header; settings in cards (most are placeholders for now).
+    Route::get('/setup', \App\Http\Controllers\SetupController::class)->name('setup');
+
+    // Global search in the header: only the module being used (?module=support|crm); agent visibility applies.
+    Route::get('/search', \App\Http\Controllers\SearchController::class)->name('search');
+
     // Calendar: tickets by due date and the user's own plans (owner-only, enforced in the controller).
     Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
     Route::post('/calendar/events', [CalendarController::class, 'store'])->name('calendar.events.store');

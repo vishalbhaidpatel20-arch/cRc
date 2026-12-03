@@ -9,7 +9,6 @@
 <div hidden data-no-footer></div>
 <div class="card">
     <h2 style="margin:0">Product modules</h2>
-    <p class="muted" style="margin:.3rem 0 0">The modules your clients use. They appear as tags on contacts. Names are entered here, never fixed in the app.</p>
     @include('partials.flash')
 
 <div data-region="results">

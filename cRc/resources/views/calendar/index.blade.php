@@ -55,7 +55,6 @@
     <div>
         <div class="dash-eyebrow">Plan your work</div>
         <h2>Calendar</h2>
-        <p class="dash-sub">Tickets by due date (overdue in red) and your own plans. Set a reminder and it pops up in the bell.</p>
     </div>
     <div class="dash-actions">
         <a class="btn" id="new-event-link" data-modal="event-modal" href="{{ route('calendar.index', ['month' => $ym, 'day' => $sk, 'new' => 1]) }}">+ Plan something</a>

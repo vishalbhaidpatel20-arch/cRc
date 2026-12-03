@@ -51,6 +51,15 @@ class TeamProgressTest extends TestCase
         $this->get(route('admin.progress'))->assertRedirect(route('login'));
         $this->actingAs($this->anna)->get(route('admin.progress'))->assertForbidden();
         $this->actingAs($this->admin)->get(route('admin.progress'))->assertOk()->assertSee('Team progress');
+
+        // the link lives in the sidebar (not the header), for admins only
+        $html = $this->actingAs($this->admin)->get('/admin')->getContent();
+        $side = substr($html, strpos($html, '<aside id="side-menu"'));
+        $this->assertStringContainsString('href="'.route('admin.progress').'"', substr($side, 0, strpos($side, '</aside>')));
+        $this->assertStringNotContainsString('title="Team progress" aria-label="Team progress"', $html);   // the old header icon
+        $this->app['auth']->forgetGuards();
+        $agentHtml = $this->actingAs($this->anna)->get(route('agent.dashboard'))->getContent();
+        $this->assertStringNotContainsString('href="'.route('admin.progress').'"', $agentHtml);
         $this->actingAs($this->anna)->get(route('agent.dashboard'))->assertDontSee('Team progress');
     }
 
@@ -148,5 +157,30 @@ class TeamProgressTest extends TestCase
 
         $ticket->update(['status' => 'in_progress']);
         $this->assertNull($ticket->fresh()->resolved_at);
+    }
+
+    public function test_the_last_7_days_view_counts_the_whole_week_and_groups_agents(): void
+    {
+        $ticket = Ticket::factory()->assignedTo($this->anna)->resolved()->create();
+        DB::table('tickets')->where('ticket_id', $ticket->ticket_id)->update(['resolved_at' => now()->subDays(3)]);
+        $this->logConversation($this->anna, now()->subDays(5));
+        $this->logConversation($this->anna, now()->subDays(9));   // older than the week
+
+        $day = $this->row($this->rows(), $this->anna);
+        $this->assertSame([0, 0], [$day->resolved, $day->conversations]);
+
+        $week = $this->actingAs($this->admin)->get(route('admin.progress', ['days' => 7]))->assertOk()
+            ->assertSee('Doing well')->assertSee('Last 7 days');
+        $anna = $this->row($week->viewData('rows'), $this->anna);
+        $this->assertSame([1, 1], [$anna->resolved, $anna->conversations]);
+        $this->assertSame(7, $week->viewData('days'));
+    }
+
+    public function test_the_summary_cards_filter_the_groups_and_doing_well_comes_first(): void
+    {
+        $this->actingAs($this->admin)->get(route('admin.progress'))->assertOk()
+            ->assertSee('class="dash-hero" data-banner', false)
+            ->assertSeeInOrder(['data-pg-filter="good"', 'data-pg-filter="attention"', 'data-pg-filter="idle"', 'data-pg-filter="free"'], false)
+            ->assertSee('window.crcProgressFilter', false);
     }
 }

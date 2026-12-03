@@ -171,6 +171,7 @@ class TicketUserInteractionRepositoriesTest extends TestCase
         $this->assertSame(['critical', 'high'], $repo->unassignedQueue(10)->pluck('priority')->all());   // priority first
         $this->assertSame(2, $repo->openByPriority()['critical']);
         $this->assertSame(5, $repo->openByStatus()['open']);
+        $this->assertSame(1, (int) $repo->countByStatus()['resolved']);   // the status cards count resolved ones too
         $this->assertCount(2, $repo->topOpen(2));
 
         $workload = $repo->workloadPerAgent();

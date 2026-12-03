@@ -1,6 +1,7 @@
 /*
  * Recently visited pages (resources/views/partials/recent.blade.php). Every page view, full or in place (partial.js),
- * is remembered in sessionStorage for the signed-in user; hovering the cRc logo shows the list.
+ * is remembered in sessionStorage for the signed-in user, with its module; hovering the cRc logo shows the list of the
+ * module being used (tabs switch to the other one).
  */
 (function () {
     var panel = document.getElementById('recent-panel');
@@ -37,6 +38,15 @@
         return date.toLocaleString('en-IN', options);
     }
 
+    // The module being used (Support Desk or CRM Desk): the #module-theme marker, which partial.js keeps current.
+    var NAMES = { support: 'Support Desk', crm: 'CRM Desk' };
+    function moduleNow() {
+        var m = document.getElementById('module-theme');
+        var name = m ? m.textContent.trim() : '';
+        return NAMES[name] ? name : 'support';
+    }
+    var shown = null;   // the tab chosen in the open panel (null = the current module)
+
     function remember() {
         var title = document.title.replace(/\s*-\s*cRc$/, '').trim();
         if (!title) { return; }
@@ -44,17 +54,27 @@
         if (status) { title += ' (' + status.replace(/_/g, ' ') + ')'; }
         var url = currentUrl();
         var items = read().filter(function (item) { return item.url !== url; });
-        items.unshift({ url: url, title: title, at: Date.now() });   // revisiting moves it up with the new time
+        items.unshift({ url: url, title: title, at: Date.now(), module: moduleNow() });   // revisiting moves it up with the new time
         write(items.slice(0, MAX + 1));   // one extra: the page being shown is left out of the list
     }
 
     function render() {
         var list = panel.querySelector('[data-recent-list]');
         var here = currentUrl();
+        var mod = shown || moduleNow();
         var items = read().filter(function (item) {
-            // Only paths on this site ("/x", never "//host" or "javascript:").
-            return typeof item.url === 'string' && /^\/(?!\/)/.test(item.url) && item.url !== here;
+            // Only paths on this site ("/x", never "//host" or "javascript:"), and only the module asked for
+            // (visits stored before modules existed count as Support Desk).
+            return typeof item.url === 'string' && /^\/(?!\/)/.test(item.url) && item.url !== here
+                && (item.module || 'support') === mod;
         }).slice(0, MAX);
+        panel.querySelectorAll('[data-recent-tab]').forEach(function (b) {
+            var on = b.getAttribute('data-recent-tab') === mod;
+            b.classList.toggle('on', on);
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        panel.querySelectorAll('[data-recent-home]').forEach(function (a) { a.hidden = a.getAttribute('data-recent-home') !== mod; });
+        panel.querySelector('[data-recent-empty]').textContent = 'No other ' + NAMES[mod] + ' pages visited yet.';
 
         list.textContent = '';
         items.forEach(function (item) {
@@ -84,6 +104,7 @@
     function open() {
         clearTimeout(closeTimer);
         if (panel.matches(':popover-open')) { return; }
+        shown = null;   // each time it opens, it starts on the module being used
         render();
         panel.showPopover();
     }
@@ -110,6 +131,10 @@
         el.addEventListener('pointerleave', leave);
     });
     logo.addEventListener('click', close);
+    panel.addEventListener('click', function (e) {   // the tabs: show the other module's history
+        var tab = e.target.closest ? e.target.closest('[data-recent-tab]') : null;
+        if (tab) { shown = tab.getAttribute('data-recent-tab'); render(); }
+    });
     logo.addEventListener('keydown', function (e) {   // keyboard: arrow down opens it, Escape closes (native)
         if (e.key === 'ArrowDown') { e.preventDefault(); open(); }
     });

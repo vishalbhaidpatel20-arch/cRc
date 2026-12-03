@@ -49,14 +49,17 @@ class BreadcrumbTest extends TestCase
         $this->assertStringNotContainsString('<ol>', $this->crumbs($this->get(route('admin.dashboard'))->getContent()));
     }
 
-    public function test_the_header_marks_the_section_being_viewed(): void
+    public function test_the_sidebar_marks_the_section_being_viewed(): void
     {
         $company = Company::factory()->create();
 
         $html = $this->actingAs(User::factory()->admin()->create())->get(route('companies.show', $company))->assertOk()->getContent();
-        $link = fn (string $label) => Str::of($html)->match('/<a[^>]*>'.$label.'<\/a>/')->toString();
+        // The page links now live in the left panel: <a class="side-row active" ...><span>icon</span><span class="side-label">Name</span></a>
+        $row = fn (string $label) => Str::of($html)->match('/<a [^>]*class="side-row[^"]*"[^>]*>(?:(?!<\/a>).)*?'.$label.'<\/span>\s*<\/a>/s')->toString();
 
-        $this->assertStringContainsString('class="active" aria-current="true"', $link('Companies'));
-        $this->assertStringNotContainsString('class="active"', $link('Contacts'));
+        $this->assertStringContainsString('class="side-row active"', $row('Companies'));
+        $this->assertStringContainsString('aria-current="true"', $row('Companies'));
+        $this->assertStringNotContainsString('active', $row('Contacts'));
+        $this->assertStringNotContainsString('class="side-row', Str::of($html)->before('<aside id="side-menu"'));   // none left in the header
     }
 }

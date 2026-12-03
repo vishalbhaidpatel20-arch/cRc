@@ -15,8 +15,7 @@
         @if($isAdmin)<a class="btn" id="new-template-link" data-modal="template-modal" href="{{ route('templates.create') }}">+ New template</a>@endif
     </div>
     @include('partials.flash')
-    <p class="muted">Pick a template while logging a conversation on a ticket or contact page. Placeholders:
-        @foreach(\App\Models\MessageTemplate::PLACEHOLDERS as $key => $desc)<code title="{{ $desc }}">{{ \App\Models\MessageTemplate::token($key) }}</code> @endforeach</p>
+    @if($isAdmin)<p class="muted" style="margin:0">Placeholders: @foreach(\App\Models\MessageTemplate::PLACEHOLDERS as $key => $desc)<code title="{{ $desc }}">{{ \App\Models\MessageTemplate::token($key) }}</code> @endforeach</p>@endif
 
     <form method="GET" class="filters">
         <select name="channel">

@@ -29,13 +29,17 @@ class ProgressController extends Controller
             }
         }
 
-        $rows = $progress->forDay($day, $zone);
+        // ?days=7 looks at the week ending on that day (simpler to judge than one day); anything else is the day alone.
+        $days = (int) $request->query('days') === 7 ? 7 : 1;
+        $rows = $progress->forDays($day, $days, $zone);
 
         return view('admin.progress', [
             'day' => $day,
             'isToday' => $day->isSameDay($today),
-            'previous' => $day->subDay()->format('Y-m-d'),
-            'next' => $day->isSameDay($today) ? null : $day->addDay()->format('Y-m-d'),
+            'days' => $days,
+            'from' => $day->subDays($days - 1),
+            'previous' => $day->subDays($days)->format('Y-m-d'),
+            'next' => $day->isSameDay($today) ? null : ($day->addDays($days)->greaterThan($today) ? $today : $day->addDays($days))->format('Y-m-d'),
             'rows' => $rows,
             'totals' => [
                 'resolved' => $rows->sum('resolved'),

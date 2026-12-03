@@ -2,7 +2,9 @@
  * Left sidebar (resources/views/partials/sidebar.blade.php). It sits outside <main>, so it survives in-place
  * navigation (partial.js); this marks the link of the ticket list being shown, after every navigation, and
  * closes the narrow-screen header menu once a link in it is followed.
- * The Modules panel is different: it stays open until its button is clicked again.
+ * "Modules" is a <details> group that stays open until clicked again (remembered for this tab).
+ * A module's child items show under it on hover; a click on the module OR on one of its child items pins them open until
+ * the module itself is clicked again.
  */
 (function () {
     function markActive() {
@@ -24,70 +26,176 @@
         var panel = link && link.closest('[popover]');   // the header menu is only a popover on narrow screens
         if (panel && panel.matches(':popover-open')) { panel.hidePopover(); }
     });
-    // The Modules panel stays open until the Modules button is clicked again (popover="manual"). A navigation can
-    // redraw the rail, and a reload starts over, so the choice is remembered for this tab and the panel re-opened.
-    var PINNED = 'crc-modules-open';
-    function remember(open) {
-        try { if (open) { sessionStorage.setItem(PINNED, '1'); } else { sessionStorage.removeItem(PINNED); } } catch (e) { /* storage blocked */ }
-    }
-    function restoreModules() {
-        var panel = document.getElementById('side-panel-modules');
-        var wanted;
-        try { wanted = sessionStorage.getItem(PINNED) === '1'; } catch (e) { return; }
-        if (!wanted || !panel || !panel.showPopover || panel.matches(':popover-open')) { return; }
-        panel.style.transition = 'none';   // it was already open: no second slide-in
-        panel.showPopover();
-        panel.querySelector('.side-module-grid').scrollLeft = rowAt;
-        // removeAttribute, not an empty value: a left-over style="" would make partial.js redraw the rail every time.
-        requestAnimationFrame(function () { requestAnimationFrame(function () { panel.removeAttribute('style'); }); });
-    }
 
-    // The module row: arrow buttons and the mouse wheel move it sideways (its scrollbar is hidden to save height).
-    document.documentElement.classList.add('side-js');
-    var rowAt = 0;   // where the row was, so a redraw of the rail does not jump back to the start
-    document.addEventListener('scroll', function (e) {
-        if (e.target.classList && e.target.classList.contains('side-module-grid')) { rowAt = e.target.scrollLeft; }
-    }, true);
-    document.addEventListener('click', function (e) {
-        var arrow = e.target.closest ? e.target.closest('[data-side-scroll]') : null;
-        if (!arrow) { return; }
-        var row = arrow.parentNode.querySelector('.side-module-grid');
-        row.scrollBy({ left: Number(arrow.getAttribute('data-side-scroll')) * row.clientWidth * 0.8, behavior: 'smooth' });
-    });
-    document.addEventListener('wheel', function (e) {
-        var row = e.target.closest ? e.target.closest('.side-module-grid') : null;
-        if (!row || e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) { return; }   // zoom and sideways swipes stay native
-        e.preventDefault();
-        row.scrollLeft += e.deltaY;
-    }, { passive: false });
-    document.addEventListener('toggle', function (e) {   // only the button closes it, so this is the user's choice
-        if (e.target.id === 'side-panel-modules') { remember(e.newState === 'open'); }
-    }, true);
-    document.addEventListener('partial:updated', restoreModules);
-    window.addEventListener('popstate', function () { setTimeout(restoreModules, 300); });
-
-    // Tickets: the statuses under the button stay open until it is clicked again (remembered for this tab). In the narrow
-    // layout they float over the page, so there they close after a choice or a tap elsewhere.
-    var TICKETS = 'crc-tickets-open';
     function narrow() { return window.matchMedia('(max-width: 860px)').matches; }
-    function restoreTickets() {
-        var group = document.getElementById('side-tickets');
-        try { if (group && !narrow() && sessionStorage.getItem(TICKETS) === '1') { group.open = true; } } catch (e) { /* storage blocked */ }
+
+    // The two groups (Modules, Tickets): open until their button is clicked again. In the narrow layout they float over
+    // the page, so there they close after a choice or a tap elsewhere.
+    var GROUPS = { 'side-modules': 'crc-modules-open' };
+    function restoreGroups() {
+        Object.keys(GROUPS).forEach(function (id) {
+            var group = document.getElementById(id);
+            try { if (group && !narrow() && sessionStorage.getItem(GROUPS[id]) === '1') { group.open = true; } } catch (e) { /* storage blocked */ }
+        });
     }
     document.addEventListener('toggle', function (e) {
-        if (e.target.id !== 'side-tickets' || !e.target.isConnected || narrow()) { return; }
-        try { if (e.target.open) { sessionStorage.setItem(TICKETS, '1'); } else { sessionStorage.removeItem(TICKETS); } } catch (err) { /* storage blocked */ }
+        var key = GROUPS[e.target.id];
+        if (!key || !e.target.isConnected) { return; }
+        if (!e.target.open) { closeFly(); }
+        if (narrow()) { return; }
+        try { if (e.target.open) { sessionStorage.setItem(key, '1'); } else { sessionStorage.removeItem(key); } } catch (err) { /* storage blocked */ }
     }, true);
     document.addEventListener('click', function (e) {
-        var group = document.getElementById('side-tickets');
-        if (group && group.open && narrow() && (!group.contains(e.target) || e.target.closest('a'))) { group.open = false; }
+        if (!narrow()) { return; }
+        Object.keys(GROUPS).forEach(function (id) {
+            var group = document.getElementById(id);
+            if (group && group.open && (!group.contains(e.target) || e.target.closest('a'))) { group.open = false; }
+        });
     });
-    document.addEventListener('partial:updated', restoreTickets);
-    window.addEventListener('popstate', function () { setTimeout(restoreTickets, 300); });
-    restoreTickets();
 
+    // A module's child items show under it while the pointer is on it (CSS). A click PINS them open until the module is
+    // clicked again; each module on its own, remembered for this tab (the rail is redrawn after every navigation).
+    var FLY = 'crc-fly-open';
+    function pinned() {
+        try { var v = JSON.parse(sessionStorage.getItem(FLY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+    }
+    function savePinned(list) {
+        try { sessionStorage.setItem(FLY, JSON.stringify(list)); } catch (e) { /* storage blocked */ }
+    }
+    function closeFly() {   // narrow screens only: the pinned card floats over the page
+        if (!narrow()) { return; }
+        document.querySelectorAll('#side-menu .side-item.open').forEach(function (i) { setOpen(i, false); });
+    }
+    function setOpen(item, open) {
+        item.classList.toggle('open', open);
+        var b = item.querySelector('[data-fly]');
+        if (b) { b.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+    }
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('[data-fly]') : null;
+        if (btn) {
+            var item = btn.closest('.side-item');
+            var id = item.getAttribute('data-item');
+            var open = !item.classList.contains('open');
+            setOpen(item, open);
+            if (!narrow()) {
+                var list = pinned().filter(function (x) { return x !== id; });
+                if (open) { list.push(id); }
+                savePinned(list);
+            }
+            return;
+        }
+        // A click on a child item also pins its module open (it stays open on the page the link goes to).
+        var child = e.target.closest ? e.target.closest('.side-fly .side-link') : null;
+        if (child && !narrow()) {
+            var parent = child.closest('.side-item');
+            var pid = parent.getAttribute('data-item');
+            setOpen(parent, true);
+            var keep = pinned().filter(function (x) { return x !== pid; });
+            keep.push(pid);
+            savePinned(keep);
+            return;
+        }
+        if (narrow() && (!e.target.closest || !e.target.closest('.side-fly') || e.target.closest('.side-fly a'))) { closeFly(); }
+    });
+    // The module logo is a link to its dashboard. On phones the first tap only opens its card (captured before partial.js
+    // follows the link); the card repeats the dashboard link. On wide screens the click goes to the dashboard.
+    document.addEventListener('click', function (e) {
+        var a = e.target.closest ? e.target.closest('a[data-fly]') : null;
+        if (a && narrow() && !a.closest('.side-item').classList.contains('open')) { e.preventDefault(); }
+    }, true);
+    // The mouse wheel over the sidebar scrolls only the sidebar, never the page (user's request); the page scrolls on its
+    // own. Wide screens only: under 860px the sidebar is a row on top of the page.
+    document.addEventListener('wheel', function (e) {
+        var menu = e.target.closest ? e.target.closest('#side-menu') : null;
+        if (!menu || narrow() || e.ctrlKey) { return; }
+        e.preventDefault();
+        var step = e.deltaMode === 1 ? 16 : (e.deltaMode === 2 ? menu.clientHeight : 1);
+        menu.scrollTop += e.deltaY * step;
+    }, { passive: false });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeFly(); } });
+    // The footer is full width under the sidebar. Instead of letting it push the sticky sidebar up, the sidebar ENDS where
+    // the footer starts: its top stays put and it only gets shorter (scrolling inside itself), never moves (user's request).
+    var fitQueued = false;
+    function fitSide() {
+        fitQueued = false;
+        var menu = document.getElementById('side-menu');
+        if (!menu) { return; }
+        if (narrow()) { menu.style.maxHeight = ''; return; }
+        var head = document.querySelector('header');
+        var top = head ? head.getBoundingClientRect().bottom : 65;
+        var room = window.innerHeight - top;
+        var foot = document.querySelector('footer.site');
+        if (foot && foot.offsetParent !== null) { room = Math.min(room, foot.getBoundingClientRect().top - top); }
+        menu.style.maxHeight = Math.max(room, 120) + 'px';
+    }
+    function queueFit() { if (!fitQueued) { fitQueued = true; requestAnimationFrame(fitSide); } }
+    window.addEventListener('scroll', queueFit, { passive: true });
+    window.addEventListener('resize', queueFit);
+    window.addEventListener('load', queueFit);
+    document.addEventListener('partial:updated', queueFit);
+    queueFit();
+    function restoreFly() {
+        var menu = document.getElementById('side-menu');
+        if (!menu || narrow()) { return; }
+        pinned().forEach(function (id) {
+            var item = menu.querySelector('.side-item[data-item="' + id + '"]');
+            if (item) { setOpen(item, true); }
+        });
+    }
+
+    // Fold button: open sidebar (names) <-> logos only. Kept in this browser (localStorage), read again in the <head>.
+    var FOLD = 'crc-side-collapsed';
+    function syncFold() {
+        var b = document.querySelector('[data-side-fold]');
+        if (!b) { return; }
+        var folded = document.documentElement.classList.contains('side-collapsed');
+        var text = folded ? 'Show names' : 'Show logos only';
+        b.setAttribute('aria-label', text);
+        b.title = text;
+        b.setAttribute('aria-expanded', folded ? 'false' : 'true');
+    }
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest || !e.target.closest('[data-side-fold]')) { return; }
+        var folded = document.documentElement.classList.toggle('side-collapsed');
+        try { if (folded) { localStorage.setItem(FOLD, '1'); } else { localStorage.removeItem(FOLD); } } catch (err) { /* storage blocked */ }
+        // Just folded with the pointer still on it: stay small until the pointer leaves (hovering would open it again at once).
+        var menu = document.getElementById('side-menu');
+        if (menu && folded) {
+            menu.classList.add('just-folded');
+            e.target.closest('[data-side-fold]').blur();
+            menu.addEventListener('mouseleave', function () { menu.classList.remove('just-folded'); }, { once: true });
+        }
+        syncFold();
+    });
+    document.addEventListener('partial:updated', syncFold);
+    syncFold();
+
+    document.addEventListener('partial:updated', function () { restoreGroups(); restoreFly(); });
+    window.addEventListener('popstate', function () { setTimeout(function () { restoreGroups(); restoreFly(); }, 300); });
     document.addEventListener('partial:updated', markActive);
+    // Module colours (CRM Desk pink, Support Desk blue): follow the #module-theme marker after an in-place page change.
+    function setTheme(name) {
+        if (name === 'crm' || name === 'support') { document.documentElement.setAttribute('data-module', name); }
+    }
+    function syncTheme() {
+        var m = document.getElementById('module-theme');
+        if (m) { setTheme(m.textContent.trim()); }
+    }
+    document.addEventListener('partial:updated', syncTheme);
+    // Instant switch (user's request): a click on a module or any of its items changes the colours before the page loads.
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest || e.defaultPrevented) { return; }
+        var link = e.target.closest('a[href]');
+        if (!link) { return; }
+        var item = link.closest('#side-menu .side-item');
+        if (item) { setTheme(item.getAttribute('data-item') === 'crm' ? 'crm' : 'support'); return; }
+        if (link.closest('header a.brand')) { setTheme('support'); }
+    }, true);
+    window.addEventListener('popstate', function () { setTimeout(syncTheme, 300); });
     window.addEventListener('popstate', function () { setTimeout(markActive, 0); });
-    if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', markActive); } else { markActive(); }
-    restoreModules();
+    document.documentElement.classList.add('side-js');
+    restoreGroups();
+    restoreFly();
+    if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', function () { markActive(); restoreGroups(); restoreFly(); }); } else { markActive(); }
 })();

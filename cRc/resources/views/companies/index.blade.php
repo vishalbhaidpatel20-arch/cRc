@@ -26,7 +26,6 @@
     <div class="cl-head" style="display:flex;justify-content:space-between;align-items:center;gap:1rem">
         <div>
             <h2 style="margin:0">Companies</h2>
-            <div data-region="subtitle"><p class="cl-sub">{{ $companies->total() }} {{ \Illuminate\Support\Str::plural('company', $companies->total()) }}{{ $status === 'all' ? '' : ' · '.$status }} &middot; open a company to see its contacts and tickets</p></div>
         </div>
         {{-- A plain link (works without JavaScript); the script below turns it into a pop-up. --}}
         @if($isAdmin)<a class="btn" id="new-company-link" data-modal="company-modal" href="{{ route('companies.create') }}">+ New company</a>@endif
