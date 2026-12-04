@@ -44,7 +44,7 @@ class SendProfileChangeNotification implements ShouldBeUnique, ShouldQueue
 
     public function handle(): void
     {
-        $request = ProfileChangeRequest::find($this->requestId);
+        $request = ProfileChangeRequest:find($this->requestId);
         $agent = $request ? User::find($request->user_id) : null;
 
         if (! $agent || ! $agent->isActive()) {
