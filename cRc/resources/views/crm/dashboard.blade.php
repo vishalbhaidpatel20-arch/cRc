@@ -40,6 +40,7 @@
     .crm-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:.75rem;margin-top:.75rem;align-items:start}
     .crm-grid .panel{padding:.9rem 1.05rem}
     .crm-grid.even{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .crm-col{display:flex;flex-direction:column;gap:.75rem;min-width:0}
     .funnel{display:flex;flex-direction:column;gap:.3rem;margin-top:.6rem}
     .f-row{display:grid;grid-template-columns:6.5rem minmax(0,1fr) 5.5rem;align-items:center;gap:.8rem}
     .f-row > span{font-size:.86rem;font-weight:600;color:#3e4c59}
@@ -110,8 +111,8 @@
 <div class="dash-hero" data-banner="crm">
     <div>
         <div class="dash-eyebrow">CRM Desk</div>
-        <h2>CRM dashboard <span class="crm-badge" title="The CRM Desk is not built yet: these numbers are examples"><i></i>Sample data &middot; coming soon</span></h2>
-        <p class="dash-sub">Leads, deals and the day's sales work at a glance.</p>
+        <h2>{{ \Illuminate\Support\Str::of(auth()->user()->full_name)->before(' ') }}'s dashboard <span class="crm-badge" title="The CRM Desk is not built yet: these numbers are examples"><i></i>Sample data &middot; coming soon</span></h2>
+        <p class="dash-sub">Welcome, {{ auth()->user()->full_name }}. Leads, deals and the day's sales work at a glance.</p>
     </div>
 </div>
 
@@ -159,62 +160,65 @@
     </div>
 </div>
 
+{{-- Two independent columns (user: a short Leads panel beside the tall agenda left a big gap): Leads then Deals on the
+     left, the agenda then Campaigns on the right, so each panel sits right under the one above it. --}}
 <div class="crm-grid">
-    <div class="panel">
-        <div class="panel-head"><div><h3 class="panel-title">Leads</h3><div class="panel-sub">The latest ones, with their score</div></div></div>
-        <div style="overflow-x:auto">
-            <table class="lead-table">
-                <thead><tr><th>Lead</th><th class="hide-s">Source</th><th>Status</th><th>Score</th><th class="hide-s">Added</th></tr></thead>
-                <tbody>
-                    @foreach($leads as $i => $l)
-                        @php $pal = [['#5B4BDB', '#8b7cf6'], ['#1d6fc4', '#4fa3f7'], ['#0b7a4b', '#34c38f'], ['#b0267a', '#f06292'], ['#c27c0e', '#f5b041']][$i % 5]; @endphp
-                        <tr>
-                            <td><span class="who"><span class="av" style="--a1:{{ $pal[0] }};--a2:{{ $pal[1] }}">{{ $initials($l['name']) }}</span><span><b>{{ $l['name'] }}</b><small>{{ $l['company'] }}</small></span></span></td>
-                            <td class="hide-s">{{ $l['source'] }}</td>
-                            <td><span class="pill-s {{ strtolower($l['status']) }}">{{ $l['status'] }}</span></td>
-                            <td><span class="score"><i><em style="width:{{ $l['score'] }}%;background:{{ $l['score'] >= 75 ? '#0b7a4b' : ($l['score'] >= 55 ? '#f0a23b' : '#d94b4b') }}"></em></i><b>{{ $l['score'] }}</b></span></td>
-                            <td class="hide-s" style="color:#7b8794;white-space:nowrap">{{ $l['added'] }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
+    <div class="crm-col">
+        <div class="panel">
+            <div class="panel-head"><div><h3 class="panel-title">Leads</h3><div class="panel-sub">The latest ones, with their score</div></div></div>
+            <div style="overflow-x:auto">
+                <table class="lead-table">
+                    <thead><tr><th>Lead</th><th class="hide-s">Source</th><th>Status</th><th>Score</th><th class="hide-s">Added</th></tr></thead>
+                    <tbody>
+                        @foreach($leads as $i => $l)
+                            @php $pal = [['#5B4BDB', '#8b7cf6'], ['#1d6fc4', '#4fa3f7'], ['#0b7a4b', '#34c38f'], ['#b0267a', '#f06292'], ['#c27c0e', '#f5b041']][$i % 5]; @endphp
+                            <tr>
+                                <td><span class="who"><span class="av" style="--a1:{{ $pal[0] }};--a2:{{ $pal[1] }}">{{ $initials($l['name']) }}</span><span><b>{{ $l['name'] }}</b><small>{{ $l['company'] }}</small></span></span></td>
+                                <td class="hide-s">{{ $l['source'] }}</td>
+                                <td><span class="pill-s {{ strtolower($l['status']) }}">{{ $l['status'] }}</span></td>
+                                <td><span class="score"><i><em style="width:{{ $l['score'] }}%;background:{{ $l['score'] >= 75 ? '#0b7a4b' : ($l['score'] >= 55 ? '#f0a23b' : '#d94b4b') }}"></em></i><b>{{ $l['score'] }}</b></span></td>
+                                <td class="hide-s" style="color:#7b8794;white-space:nowrap">{{ $l['added'] }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
         </div>
-    </div>
-    <div class="panel">
-        <div class="panel-head"><div><h3 class="panel-title">Today's agenda</h3><div class="panel-sub">Meetings, calls and tasks</div></div></div>
-        <div class="act-row">
-            <div><strong>{{ $activity['meetings'] }}</strong><span>Meetings</span></div>
-            <div><strong>{{ $activity['calls'] }}</strong><span>Calls</span></div>
-            <div><strong>{{ $activity['tasks'] }}</strong><span>Tasks</span></div>
-        </div>
-        <ul class="timeline">
-            @foreach($agenda as $a)
-                <li style="--c:{{ $a['color'] }}"><time>{{ $a['time'] }}</time><div><span class="t-k">{{ $a['kind'] }}</span><b>{{ $a['title'] }}</b><small>{{ $a['note'] }}</small></div></li>
+        <div class="panel">
+            <div class="panel-head"><div><h3 class="panel-title">Deals</h3><div class="panel-sub">Biggest open deals and their chance to close</div></div></div>
+            @foreach($deals as $d)
+                <div class="deal">
+                    <div class="deal-top"><b>{{ $d['name'] }}</b><strong>{{ $inr($d['amount']) }}</strong></div>
+                    <small>{{ $d['company'] }} &middot; {{ $d['stage'] }} &middot; closes {{ $d['close'] }}</small>
+                    <div class="chance"><i><em style="width:{{ $d['chance'] }}%"></em></i>{{ $d['chance'] }}%</div>
+                </div>
             @endforeach
-        </ul>
+        </div>
     </div>
-</div>
-
-<div class="crm-grid even">
-    <div class="panel">
-        <div class="panel-head"><div><h3 class="panel-title">Deals</h3><div class="panel-sub">Biggest open deals and their chance to close</div></div></div>
-        @foreach($deals as $d)
-            <div class="deal">
-                <div class="deal-top"><b>{{ $d['name'] }}</b><strong>{{ $inr($d['amount']) }}</strong></div>
-                <small>{{ $d['company'] }} &middot; {{ $d['stage'] }} &middot; closes {{ $d['close'] }}</small>
-                <div class="chance"><i><em style="width:{{ $d['chance'] }}%"></em></i>{{ $d['chance'] }}%</div>
+    <div class="crm-col">
+        <div class="panel">
+            <div class="panel-head"><div><h3 class="panel-title">Today's agenda</h3><div class="panel-sub">Meetings, calls and tasks</div></div></div>
+            <div class="act-row">
+                <div><strong>{{ $activity['meetings'] }}</strong><span>Meetings</span></div>
+                <div><strong>{{ $activity['calls'] }}</strong><span>Calls</span></div>
+                <div><strong>{{ $activity['tasks'] }}</strong><span>Tasks</span></div>
             </div>
-        @endforeach
-    </div>
-    <div class="panel">
-        <div class="panel-head"><div><h3 class="panel-title">Campaigns</h3><div class="panel-sub">Opened and replied</div></div></div>
-        @foreach($campaigns as $c)
-            @php $open = round($c['opened'] / $c['sent'] * 100); @endphp
-            <div class="camp">
-                <span class="ring" style="--c:{{ $c['color'] }};--p:{{ $open }}" title="{{ $open }}% opened"><span>{{ $open }}%</span></span>
-                <div><b>{{ $c['name'] }}</b><small>{{ $c['channel'] }} &middot; {{ number_format($c['sent']) }} sent &middot; {{ $c['replies'] }} replies ({{ round($c['replies'] / $c['sent'] * 100) }}%)</small></div>
-            </div>
-        @endforeach
+            <ul class="timeline">
+                @foreach($agenda as $a)
+                    <li style="--c:{{ $a['color'] }}"><time>{{ $a['time'] }}</time><div><span class="t-k">{{ $a['kind'] }}</span><b>{{ $a['title'] }}</b><small>{{ $a['note'] }}</small></div></li>
+                @endforeach
+            </ul>
+        </div>
+        <div class="panel">
+            <div class="panel-head"><div><h3 class="panel-title">Campaigns</h3><div class="panel-sub">Opened and replied</div></div></div>
+            @foreach($campaigns as $c)
+                @php $open = round($c['opened'] / $c['sent'] * 100); @endphp
+                <div class="camp">
+                    <span class="ring" style="--c:{{ $c['color'] }};--p:{{ $open }}" title="{{ $open }}% opened"><span>{{ $open }}%</span></span>
+                    <div><b>{{ $c['name'] }}</b><small>{{ $c['channel'] }} &middot; {{ number_format($c['sent']) }} sent &middot; {{ $c['replies'] }} replies ({{ round($c['replies'] / $c['sent'] * 100) }}%)</small></div>
+                </div>
+            @endforeach
+        </div>
     </div>
 </div>
 @endsection

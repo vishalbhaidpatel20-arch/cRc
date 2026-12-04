@@ -16,9 +16,10 @@ use App\Http\Controllers\ContactController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
+    // Signed in: straight to the dashboard. Visitors see the public landing page (its navbar has the Log in button).
     return auth()->check()
         ? redirect()->route(auth()->user()->homeRoute())
-        : redirect()->route('login');
+        : view('landing');
 });
 
 Route::middleware('guest')->group(function () {

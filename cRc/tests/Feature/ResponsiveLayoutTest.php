@@ -26,6 +26,17 @@ class ResponsiveLayoutTest extends TestCase
             ->assertSee('<div id="nav-links" class="nav-links" popover data-sync>', false);
     }
 
+    public function test_phones_open_the_sidebar_as_a_drawer_from_a_floating_button(): void
+    {
+        // User's request: on phones no module row on top of the page, no card floating over it, and the button that opens
+        // the sidebar is NOT in the navbar.
+        $html = $this->actingAs(User::factory()->admin()->create())->get('/admin')->assertOk()->getContent();
+
+        $this->assertStringContainsString('class="side-open" aria-controls="side-menu" aria-expanded="false"', $html);
+        $this->assertStringContainsString('<div class="side-scrim" data-side-close aria-hidden="true"></div>', $html);
+        $this->assertGreaterThan(strpos($html, '</header>'), strpos($html, 'class="side-open"'), 'The drawer button is outside the navbar.');
+    }
+
     public function test_the_menu_carries_log_out_and_the_agents_account_link(): void
     {
         $html = $this->actingAs(User::factory()->create(['role' => 'agent']))->get('/agent')->assertOk()->getContent();

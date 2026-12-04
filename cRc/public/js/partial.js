@@ -28,6 +28,46 @@
         });
     }
 
+    // The left sidebar (#side-menu) is redrawn after each navigation, but only its active marks change. Rebuilding it would
+    // restart the logo animations and drop hover and scroll state, so patch the attributes and text that differ instead.
+    // Returns false (nothing touched) when the two trees differ in shape; the caller then replaces the contents.
+    function sameShape(a, b) {
+        if (a.childNodes.length !== b.childNodes.length) { return false; }
+        for (var i = 0; i < a.childNodes.length; i++) {
+            var x = a.childNodes[i], y = b.childNodes[i];
+            if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName) { return false; }
+            if (x.nodeType === 1 && !sameShape(x, y)) { return false; }
+        }
+        return true;
+    }
+    function patch(a, b) {
+        for (var i = 0; i < a.childNodes.length; i++) {
+            var x = a.childNodes[i], y = b.childNodes[i];
+            if (x.nodeType === 3) { if (x.nodeValue !== y.nodeValue) { x.nodeValue = y.nodeValue; } continue; }
+            if (x.nodeType !== 1) { continue; }
+            Array.prototype.slice.call(x.attributes).forEach(function (at) { if (!y.hasAttribute(at.name)) { x.removeAttribute(at.name); } });
+            Array.prototype.slice.call(y.attributes).forEach(function (at) {
+                if (at.name === 'class') {
+                    // "open" on a module is the user's own pin (sidebar.js): keep it as it is.
+                    var cls = at.value.split(/\s+/).filter(function (c) { return c && c !== 'open'; });
+                    var serverOpen = (' ' + at.value + ' ').indexOf(' open ') > -1;
+                    if (serverOpen || (x.classList.contains('open') && x.classList.contains('side-item'))) { cls.push('open'); }
+                    var next = cls.join(' ');
+                    if (x.getAttribute('class') !== next) { x.setAttribute('class', next); }
+                } else if (x.getAttribute(at.name) !== at.value) {
+                    x.setAttribute(at.name, at.value);
+                }
+            });
+            if (x.nodeName === 'svg' || x.namespaceURI === 'http://www.w3.org/2000/svg') { continue; }   // same drawing, nothing to patch
+            patch(x, y);
+        }
+    }
+    function morph(cur, inc) {
+        if (cur.id !== 'side-menu' || !sameShape(cur, inc)) { return false; }
+        patch(cur, inc);
+        return true;
+    }
+
     function sameOrigin(url) { return url.origin === location.origin; }
 
     function setBusy(on) { document.documentElement.classList.toggle('ajax-busy', on); }
@@ -101,7 +141,7 @@
         // Small areas outside <main> that show live data (the left sidebar's counts and active tile): data-sync + an id.
         doc.querySelectorAll('[data-sync][id]').forEach(function (nd) {
             var cd = document.getElementById(nd.id);
-            if (cd && cd.innerHTML !== nd.innerHTML) { cd.innerHTML = nd.innerHTML; }
+            if (cd && cd.innerHTML !== nd.innerHTML && !morph(cd, nd)) { cd.innerHTML = nd.innerHTML; }
         });
 
         // Pop-ups that live outside the swapped areas: refresh the one that was submitted (fresh fields, or the

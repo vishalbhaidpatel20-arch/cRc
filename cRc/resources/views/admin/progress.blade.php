@@ -65,7 +65,8 @@
     .pg-nums .late{background:#fdf0f0}
     .pg-nums .late strong{color:#c92a2a}
     .pg-load{display:flex;align-items:center;gap:.5rem;font-size:.72rem;color:#7b8794}
-    .pg-load i{flex:1;height:6px;border-radius:3px;background:#eef0f3;overflow:hidden;display:flex}
+    .pg-load span{flex:none}
+    .pg-load i{flex:0 1 auto;min-width:0;height:6px;border-radius:3px;background:#eef0f3;overflow:hidden;display:flex}
     .pg-load em{display:block;height:100%}
     .pg-load em.ok{background:#8b9cf4}.pg-load em.bad{background:#e5484d}
     .pg-plan .pg-bar{height:6px;border-radius:3px;background:#eef0f3;overflow:hidden}
@@ -144,7 +145,7 @@
                         @elseif($r->open > 0)
                             <div class="pg-load" title="{{ $r->open }} open, {{ $r->overdue_tickets }} of them overdue (bar compared with the busiest agent)">
                                 <span>Load</span>
-                                <i style="width:{{ max(8, round($r->open / $maxOpen * 100)) }}%;flex:none"><em class="bad" style="width:{{ round($r->overdue_tickets / $r->open * 100) }}%"></em><em class="ok" style="flex:1"></em></i>
+                                <i style="width:{{ max(8, round($r->open / $maxOpen * 100)) }}%"><em class="bad" style="width:{{ round($r->overdue_tickets / $r->open * 100) }}%"></em><em class="ok" style="flex:1"></em></i>
                             </div>
                         @endif
                     </div>

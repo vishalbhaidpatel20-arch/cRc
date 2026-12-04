@@ -13,7 +13,7 @@
         body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f4f6f8;color:#1f2933;min-height:100vh;display:flex;flex-direction:column}
         /* The navbar stays at the top while the page scrolls; anchors stop below it */
         html{scroll-padding-top:76px}
-        header{position:sticky;top:0;z-index:50;flex-shrink:0;background:linear-gradient(90deg,#0b1f4d 0%,#12307a 55%,#1F1A5C 100%);color:#1F1A5C;padding:0 1.5rem 0 .75rem;height:65px;display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid;border-image:linear-gradient(90deg,#00b4d8,#2f80ed,#5B4BDB) 1}
+        header{position:sticky;top:0;z-index:50;flex-shrink:0;background:linear-gradient(90deg,#0b1f4d 0%,#12307a 55%,#1F1A5C 100%);color:#1F1A5C;padding:0 1.5rem 0 .75rem;height:65px;display:flex;justify-content:space-between;align-items:center}   /* no coloured line under the navbar (user's request, both desks) */
         header .who{font-size:.9rem;color:#fff}
         .user-btn{display:flex;align-items:center;gap:.45rem;background:transparent;border:0;color:#fff;font:inherit;font-size:.9rem;cursor:pointer;border-radius:999px;padding:.2rem .6rem .2rem .25rem;margin-left:.4rem;transition:background .15s}
         .user-btn:hover{background:#ffffff26}
@@ -55,18 +55,13 @@
         nav{display:flex;align-items:center}
         /* Global search beside the logo (partials/global-search, js/search.js): searches only the module being used */
         .gsearch{position:relative;display:flex;align-items:center;width:min(420px,34vw);height:40px;margin-right:1rem;padding:0 .4rem 0 .35rem;border-radius:12px;background:#ffffff1a;border:1px solid #ffffff33;transition:background .15s,border-color .15s,box-shadow .15s}
-        .gsearch:focus-within{background:#fff;border-color:#fff;box-shadow:0 8px 24px -10px #000a}
+        .gsearch:focus-within{background:#ffffff2e;border-color:#ffffff80;box-shadow:0 0 0 3px #ffffff26}
         .gs-mod{flex:none;padding:.18rem .55rem;border-radius:8px;font-size:.72rem;font-weight:700;letter-spacing:.02em;background:#ffffff26;color:#fff}
         /* the tag colour follows <html data-module> (a class on the form would go stale: partial.js copies only its inside) */
         html[data-module=crm] .gs-mod{background:#f06292}
-        .gsearch:focus-within .gs-mod{background:#ece9ff;color:#5B4BDB}
-        html[data-module=crm] .gsearch:focus-within .gs-mod{background:#fde4ee;color:#b0267a}
         .gs-glass{flex:none;margin:0 .35rem 0 .55rem;color:#ffffffb3}
-        .gsearch:focus-within .gs-glass{color:#7b8794}
         .gsearch input[type=search]{flex:1;min-width:0;height:100%;padding:0;border:0;background:none;color:#fff;font:inherit;font-size:.9rem;outline:none}
         .gsearch input[type=search]::placeholder{color:#ffffffa6}
-        .gsearch:focus-within input[type=search]{color:#1f2933}
-        .gsearch:focus-within input[type=search]::placeholder{color:#9aa5b1}
         .gs-drop{position:absolute;top:calc(100% + 8px);left:0;width:min(480px,calc(100vw - 1.5rem));max-height:min(70vh,520px);overflow-y:auto;overscroll-behavior:contain;padding:.4rem;background:#fff;border:1px solid #e3e9f5;border-radius:14px;box-shadow:0 20px 44px -14px #12307a59;z-index:70;color:#1f2933}
         .gs-drop[hidden]{display:none}
         .gs-results .gs-empty{margin:0;padding:.9rem .8rem;color:#7b8794;font-size:.88rem}
@@ -92,7 +87,7 @@
         main{width:100%;max-width:960px;margin:2rem auto;padding:0 1rem;flex:1 0 auto}
         /* No forced minimum height: a page with little content does not scroll, and the footer rests at the bottom of the
            screen (body is a column at least 100vh tall and .app-body takes the spare room). Longer pages scroll as usual. */
-        footer.site{flex:0 0 auto;background:linear-gradient(90deg,#0b1f4d 0%,#12307a 55%,#1F1A5C 100%);color:#fff;border-top:3px solid;border-image:linear-gradient(90deg,#5B4BDB,#2f80ed,#00b4d8) 1;padding:1rem 1.5rem;font-size:.85rem}
+        footer.site{flex:0 0 auto;background:linear-gradient(90deg,#0b1f4d 0%,#12307a 55%,#1F1A5C 100%);color:#fff;padding:1rem 1.5rem;font-size:.85rem}
         /* One-table list pages have no footer (the marker is inside the page content, so it follows in-place navigation). Other pages:
            js/footer.js hides it when the content fits the screen. */
         body:has(main [data-no-footer]) footer.site{display:none}
@@ -101,7 +96,7 @@
         footer.site .f-brand .f-logo{width:48px;height:48px;flex:none;display:block;border:2px solid #fff;border-radius:14px}
         /* CRM Desk pages wear the CRM pink (user's request): navbar, cRc logo and footer. <html data-module> is set by the
            server and, after in-place navigation, from the #module-theme marker by public/js/sidebar.js. */
-        html[data-module=crm] header,html[data-module=crm] footer.site{background:linear-gradient(90deg,#4a1240 0%,#8e1f63 55%,#b0267a 100%);border-image:linear-gradient(90deg,#f06292,#e64980,#ff8fb8) 1}
+        html[data-module=crm] header,html[data-module=crm] footer.site{background:linear-gradient(90deg,#4a1240 0%,#8e1f63 55%,#b0267a 100%)}
         html[data-module=crm] svg.logo-dance > rect{fill:#D6336C}
         .side-menu svg.crm-badge{display:block;flex:none;padding:0;background:none}
         /* Support Desk logo animation (partials/sidebar .sup-logo): every 6 s the headset tilts as if listening, sound waves
@@ -124,7 +119,7 @@
         @keyframes sup-glow{0%,100%{box-shadow:0 4px 10px #12307a26,0 0 0 0 #5b4bdb55}50%{box-shadow:0 6px 16px #5b4bdb55,0 0 0 5px #5b4bdb1f}}
         @keyframes sup-wave-hover{0%{opacity:.6;transform:scale(1)}100%{opacity:0;transform:scale(1.5)}}
         /* its items slide in one after another on hover (not on every page change, the sidebar is redrawn then) */
-        .side-item[data-item=support]:hover > .side-fly > *{animation:sup-item .32s cubic-bezier(.2,.7,.2,1) both}
+        .side-item[data-item=support]:not(.open):hover > .side-fly > *{animation:sup-item .32s cubic-bezier(.2,.7,.2,1) both}
         @keyframes sup-item{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
         .side-item[data-item=support] > .side-fly > :nth-child(2){animation-delay:.03s}
         .side-item[data-item=support] > .side-fly > :nth-child(3){animation-delay:.06s}
@@ -482,6 +477,36 @@
         html.side-collapsed .side-fold{align-self:center;margin-right:0}
         html.side-collapsed .side-fold svg{transform:rotate(180deg)}
         @media (max-width:860px){.side-fold{display:none}}
+        /* Module search above the modules (partials/sidebar, js/sidebar.js), beside the fold button */
+        .side-top{display:flex;align-items:center;align-self:stretch;margin:.1rem .55rem .35rem}
+        /* the search box takes the whole row (user: make it bigger) */
+        .side-find{flex:1;min-width:0;display:flex;align-items:center;gap:.5rem;height:38px;padding:0 .7rem;border:1px solid #dbe4f5;border-radius:11px;background:#fff;color:#7b8794;cursor:text;box-shadow:0 1px 3px #12307a0f;transition:border-color .15s,box-shadow .15s}
+        .side-find:focus-within{border-color:#5B4BDB;box-shadow:0 0 0 3px #5b4bdb22;color:#5B4BDB}
+        .side-find svg{flex:none;width:16px;height:16px}
+        .side-find input{flex:1;min-width:0;width:100%;height:100%;padding:0;border:0;background:none;outline:none;font:inherit;font-size:.88rem;color:#1f2933}
+        /* The fold button sits on the sidebar's top corner, half over its right edge (user's drawing). Fixed, because the
+           sidebar scrolls inside itself and would clip anything sticking out; it follows --side-w as the rail folds. */
+        @media (min-width:861px){
+            .side-top .side-fold{position:fixed;top:calc(65px + 1.05rem);left:calc(var(--side-w) - 14px);z-index:46;flex:none;width:28px;height:28px;margin:0;border-radius:50%;box-shadow:0 2px 8px #12307a2e;transition:left .26s cubic-bezier(.4,0,.2,1),background .15s}
+            .side-top .side-fold svg{width:14px;height:14px}
+            .side-top{margin-right:1.15rem}   /* room for the corner button */
+        }
+        .side-find input::placeholder{color:#9aa5b1}
+        .side-none{margin:.6rem .9rem;color:#7b8794;font-size:.8rem}
+        .side-none[hidden]{display:none}
+        .side-miss{display:none!important}
+        /* while searching every matching module shows its matching items, whatever its open state */
+        .side-menu.side-searching .side-item:not(.side-miss) > .side-fly{display:flex}
+        .side-menu.side-searching .side-fly-head{display:none}
+        /* logos only: just the fold button (the rail widens with the box when the pointer is on it) */
+        @media (min-width:861px){
+            /* logos only: the search is a 38px icon tile like the others (user: the empty row looked wrong); a click
+               focuses the hidden box, which widens the rail and shows it */
+            html.side-collapsed .side-menu:is(:not(.side-wide),.just-folded) .side-top{justify-content:center;margin:.1rem 0 .35rem}
+            html.side-collapsed .side-menu:is(:not(.side-wide),.just-folded) .side-find{position:relative;flex:none;width:38px;padding:0;justify-content:center;border-radius:12px}
+            html.side-collapsed .side-menu:is(:not(.side-wide),.just-folded) .side-find input{position:absolute;inset:0;opacity:0;cursor:pointer}
+        }
+        @media (max-width:860px){.side-top{margin:0 .3rem .5rem}.side-find{height:38px}}
         .side-list{width:100%;display:flex;flex-direction:column;gap:.15rem}
         .side-item{position:relative;display:flex;flex-direction:column;align-items:center;width:100%}
         .side-entry{width:78px;display:flex;flex-direction:column;align-items:center;gap:.15rem;padding:.25rem 0;border:0;border-radius:12px;background:none;font:inherit;color:#3e4c59;cursor:pointer;transition:background .15s}
@@ -495,7 +520,8 @@
         /* A module's child items, right UNDER it: shown while the pointer is on the module, kept open (pinned) after a click on
            it until it is clicked again (public/js/sidebar.js toggles .open) */
         .side-fly{display:none;flex-direction:column;align-items:center;gap:.1rem;width:100%;margin:.1rem 0 .3rem;padding:.2rem 0}
-        .side-item:hover > .side-fly,.side-item.open > .side-fly{display:flex}
+        .side-item.open > .side-fly{display:flex}   /* open by default; a double click on the module closes it (no hover reveal: it would undo the closing) */
+        .side-entry{user-select:none;-webkit-user-select:none}
         .side-row{--c:#12307a;--bg:#e6ecf8;position:relative;display:flex;flex-direction:column;align-items:center;border-radius:12px;text-decoration:none;transition:background .15s}
         .side-row .side-ico{color:var(--c);background:var(--bg)}
         .side-row:hover{background:#ffffffb3}
@@ -515,21 +541,26 @@
            (html.side-collapsed, localStorage crc-side-collapsed; user's request). Logos and icons keep the SAME size in both forms. */
         @media (min-width:861px){
             .side-menu{transition:flex-basis .2s ease,width .2s ease;flex-basis:var(--side-w);width:var(--side-w)}
-            html:not(.side-collapsed) .side-menu .side-sec-title,html.side-collapsed .side-menu:not(.just-folded):is(:hover,:focus-within) .side-sec-title{align-self:flex-start;padding-left:.9rem}
-            html:not(.side-collapsed) .side-menu .side-entry,html.side-collapsed .side-menu:not(.just-folded):is(:hover,:focus-within) .side-entry{flex-direction:row;justify-content:flex-start;width:calc(100% - .8rem);padding:.25rem .45rem;gap:.55rem;text-align:left}
-            html:not(.side-collapsed) .side-menu .side-entry .side-label,html.side-collapsed .side-menu:not(.just-folded):is(:hover,:focus-within) .side-entry .side-label{font-size:.88rem}
-            html:not(.side-collapsed) .side-menu .side-fly,html.side-collapsed .side-menu:not(.just-folded):is(:hover,:focus-within) .side-fly{align-items:stretch;padding-left:1.1rem;box-sizing:border-box;gap:0}
-            html:not(.side-collapsed) .side-menu .side-fly :is(.side-link,.side-row),html.side-collapsed .side-menu:not(.just-folded):is(:hover,:focus-within) .side-fly :is(.side-link,.side-row){flex-direction:row;justify-content:flex-start;width:auto;margin-right:.4rem;padding:.15rem .4rem;gap:.5rem}
-            html:not(.side-collapsed) .side-menu .side-fly .side-label,html.side-collapsed .side-menu:not(.just-folded):is(:hover,:focus-within) .side-fly .side-label{font-size:.82rem}
-            html:not(.side-collapsed) .side-menu .side-fly-head,html.side-collapsed .side-menu:not(.just-folded):is(:hover,:focus-within) .side-fly-head{text-align:left;padding-left:.4rem}
+            html:not(.side-collapsed) .side-menu .side-sec-title,html.side-collapsed .side-menu.side-wide:not(.just-folded) .side-sec-title{align-self:flex-start;padding-left:.9rem}
+            html:not(.side-collapsed) .side-menu .side-entry,html.side-collapsed .side-menu.side-wide:not(.just-folded) .side-entry{flex-direction:row;justify-content:flex-start;width:calc(100% - .8rem);padding:.25rem .45rem;gap:.55rem;text-align:left}
+            html:not(.side-collapsed) .side-menu .side-entry .side-label,html.side-collapsed .side-menu.side-wide:not(.just-folded) .side-entry .side-label{font-size:.88rem}
+            html:not(.side-collapsed) .side-menu .side-fly,html.side-collapsed .side-menu.side-wide:not(.just-folded) .side-fly{align-items:stretch;padding-left:1.1rem;box-sizing:border-box;gap:0}
+            html:not(.side-collapsed) .side-menu .side-fly :is(.side-link,.side-row),html.side-collapsed .side-menu.side-wide:not(.just-folded) .side-fly :is(.side-link,.side-row){flex-direction:row;justify-content:flex-start;width:auto;margin-right:.4rem;padding:.15rem .4rem;gap:.5rem}
+            html:not(.side-collapsed) .side-menu .side-fly .side-label,html.side-collapsed .side-menu.side-wide:not(.just-folded) .side-fly .side-label{font-size:.82rem}
+            html:not(.side-collapsed) .side-menu .side-fly-head,html.side-collapsed .side-menu.side-wide:not(.just-folded) .side-fly-head{text-align:left;padding-left:.4rem}
             /* Folded: logos only; with the pointer on it the rail widens and shows every name, the same rows as the open
                sidebar (user's request)... */
-            html.side-collapsed .side-menu:not(:hover):not(:focus-within) :is(.side-label,.side-fly-head),html.side-collapsed .side-menu.just-folded :is(.side-label,.side-fly-head){display:none}
-            html.side-collapsed .side-menu{position:sticky;z-index:45;transition:flex-basis .18s ease,width .18s ease}
+            html.side-collapsed .side-menu:not(.side-wide) :is(.side-label,.side-fly-head),html.side-collapsed .side-menu.just-folded :is(.side-label,.side-fly-head){display:none}
+            html.side-collapsed .side-menu{position:sticky;z-index:45;transition:flex-basis .26s cubic-bezier(.4,0,.2,1),width .26s cubic-bezier(.4,0,.2,1);will-change:width}
+            /* Smooth opening: a short hover-intent delay (not when closing), and the names fade in once there is room for them. */
+            html.side-collapsed .side-menu.side-hot:not(.just-folded){transition-delay:.09s}
+            html.side-collapsed .side-menu.side-hot:not(.just-folded) :is(.side-label,.side-fly-head,.side-sec-title){animation:side-name-in .22s ease .17s both}
+            @keyframes side-name-in{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+            @media (prefers-reduced-motion:reduce){html.side-collapsed .side-menu,html.side-collapsed .side-menu :is(.side-label,.side-fly-head,.side-sec-title){transition:none!important;animation:none!important}}
             /* ...and PUSHES the page aside (user: opening over the page cut it off). The page column and the background
                strip follow --side-w. */
-            html.side-collapsed:has(.side-menu:not(.just-folded):is(:hover,:focus-within)){--side-w:210px}
-            html.side-collapsed .side-menu:not(.just-folded):is(:hover,:focus-within) .side-fold{align-self:flex-end;margin-right:.45rem}
+            html.side-collapsed:has(.side-menu.side-hot:not(.just-folded)){--side-w:210px}
+            html.side-collapsed .side-menu.side-wide:not(.just-folded) .side-fold{align-self:flex-end;margin-right:.45rem}
         }
         /* Narrow screens (the rail is a row on top): the child items drop down as a card under the module, only when pinned */
         @media (max-width:860px){
@@ -599,12 +630,12 @@
         .side-menu .module-logo svg,.side-menu .side-fly .side-ico svg{width:21px;height:21px}
         .side-menu .module-logo{box-shadow:0 4px 10px #12307a26 !important}
         @media (min-width:861px){
-            html:not(.side-collapsed) .side-menu .side-entry,html.side-collapsed .side-menu:not(.just-folded):is(:hover,:focus-within) .side-entry{padding:.3rem .45rem;gap:.65rem}
-            html:not(.side-collapsed) .side-menu .side-fly :is(.side-link,.side-row),html.side-collapsed .side-menu:not(.just-folded):is(:hover,:focus-within) .side-fly :is(.side-link,.side-row){padding:.22rem .45rem;gap:.65rem;border-radius:12px}
-            html:not(.side-collapsed) .side-menu .side-fly,html.side-collapsed .side-menu:not(.just-folded):is(:hover,:focus-within) .side-fly{margin:.2rem 0 .4rem 1.3rem;padding:0 0 0 .35rem;width:calc(100% - 1.3rem);border-left:2px solid #e3e9f5}
-            html:not(.side-collapsed) .side-menu .side-entry .side-label,html.side-collapsed .side-menu:not(.just-folded):is(:hover,:focus-within) .side-entry .side-label{font-size:.9rem;font-weight:700;color:#1F1A5C}
-            html:not(.side-collapsed) .side-menu .side-fly .side-label,html.side-collapsed .side-menu:not(.just-folded):is(:hover,:focus-within) .side-fly .side-label{font-size:.86rem}
-            html:not(.side-collapsed) .side-menu .side-fly-head,html.side-collapsed .side-menu:not(.just-folded):is(:hover,:focus-within) .side-fly-head{margin:.45rem 0 .15rem;padding-left:.5rem}
+            html:not(.side-collapsed) .side-menu .side-entry,html.side-collapsed .side-menu.side-wide:not(.just-folded) .side-entry{padding:.22rem .45rem;gap:.65rem}
+            html:not(.side-collapsed) .side-menu .side-fly :is(.side-link,.side-row),html.side-collapsed .side-menu.side-wide:not(.just-folded) .side-fly :is(.side-link,.side-row){padding:.22rem .45rem;gap:.65rem;border-radius:12px}
+            html:not(.side-collapsed) .side-menu .side-fly,html.side-collapsed .side-menu.side-wide:not(.just-folded) .side-fly{margin:.2rem 0 .4rem 1.3rem;padding:0 0 0 .35rem;width:calc(100% - 1.3rem);border-left:2px solid #e3e9f5}
+            html:not(.side-collapsed) .side-menu .side-entry .side-label,html.side-collapsed .side-menu.side-wide:not(.just-folded) .side-entry .side-label{font-size:.86rem;font-weight:700;color:#1F1A5C;white-space:nowrap;overflow-wrap:normal;min-width:0;overflow:hidden;text-overflow:ellipsis}
+            html:not(.side-collapsed) .side-menu .side-fly .side-label,html.side-collapsed .side-menu.side-wide:not(.just-folded) .side-fly .side-label{font-size:.86rem}
+            html:not(.side-collapsed) .side-menu .side-fly-head,html.side-collapsed .side-menu.side-wide:not(.just-folded) .side-fly-head{margin:.45rem 0 .15rem;padding-left:.5rem}
         }
         @media (max-width:860px){.app-body{flex-direction:column}.app-body:has(> .side-menu){background:none}.side-menu{position:sticky;top:65px;max-height:none;align-self:stretch;width:100%;flex:none;flex-direction:row;flex-wrap:wrap;justify-content:center;padding:.7rem 0 .5rem;border-right:0;border-bottom:1px solid #e3e9f5;background:#f5f8ff}.side-link{width:76px}.side-panel{left:0}.side-link.active::before{display:none}}
         /* ---- Phones and tablets. Keep these AFTER the base rules, which they override. ---- */
@@ -631,6 +662,10 @@
             .app-body{align-items:stretch}
             .app-body > main{flex:1 0 auto}
             main{margin:1rem auto}
+            /* Header: the search box gives up its width so the icons on the right never sit on top of it (they did at 360px) */
+            header nav{flex:1 1 auto;min-width:0}
+            header .hright{flex:none}
+            .gsearch{min-width:0}
             .side-menu{padding:.35rem 0}
             .side-menu > .side-link.side-modules{position:relative;top:auto;margin-top:0;padding-top:.35rem;background:none}
             .side-menu{overflow:visible}
@@ -641,6 +676,46 @@
             .side-menu > .side-link,.side-group > summary{width:auto;flex-direction:row;gap:.45rem;padding:.25rem .8rem}
             .side-menu > .side-link .side-ico,.side-group > summary .side-ico{width:34px;height:34px;border-radius:10px}
             .side-menu > .side-link .side-label,.side-group > summary .side-label{font-size:.82rem}
+        }
+        /* Phones and tablets (user's request): no module row on top of the page and no card floating over it. The sidebar is
+           a drawer that slides in from the left (button .side-open beside the logo, public/js/sidebar.js); a module's items
+           open INSIDE it, under the module. */
+        .side-open,.side-scrim{display:none}
+        @media (max-width:860px){
+            .side-open{display:flex;align-items:center;justify-content:center;position:fixed;left:.9rem;bottom:.9rem;z-index:66;width:52px;height:52px;padding:0;border:0;border-radius:16px;background:linear-gradient(135deg,#5B4BDB,#2f80ed);color:#fff;box-shadow:0 10px 24px #12307a59;cursor:pointer;transition:left .25s ease,transform .15s}
+            .side-open:active{transform:scale(.94)}
+            html[data-module=crm] .side-open{background:linear-gradient(135deg,#D6336C,#f06292)}
+            .side-open .so-close,html.side-drawer-open .side-open .so-menu{display:none}
+            html.side-drawer-open .side-open .so-close{display:block}
+            /* open: it moves beside the drawer (onto the shaded page), so it never covers the drawer's last items */
+            html.side-drawer-open .side-open{left:calc(min(290px,86vw) + .75rem)}
+            footer.site{padding-bottom:5rem}
+            .side-menu{position:fixed;top:65px;left:0;bottom:0;z-index:65;width:min(290px,86vw);max-height:none;flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;align-items:stretch;padding:.7rem .5rem 1.2rem;background:#fff;border-right:1px solid #e3e9f5;border-bottom:0;overflow-y:auto;overscroll-behavior:contain;box-shadow:12px 0 30px #12307a2e;transform:translateX(-105%);visibility:hidden;transition:transform .25s ease,visibility 0s linear .25s}
+            html.side-drawer-open .side-menu{transform:none;visibility:visible;transition:transform .25s ease}
+            .side-scrim{display:block;position:fixed;inset:65px 0 0 0;z-index:64;background:#0b1f4d59;opacity:0;pointer-events:none;transition:opacity .25s}
+            html.side-drawer-open .side-scrim{opacity:1;pointer-events:auto}
+            html.side-drawer-open body{overflow:hidden}
+            .side-menu .side-section{flex-direction:column;align-items:stretch;width:100%;padding:0}
+            .side-menu .side-sec-title{display:block;align-self:flex-start;margin:0 0 .4rem;padding-left:.6rem}
+            .side-menu .side-list{flex-direction:column;align-items:stretch;width:100%}
+            .side-menu .side-entry{flex-direction:row;justify-content:flex-start;width:100%;padding:.35rem .6rem;gap:.6rem;text-align:left;box-sizing:border-box}
+            .side-menu .side-entry .side-label{font-size:.88rem;font-weight:700;color:#1F1A5C}
+            .side-menu .side-item{align-items:stretch}
+            .side-item.open > .side-fly{display:flex;align-self:stretch;position:static;transform:none;z-index:auto;width:auto;flex-direction:column;align-items:stretch;gap:0;margin:.2rem 0 .5rem 1.6rem;padding:0 0 0 .35rem;background:none;border:0;border-left:2px solid #e3e9f5;border-radius:0;box-shadow:none}
+            .side-menu .side-fly .side-label{font-size:.88rem}
+            .side-menu .side-fly-head{text-align:left;padding-left:.6rem}
+        }
+        @media (max-width:860px) and (prefers-reduced-motion:reduce){.side-menu,.side-scrim,.side-open{transition:none!important}}
+        /* Phones: the search box is a search icon; a tap opens it across the whole navbar (user: the squeezed box was
+           unusable). CSS only: the invisible input covers the icon, so the tap focuses it. It stays open while it has text. */
+        @media (max-width:640px){
+            .gsearch{flex:none;width:40px;height:40px;margin-right:.4rem;padding:0;justify-content:center}
+            .gsearch .gs-glass{margin:0;color:#fff;pointer-events:none}
+            .gsearch input[type=search]{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+            .gsearch:is(:focus-within,:has(input[type=search]:not(:placeholder-shown))){position:absolute;top:12px;left:.5rem;right:.5rem;z-index:6;width:auto;padding:0 .5rem 0 .35rem;justify-content:flex-start;background:#12307a;border-color:#ffffff80;box-shadow:0 8px 22px #0007}
+            html[data-module=crm] .gsearch:is(:focus-within,:has(input[type=search]:not(:placeholder-shown))){background:#a8285a}
+            .gsearch:is(:focus-within,:has(input[type=search]:not(:placeholder-shown))) .gs-glass{margin:0 .45rem 0 .5rem}
+            .gsearch:is(:focus-within,:has(input[type=search]:not(:placeholder-shown))) input[type=search]{position:static;opacity:1;cursor:text;font-size:16px}
         }
         @media (max-width:640px){
             html{scroll-padding-top:70px}
@@ -670,11 +745,17 @@
             .side-panel{padding:.4rem .6rem}
             .side-panel:popover-open{gap:.6rem}
             .bell-panel{position:fixed;top:68px;left:8px;right:8px;width:auto;max-width:none}
-            .bell-toast{left:.75rem;right:.75rem;bottom:.75rem;max-width:none}
+            .bell-toast{left:.75rem;right:.75rem;bottom:4.9rem;max-width:none}   /* above the round modules button */
             dialog.modal,dialog.modal.wide{width:calc(100vw - 1rem);max-width:calc(100vw - 1rem);max-height:calc(100dvh - 1rem);padding:1rem}
             .hist-top{flex-wrap:wrap;gap:.2rem 1rem}
             .panel-head{flex-wrap:wrap}
             .legend{white-space:normal}
+        }
+        /* Small phones (320 to 400px): tighter header icons, so the search box keeps some room */
+        @media (max-width:400px){
+            header{gap:.35rem;padding-left:.6rem;padding-right:.6rem}
+            header .hright{gap:.25rem}
+            header .bell-btn{width:36px;height:36px}
         }
         /* Touch screens: 16px fields (iOS zooms the page into anything smaller) and finger-sized controls */
         @media (pointer:coarse){
@@ -763,6 +844,14 @@
             </div>
         </div>
     </header>
+    {{-- Phones: the shaded page behind the open sidebar drawer; a tap on it closes the drawer. --}}
+    <div class="side-scrim" data-side-close aria-hidden="true"></div>
+    {{-- Phones and tablets: a round button at the bottom left opens the sidebar drawer (user: not in the navbar); it turns
+         into a close button while the drawer is open. A swipe in from the left edge opens it too (public/js/sidebar.js). --}}
+    <button type="button" class="side-open" aria-controls="side-menu" aria-expanded="false" aria-label="Open the modules menu" title="Modules">
+        <svg class="so-menu" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <svg class="so-close" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>
+    </button>
     @include('partials.recent')
 @endauth
 {{-- Signed-in pages: the left sidebar and the content side by side. <main> stays the element partial.js swaps. --}}

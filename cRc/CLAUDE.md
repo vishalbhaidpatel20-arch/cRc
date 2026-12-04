@@ -94,22 +94,23 @@ Internal support desk: a software company tracks its 10 client companies, the cl
   responsive rules are one block near the END of the layout `<style>` (they override the base rules; page CSS in `@push('assets')`
   comes later still, so page-specific small-screen rules go in that page's own `<style>`). Breakpoints: 1100px the header links fold
   into a menu (`.nav-toggle` + `#nav-links`, a native popover; closed by `sidebar.js` after a link); 920px `.contact-grid` stacks;
-  860px the sidebar becomes a "Menu" bar on top (`<main>` must stay `flex:1 0 auto` there, or the footer covers it); 640px name and
+  860px the sidebar becomes a drawer from the left (see Left sidebar; `<main>` must stay `flex:1 0 auto` there, or the footer covers it); 640px the global search is an icon that opens across the navbar when tapped (CSS only, stays open while it has text) and name and
   Log out move into the menu (`.nav-account`: put any new header-bar account link there too), pop-ups and the bell panel use the
   full width, the grid pager drops its row count, calendar entries become coloured bars. `pointer:coarse` gives 16px fields (stops
   iOS zoom) and bigger buttons. Avoid fixed pixel widths and `minmax(240px,..)` without `min(240px,100%)`. Check new pages at
   360, 768 and 1366px.
 - Left sidebar (`partials/sidebar`, `public/js/sidebar.js`, test `SideMenuTest`): OPEN by default (210px, logo + name rows), a fold
   button at its top folds it to logos only (88px, NO names; with the pointer on it the rail widens to 210px and PUSHES the page aside (never covers it; user: it cut the page off) and shows the names, class `just-folded` stops that right after folding; `localStorage` `crc-side-collapsed`, class `side-collapsed` on `<html>` set by an
-  inline script in `<head>`; wide screens only). Module logos and child icons are ONE size (38px) in both forms (user: different sizes looked uneven); modules stand out by bold name and white card, child items sit behind a guide line. Under "Modules" there are exactly
+  inline script in `<head>`; wide screens only). The fold button sits on the sidebar's TOP-RIGHT CORNER, half over its edge (user's drawing; `position:fixed` at `left:calc(var(--side-w) - 14px)` because the scrolling sidebar would clip it, so it follows the rail as it folds). Hovering it must NOT widen the folded rail (it slid away from the pointer and the rail flickered open and shut): `sidebar.js` widens on `pointerover` except from `.side-fold`. Above the modules (`.side-top`, the full row, 38px tall: user wanted it bigger) a module search box (`data-side-find`, user's request) filters the modules and their items in the browser (`sideFind()` in `sidebar.js`; a module whose name matches keeps all its items; Enter opens the first matching link, Escape clears; "No modules found" `data-side-none`); on the folded rail it is a 38px search icon tile (user: the empty row looked wrong); a click focuses it, which widens the rail; at the top of the phone drawer. Module logos and child icons are ONE size (38px) in every form, and module rows and child rows have the SAME height, padding and text size (user: "all modules and child module same size"; desktop .22rem .45rem padding and .86rem text, phone drawer .35rem .6rem and .88rem); modules stand out by bold name and white card, child items sit behind a guide line. Under "Modules" there are exactly
   TWO main modules (user's request), named "Support Desk" and "CRM Desk": "Support Desk" (ticket statuses All / Open / In progress / Waiting / Resolved, then Companies,
   Contacts and, for admins, Users and Team progress: these page links moved here from the navbar, which keeps only Dashboard) and
   "CRM Desk" (Leads, Contacts, Accounts, Deals, Tasks, Meetings, Calls, Campaigns: all "coming soon", NO links, never to the support
-  desk pages). A module's child items show UNDER it on hover; a click on the module or on a child pins it open until the module is
-  clicked again (`sessionStorage` `crc-fly-open`); Support starts open on its own pages. Page links in Support use `side-row`
+  desk pages). Every module's child items start OPEN on every page (user's request; server renders `side-item open`); a DOUBLE click on
+  the module closes them and another opens them again (`sessionStorage` `crc-fly-closed`, per tab; no hover reveal, it would undo the closing). A single click opens the module's items again if closed AND
+  goes to its dashboard, after a 280 ms wait (`DOUBLE` in `sidebar.js`) that tells it apart from a double click. Page links in Support use `side-row`
   (`BreadcrumbTest` pins `side-row active`); keep `st-<status>` / `side-link` / `active` / `data-side-status` (tests pin them).
   Product modules (`/admin/modules`, tags on contacts) are NOT sidebar modules. `<aside id="side-menu" data-sync>`: `partial.js`
-  redraws it after in-place navigation. Under 860px it is a row on top and a tapped module's items drop down as a card. The Recent
+  redraws it after in-place navigation. Under 860px (user's request: no module row on top, no card over the page, NO button in the navbar) it is a drawer from the left (`html.side-drawer-open`), opened by the round `.side-open` button fixed at the bottom left (outside `<header>`; it becomes a close button and moves beside the open drawer) or a swipe in from the left edge; closed by `.side-scrim` (`data-side-close`), Escape, a followed link or a swipe left. In the drawer the items show INSIDE it, under their module (same open/double-click rule). Test: `ResponsiveLayoutTest`. The Recent
   strip uses the `.side-panel` CSS. Pages with little content must not scroll (no forced `min-height` on `<main>`).
   The footer is FULL width under the sidebar (user: beside it looked like an overlap). So the footer never pushes the sticky
   sidebar up (user: "the sidebar moves"), `fitSide()` in `sidebar.js` sets the sidebar's max-height on scroll so it ENDS at the
@@ -141,7 +142,7 @@ Internal support desk: a software company tracks its 10 client companies, the cl
   the contact's best time to reach is stored in `contact_profiles.preferred_time`. The template picker fills the
   message box with a few lines of JavaScript (all templates are rendered server-side into `data-` attributes; a
   `<noscript>` form falls back to `?template=ID`). Channel display names come from `Interaction::channelLabel()`.
-- Dashboard look (user: "professional"): the Support (admin, agent) and CRM dashboards mark their hero `data-banner`: a WHITE header card in normal colours (user: the gradient banner looked ugly; no gradient), cards with a colour accent and a short entrance animation (CSS block after `.dbar-n` in the layout; nothing under `prefers-reduced-motion`). Keep `class="dash-hero"` exactly (tests). The admin dashboard has a status donut + tiles; the CRM page has KPI cards with trend lines, a sales funnel, a source donut, a leads table (plain, sample data, not a grid), an agenda timeline, deals and campaigns. In a Blade file that has a `@php ... @endphp` block never use the one-line `@php(...)` form: the block's regex swallows it (500 error).
+- Dashboard look (user: "professional"): the Support (admin, agent) and CRM dashboards mark their hero `data-banner`: a WHITE header card in normal colours (user: the gradient banner looked ugly; no gradient), cards with a colour accent and a short entrance animation (CSS block after `.dbar-n` in the layout; nothing under `prefers-reduced-motion`). Keep `class="dash-hero"` exactly (tests). The admin dashboard has a status donut + tiles; the CRM page has KPI cards with trend lines, a sales funnel, a source donut, then TWO independent columns (`.crm-col`; user: a short Leads panel beside the tall agenda left a big gap): leads table (plain, sample data, not a grid) then deals on the left, agenda timeline then campaigns on the right. In a Blade file that has a `@php ... @endphp` block never use the one-line `@php(...)` form: the block's regex swallows it (500 error).
 - The sidebar scrolls on its own: `overscroll-behavior:contain`, and `sidebar.js` keeps the mouse wheel inside it on wide screens, so the page never moves while scrolling the sidebar.
 - Dashboard design: both dashboards share one look: a `.dash-hero` header (greeting and date are filled in by a tiny inline script from the
   browser's clock, because the server runs in UTC), `<x-stat>` icon cards (tone: brand/info/good/warn/bad), `.panel` blocks in a 2/3 + 1/3
@@ -236,7 +237,7 @@ Internal support desk: a software company tracks its 10 client companies, the cl
 - Module colours (user's request): CRM Desk pages (`crm.*`, search with `module=crm`) wear the CRM pink on the navbar, the cRc
   logo and the footer; every other page the usual blue. `<html data-module="crm|support">` is set by the layout and, after in-place
   navigation, copied from the TEXT of the `#module-theme` marker (`data-sync`; partial.js copies only innerHTML, so never keep such state in an attribute) by `sidebar.js`; a click on a sidebar module item (or the header logo) switches it at once. The footer logo is now the inline
-  `partials.logo` (class `f-logo`) so it can change colour. CSS: the `html[data-module=crm]` rules after `footer.site`.
+  `partials.logo` (class `f-logo`) so it can change colour. CSS: the `html[data-module=crm]` rules after `footer.site`. The navbar and the footer have NO coloured border line in either desk (user's request).
 - Setup (`SetupController`, `GET /setup`, `setup`, the gear icon in the header beside the calendar, everyone; test `SetupTest`):
   the app's settings in cards by area (user's screenshot): General, Security Control, Channels, Customization, Automation, Data
   Administration, Reports, Marketplace, Developer Hub, with a "Search Setup" box that filters the cards in the browser. Items with
@@ -280,6 +281,12 @@ Internal support desk: a software company tracks its 10 client companies, the cl
   (`MessageTemplate::PLACEHOLDERS`: name, company, ticket_no, ticket_title, agent_name), filled by `TemplateRenderer`
   with plain text substitution (nothing evaluated). A template by itself sends nothing. In Blade never write a literal double-brace pair
   inside an echo: use `MessageTemplate::token('name')`.
+- Telescope (`laravel/telescope`, `/telescope`, test `TelescopeDashboardTest`): DEV-ONLY debugging dashboard (requests, queries, jobs,
+  notifications, mail, exceptions). It is `require-dev` and in composer `dont-discover`; `AppServiceProvider::register` loads it only when
+  `APP_ENV=local` (production installs `--no-dev` and never sees it; tests run as `testing`, and `phpunit.xml` sets `TELESCOPE_ENABLED=false`).
+  `App\Providers\TelescopeServiceProvider` gates it to active admins EVEN on the dev PC (overrides `authorization()`) and always hides
+  passwords, `_token` and cookies. Entries go to the `telescope_entries` tables in `crc` (Telescope's own migration; dev tooling, NOT
+  mirrored in `database/sql/`); `telescope:prune --hours=48` runs daily from the scheduler on the dev PC. `TELESCOPE_ENABLED=false` in `.env` turns recording off.
 - Keep authorization in middleware/policies, not scattered in views. Hiding a button is not security.
 - Use the Write/Edit tools to create files; very large inline bash heredocs have failed in this environment.
 

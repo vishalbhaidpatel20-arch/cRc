@@ -34,7 +34,7 @@ class CrmDashboardTest extends TestCase
             $this->app['auth']->forgetGuards();
             $this->actingAs($user)->get(route('crm.dashboard'))->assertOk()
                 ->assertSee('CRM dashboard')->assertSee('Sample data')
-                ->assertSeeInOrder(['Leads', 'Open deals', 'Pipeline value', 'Win rate', 'Sales pipeline', 'Leads by source', "Today's agenda", 'Meetings', 'Calls', 'Tasks', 'Deals', 'Campaigns'], false)
+                ->assertSeeInOrder(['Leads', 'Open deals', 'Pipeline value', 'Win rate', 'Sales pipeline', 'Leads by source', 'The latest ones', 'Biggest open deals', "Today's agenda", 'Meetings', 'Calls', 'Tasks', 'Campaigns'], false)
                 ->assertSee('class="side-entry on" data-fly="crm"', false)          // the CRM logo is marked
                 ->assertSee('class="side-item open" data-item="crm"', false);       // and its components are shown
         }

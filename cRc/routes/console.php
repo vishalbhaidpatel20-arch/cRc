@@ -16,6 +16,11 @@ Schedule::command('crc:send-reminders')->everyMinute()->withoutOverlapping();
 Schedule::command('crc:backup-db')->dailyAt('13:00')->timezone('Asia/Kolkata')
     ->environments('production')->withoutOverlapping()->onOneServer();
 
+// Telescope (dev PC only) keeps two days of entries so its table does not grow without end.
+if (app()->environment('local') && class_exists(\Laravel\Telescope\Telescope::class)) {
+    Schedule::command('telescope:prune --hours=48')->daily();
+}
+
 // Horizon dashboard metrics (production only: Horizon needs Redis and pcntl, so it does not run on the Windows dev PC).
 if (app()->environment('production')) {
     Schedule::command('horizon:snapshot')->everyFiveMinutes();

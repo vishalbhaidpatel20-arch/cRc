@@ -64,10 +64,18 @@
     $crmActive = request()->routeIs('crm.*');
 @endphp
 <aside id="side-menu" class="side-menu" aria-label="Modules" data-sync>
-    {{-- Fold to logos only / open again (wide screens; remembered in this browser by public/js/sidebar.js). --}}
-    <button type="button" class="side-fold" data-side-fold aria-label="Show logos only" title="Show logos only">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg>
-    </button>
+    <div class="side-top">
+        {{-- Module search (user's request, in the space above the modules): filters the modules and their items as you
+             type; Enter opens the first match, Escape clears. Browser only (public/js/sidebar.js), nothing is sent. --}}
+        <label class="side-find" title="Search modules and their pages">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input type="search" placeholder="Search modules" aria-label="Search modules" autocomplete="off" data-side-find>
+        </label>
+        {{-- Fold to logos only / open again (wide screens; remembered in this browser by public/js/sidebar.js). --}}
+        <button type="button" class="side-fold" data-side-fold aria-label="Show logos only" title="Show logos only">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg>
+        </button>
+    </div>
     {{--
       Two main modules (user's request): "Support" (the support desk: ticket statuses, Companies, Contacts, and for admins Users
       and Team progress; these moved here from the navbar) and "CRM" (its own components, none built yet). A module's
@@ -77,8 +85,8 @@
     <div class="side-section side-modules-sec">
         <div class="side-sec-title">Modules</div>
         <div class="side-list">
-            <div @class(['side-item', 'open' => $supportActive]) data-item="support">
-                <a href="{{ route(auth()->user()->homeRoute()) }}" @class(['side-entry', 'on' => $supportActive]) data-fly="support" aria-expanded="{{ $supportActive ? 'true' : 'false' }}" title="Support Desk dashboard" @if(request()->routeIs('admin.dashboard', 'agent.dashboard')) aria-current="page" @endif>
+            <div class="side-item open" data-item="support">
+                <a href="{{ route(auth()->user()->homeRoute()) }}" @class(['side-entry', 'on' => $supportActive]) data-fly="support" aria-expanded="true" title="Support Desk dashboard" @if(request()->routeIs('admin.dashboard', 'agent.dashboard')) aria-current="page" @endif>
                     {{-- Animated headset (user's request, like the cRm badge): a "listening" tilt every few seconds with sound
                          waves, a bob and a glowing ring on hover. CSS: .sup-logo in layouts/app. --}}
                     <span class="module-logo sup-logo" style="background:linear-gradient(135deg,#5B4BDB,#2f80ed)">
@@ -109,8 +117,8 @@
                 </div>
             </div>
 
-            <div @class(['side-item', 'open' => $crmActive]) data-item="crm">
-                <a href="{{ route('crm.dashboard') }}" @class(['side-entry', 'on' => $crmActive]) data-fly="crm" aria-expanded="{{ $crmActive ? 'true' : 'false' }}" title="CRM Desk dashboard" @if($crmActive) aria-current="page" @endif>
+            <div class="side-item open" data-item="crm">
+                <a href="{{ route('crm.dashboard') }}" @class(['side-entry', 'on' => $crmActive]) data-fly="crm" aria-expanded="true" title="CRM Desk dashboard" @if($crmActive) aria-current="page" @endif>
                     @include('partials.crm-logo')
                     <span class="side-label">CRM Desk</span>
                 </a>
@@ -126,4 +134,5 @@
             </div>
         </div>
     </div>
+    <p class="side-none" data-side-none hidden>No modules found</p>
 </aside>

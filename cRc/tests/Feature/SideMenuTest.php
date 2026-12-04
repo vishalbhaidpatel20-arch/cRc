@@ -80,7 +80,7 @@ class SideMenuTest extends TestCase
         }
     }
 
-    public function test_support_carries_the_ticket_statuses_and_opens_on_its_own_pages(): void
+    public function test_support_carries_the_ticket_statuses_and_every_module_starts_open(): void
     {
         $html = $this->actingAs(User::factory()->admin()->create())->get(route('companies.index'))->assertOk()->getContent();
         $support = substr($html, strpos($html, 'data-fly-for="support"'));
@@ -91,9 +91,40 @@ class SideMenuTest extends TestCase
         }
         $this->assertStringContainsString('class="side-item open" data-item="support"', $html);   // open on Companies
 
+        // User's request: every module's items start open on every page; a double click on the module closes them
+        // (public/js/sidebar.js, remembered per tab in sessionStorage crc-fly-closed).
         $this->app['auth']->forgetGuards();
         $calendar = $this->actingAs(User::factory()->admin()->create())->get(route('calendar.index'))->getContent();
-        $this->assertStringContainsString('class="side-item" data-item="support"', $calendar);    // closed elsewhere
+        $this->assertStringContainsString('class="side-item open" data-item="support"', $calendar);
+        $this->assertStringContainsString('class="side-item open" data-item="crm"', $calendar);
+        $js = file_get_contents(public_path('js/sidebar.js'));
+        $this->assertStringContainsString("var FLY = 'crc-fly-closed';", $js);
+        $this->assertStringContainsString('var DOUBLE = 280', $js);
+    }
+
+    public function test_a_module_search_box_sits_above_the_modules(): void
+    {
+        // User's request: a module search in the space above "Support Desk", beside the fold button; filtered in the browser.
+        $html = $this->actingAs(User::factory()->admin()->create())->get(route('companies.index'))->assertOk()->getContent();
+        $menu = substr($html, strpos($html, '<aside id="side-menu"'));
+        $menu = substr($menu, 0, strpos($menu, '</aside>'));
+
+        $this->assertStringContainsString('data-side-find', $menu);
+        $this->assertLessThan(strpos($menu, 'data-side-fold'), strpos($menu, 'data-side-find'), 'The search box comes before the fold button.');
+        $this->assertLessThan(strpos($menu, 'data-item="support"'), strpos($menu, 'data-side-find'), 'The search box is above the modules.');
+        $this->assertStringContainsString('<p class="side-none" data-side-none hidden>No modules found</p>', $menu);
+        $this->assertStringContainsString('function sideFind(input)', file_get_contents(public_path('js/sidebar.js')));
+    }
+
+    public function test_hovering_the_corner_fold_button_does_not_widen_the_folded_rail(): void
+    {
+        // The user recorded a flicker: the corner button moves with the rail's edge, so widening the rail from the button
+        // slid it away from the pointer and the rail folded back, over and over. Only the rail itself widens it now.
+        $js = file_get_contents(public_path('js/sidebar.js'));
+
+        $this->assertStringContainsString("menu.addEventListener('pointerover'", $js);
+        $this->assertStringContainsString("e.target.closest('.side-fold') && !menu.classList.contains('side-hot')", $js);
+        $this->assertStringNotContainsString("menu.addEventListener('pointerenter'", $js);
     }
 
     public function test_crm_is_one_main_module_with_its_eight_components_and_no_links(): void

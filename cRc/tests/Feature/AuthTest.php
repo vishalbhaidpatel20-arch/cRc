@@ -50,9 +50,19 @@ class AuthTest extends TestCase
         $this->assertStringContainsString('value="nobody@example.com"', $html, 'the typed email is kept');
     }
 
-    public function test_root_redirects_guests_to_login(): void
+    public function test_root_shows_the_landing_page_to_guests_with_a_login_link(): void
     {
-        $this->get('/')->assertRedirect(route('login'));
+        $this->get('/')->assertOk()
+            ->assertSee('Every client conversation', false)
+            ->assertSee('href="'.route('login').'"', false)
+            ->assertDontSee('/register');
+    }
+
+    public function test_root_sends_signed_in_users_to_their_dashboard(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)->get('/')->assertRedirect(route($admin->homeRoute()));
     }
 
     public function test_admin_logs_in_and_lands_on_admin_dashboard(): void

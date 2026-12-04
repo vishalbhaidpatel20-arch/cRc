@@ -37,6 +37,12 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(InteractionRepository::class, EloquentInteractionRepository::class);
         $this->app->bind(TicketRepository::class, EloquentTicketRepository::class);
         $this->app->bind(ProfileChangeRepository::class, EloquentProfileChangeRepository::class);
+
+        // Telescope is a dev-only package (require-dev, not auto-discovered): load it on the dev PC only.
+        if ($this->app->environment('local') && class_exists(\Laravel\Telescope\TelescopeServiceProvider::class)) {
+            $this->app->register(\Laravel\Telescope\TelescopeServiceProvider::class);
+            $this->app->register(TelescopeServiceProvider::class);
+        }
     }
 
     /**
