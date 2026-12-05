@@ -97,7 +97,7 @@ class CompanyController extends Controller
     {
         $active = $company->toggleActive();   // from the HasActiveFlag trait
 
-        return back()->with('status', $active ? 'Company activated.' : 'Company activated.');
+        return back()->with('status', $active ? 'Company activated.' : 'Company deactivated.');
     }
 
     /** The logo file (served only through companies.logo, so it needs a login and follows the Company scope). */
