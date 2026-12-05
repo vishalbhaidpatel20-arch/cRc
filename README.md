@@ -23,6 +23,65 @@ Laravel 13, PHP 8.3, MariaDB, Blade, React + AG Grid (data grids), Pest (tests),
 - [`cRc/`](cRc): the Laravel application
 - [`project-scope.md`](project-scope.md), [`implementation-plan.md`](implementation-plan.md), [`tech-stack.md`](tech-stack.md): planning documents
 
+## Requirements
+
+- PHP 8.3+ and Composer
+- MariaDB 10.4+
+- Node.js and npm (to build the data grid)
+
+## Setup
+
+```bash
+cd cRc
+composer install
+cp .env.example .env
+php artisan key:generate
+```
+
+Set `DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD` in `.env`, then:
+
+```bash
+php artisan migrate
+npm install
+npm run build        # the data grid (Vite + React + AG Grid); public/build is not in git
+php artisan serve
+```
+
+Sample data: `cRc/database/sql/03_seed.sql` (every sample user's password is `password`).
+There is no public sign-up: admins create agent accounts.
+
+## Background work
+
+Notifications are sent by queued jobs, and calendar reminders run from the scheduler:
+
+```bash
+php artisan queue:work --queue=notifications,default --tries=3
+php artisan schedule:work
+```
+
+On a server, run the worker under Supervisor (`cRc/deploy/supervisor/`) and add the cron line in `cRc/deploy/cron/crc.cron`.
+Database backups: `php artisan crc:backup-db`.
+
+## Tests
+
+Every test is written in [Pest](https://pestphp.com) (649 tests). The tests run on their own database, `crc_test`, so
+the `crc` data is never touched. Create it once:
+
+```sql
+CREATE DATABASE crc_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+Then, from `cRc/`:
+
+```bash
+php artisan test                    # all tests
+vendor/bin/pest tests/Feature       # one folder
+php artisan test --testdox          # with test names
+```
+
+`tests/Pest.php` gives every test the app's `Tests\TestCase` and a fresh database (`RefreshDatabase`).
+The data each test uses is listed in [`cRc/e2e-test.md`](cRc/e2e-test.md).
+
 ## Author
 
 **Vishal Patel**: [@vishalbhaidpatel20-arch](https://github.com/vishalbhaidpatel20-arch)

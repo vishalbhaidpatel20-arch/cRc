@@ -190,9 +190,6 @@ These are single-feature tests in `tests/Feature/`. They use the same rules as s
 | Templates | `Pop template`, `Alpha tpl` / `Beta tpl` (edit pop-ups; Beta edited to `Edited beta` with bad placeholder `{{nickname}}`), `Typed new one` (bad `{{oops}}`), `Old name` renamed `New name` |
 | Edit pop-ups | company `Edit Me Co` to `Edited Co` (city `Old City` to `New City`); contact `Edit Me` to `Edited Person` (role finance); ticket `Before edit` to `After edit` |
 
-### Unit
-`tests/Unit/ExampleTest.php`: Laravel's default placeholder, Pest style (1 test, no data).
-
 ### Unit tests (models, middleware, factories, database, services; 99 tests, plus 128 below)
 | Data | Value |
 |---|---|
@@ -424,7 +421,7 @@ No controller validates inline; permission comes before validation (someone else
 
 ## 6. Test case index
 
-Suite total after Pest and removing the E2E journeys: **650 tests** (`vendor/bin/pest`). The per-file counts below are historical; the 19 E2E journeys were removed at the user's request (2026-12-05).
+Suite total after Pest and removing the E2E journeys: **649 tests** (`vendor/bin/pest`). The per-file counts below are historical; the 19 E2E journeys were removed at the user's request (2026-12-05).
 Per-test names for the earlier feature tests: `php artisan test tests/Feature --testdox`.
 
 ### Unit test classes (227)
