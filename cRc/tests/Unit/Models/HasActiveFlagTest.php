@@ -1,63 +1,48 @@
 <?php
 
-namespace Tests\Unit\Models;
+/** The HasActiveFlag trait: one block of code shared by four models. */
 
 use App\Models\Company;
 use App\Models\Concerns\HasActiveFlag;
 use App\Models\Contact;
 use App\Models\MessageTemplate;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
 
-/** The HasActiveFlag trait: one block of code shared by four models. */
-class HasActiveFlagTest extends TestCase
-{
-    use RefreshDatabase;
+test('the four models with is_active use the trait', function (string $model) {
+    expect(class_uses_recursive($model))->toContain(HasActiveFlag::class);
+})->with([Company::class, Contact::class, MessageTemplate::class, User::class]);
 
-    public function test_the_four_models_with_is_active_use_the_trait(): void
-    {
-        foreach ([Company::class, Contact::class, MessageTemplate::class, User::class] as $model) {
-            $this->assertContains(HasActiveFlag::class, class_uses_recursive($model), "{$model} should use HasActiveFlag");
-        }
-    }
+test('active and inactive scopes filter rows', function () {
+    $on = Company::factory()->create(['name' => 'On Co', 'is_active' => true]);
+    $off = Company::factory()->create(['name' => 'Off Co', 'is_active' => false]);
 
-    public function test_active_and_inactive_scopes_filter_rows(): void
-    {
-        $on = Company::factory()->create(['name' => 'On Co', 'is_active' => true]);
-        $off = Company::factory()->create(['name' => 'Off Co', 'is_active' => false]);
+    expect(Company::active()->pluck('company_id')->all())->toBe([$on->company_id])
+        ->and(Company::inactive()->pluck('company_id')->all())->toBe([$off->company_id])
+        ->and(Company::count())->toBe(2);   // without a scope, both
+});
 
-        $this->assertSame([$on->company_id], Company::active()->pluck('company_id')->all());
-        $this->assertSame([$off->company_id], Company::inactive()->pluck('company_id')->all());
-        $this->assertSame(2, Company::count());   // without a scope, both
-    }
+test('the same scope works on another model and after other conditions', function () {
+    User::factory()->agent()->create(['is_active' => true]);
+    User::factory()->agent()->create(['is_active' => false]);
+    User::factory()->admin()->create(['is_active' => true]);
 
-    public function test_the_same_scope_works_on_another_model_and_after_other_conditions(): void
-    {
-        User::factory()->agent()->create(['is_active' => true]);
-        User::factory()->agent()->create(['is_active' => false]);
-        User::factory()->admin()->create(['is_active' => true]);
+    expect(User::where('role', User::ROLE_AGENT)->active()->count())->toBe(1)
+        ->and(User::active()->count())->toBe(2);
+});
 
-        $this->assertSame(1, User::where('role', User::ROLE_AGENT)->active()->count());
-        $this->assertSame(2, User::active()->count());
-    }
+test('the scope names the table so it works in a join', function () {
+    $sql = Contact::query()->join('companies', 'companies.company_id', '=', 'contacts.company_id')->active()->toSql();
 
-    public function test_the_scope_names_the_table_so_it_works_in_a_join(): void
-    {
-        $sql = Contact::query()->join('companies', 'companies.company_id', '=', 'contacts.company_id')->active()->toSql();
+    expect($sql)->toContain('`contacts`.`is_active`');   // not an ambiguous "is_active"
+});
 
-        $this->assertStringContainsString('`contacts`.`is_active`', $sql);   // not an ambiguous "is_active"
-    }
+test('isActive and toggleActive', function () {
+    $template = MessageTemplate::factory()->create(['is_active' => true]);
+    expect($template->isActive())->toBeTrue();
 
-    public function test_is_active_and_toggle_active(): void
-    {
-        $template = MessageTemplate::factory()->create(['is_active' => true]);
-        $this->assertTrue($template->isActive());
+    expect($template->toggleActive())->toBeFalse();   // returns the new state
+    expect($template->fresh()->isActive())->toBeFalse();   // and it was saved
 
-        $this->assertFalse($template->toggleActive());   // returns the new state
-        $this->assertFalse($template->fresh()->isActive());   // and it was saved
-
-        $this->assertTrue($template->toggleActive());
-        $this->assertTrue($template->fresh()->isActive());
-    }
-}
+    expect($template->toggleActive())->toBeTrue();
+    expect($template)->toBeActiveRecord();
+});

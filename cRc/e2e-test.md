@@ -1,26 +1,23 @@
-# E2E test data
+# Test data
 
-Single place to keep track of the data the end-to-end tests use, and the data for manual
-testing. Update this file whenever a journey test or the seed data changes.
+Single place to keep track of the data the tests use, and the data for manual
+testing. Update this file whenever a test or the seed data changes.
 
-## 1. How the E2E tests run
+## 1. How the tests run
 
 | Item | Value |
 |---|---|
-| Location | `tests/Feature/E2E/` |
-| Run all E2E | `php artisan test tests/Feature/E2E` |
-| Run with test names | `php artisan test tests/Feature/E2E --testdox` |
-| Run the whole suite | `php artisan test` |
+| Run the whole suite | `php artisan test` or `vendor/bin/pest` (Pest 4; every test is Pest style) |
+| Pest setup | `tests/Pest.php`: every test in Feature/Unit gets `Tests\TestCase` + `RefreshDatabase` |
 | Database | `crc_test` (MariaDB), set in `phpunit.xml` |
 | Isolation | `RefreshDatabase`: every test starts from empty tables |
 | Dev database | `crc`. **Tests never touch it.** Never run `migrate:fresh`/`db:seed` against it from a test. |
-| Login in tests | Real `POST /login` (session + middleware), via `JourneyHelpers::loginAs()` |
 | Not covered | Real browser, JavaScript, CSRF rejection (Laravel disables CSRF in tests) |
 
 The `crc_test` database must exist once: `CREATE DATABASE crc_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`
 Tables are created by the migrations on the first test run.
 
-This file covers the data of the E2E journeys (section 3) and of the earlier feature tests (section 3b).
+This file covers the data of the feature tests (section 3b) and the seed data for manual testing.
 
 ## 2. Where test data comes from
 
@@ -31,81 +28,9 @@ No shared fixtures or seed file: **each test builds its own data**, so tests sta
 | `User::factory()` | Users. States: `admin()`, `agent()`, `inactive()`, `invited()` (no password) |
 | `Company::factory()` | Companies (random name, code `CMP####`, active) |
 | `Contact::factory()` | Contacts (random person, linked company, role `end_user`, channel `email`) |
-| `JourneyHelpers` | `makeAdmin()`, `makeAgent()`, `loginAs()`, `logout()`, `browse()`, `submit()` |
 
-**Default password for every factory user: `password`.** (`loginAs($email)` uses it automatically.)
+**Default password for every factory user: `password`.**
 Factory defaults: `role=agent`, `all_companies=1`, `is_active=1`.
-
-## 3. Fixed values used by each journey
-
-Only values the tests assert on are listed. Everything else is random from the factories.
-
-### AdminOnboardingJourneyTest
-| Data | Value |
-|---|---|
-| Admin | name `Boss Admin` (random email), password `password` |
-| Companies | `Journey One` (J1), `Journey Two` (J2), `Journey Three` (J3) |
-| New agent | `Rita Restricted`, `rita@example.com`, phone `9000000001` |
-| Agent temp password | `temp-pass-123` |
-| Agent access | restricted (`all_companies=0`) to Journey One + Journey Two |
-| Extra field sent | `role=admin` (must be ignored; agent stays `agent`) |
-| Bad submission | password `short`, confirmation `nope` (must create nothing) |
-
-### ClientDataEntryJourneyTest
-| Data | Value |
-|---|---|
-| Bystander company | `Bystander Ltd` with contact `Unrelated Uma`, phone `1112223334` (must never match searches for Globex) |
-| New company | `Globex Pvt Ltd`, industry `Manufacturing`, city `Surat` (the test also sends `company_code=HACKED`, which must be ignored) |
-| Contact 1 | `Alice Anderson`, `alice@globex.example`, `9811100001`, Buyer, primary |
-| Contact 2 | `Bob Brown`, `bob@globex.example`, `9822200002`, Manager, primary (takes the flag from Alice) |
-| Duplicate-email check | `Dupe` using `alice@globex.example` (must be rejected) |
-| Edit | Alice renamed to `Alice Archer`, position `Head of Procurement` |
-
-### AgentReadOnlyJourneyTest
-| Data | Value |
-|---|---|
-| Agent | name `Read Only Rae`, password `password` |
-| Companies | `Acme Corp` (Nashik), `Hooli Inc` (Vapi) |
-| Contacts | `Carol Clark` (`carol@acme.example`, `9700000001`), `Dan Dixon` (`9700000002`) |
-| Ticket-based access | Rae has (resolved) tickets at Carol and Dan, so she sees both clients. A second agent with a ticket only at `Assigned Co` sees `Assigned Person` but not `Unassigned Person` (company `Unassigned Co`, a 404) until a ticket there is assigned to them |
-
-### SecurityJourneyTest
-| Data | Value |
-|---|---|
-| Users | random admin / agent via factories; invited user `invited@example.com` (no password) |
-| Other emails | `x@example.com` (bad logins for the throttle test), `target@example.com`, `victim@example.com` |
-| Company | `Some Co` plus a random company and contact for the URL list |
-| Throttle | 5 bad attempts allowed per minute; the 6th returns 429 |
-| Route list | `protectedRoutes()` also lists the ticket routes, `POST /notifications/read`, the conversation and template routes, `/admin/modules` (GET, POST, PUT) and `PATCH /follow-ups/1/done` |
-
-### TicketAssignmentJourneyTest (milestone 3)
-| Data | Value |
-|---|---|
-| Admin | `Boss Admin` (random email), password `password` |
-| Agents | `Anna Agent` (`anna@example.com`), `Ben Agent` (`ben@example.com`), password `password` |
-| Company / contact | `Initech` / `Peter Gibbons` |
-| Decoy ticket | `Ben only: printer jam`, assigned to Ben (must never appear for Anna) |
-| Ticket logged | `TPS report totals are wrong`, bug, critical, description `Cover sheet missing` |
-| Assignment reasons | `Anna handles Initech`, then `Anna is out` (reassigned to Ben) |
-| Second test | agent `Solo Agent` logs `How do I export?` for contact `Samir Nagheenanajar`; it is assigned to them |
-
-### ConversationJourneyTest (milestone 4)
-| Data | Value |
-|---|---|
-| Admin / agents | `Boss Admin` (random email), `Anna Agent` (`anna@example.com`), `Ben Agent` (`ben@example.com`), password `password` |
-| Company / contact | `Initech` / `Peter Gibbons` |
-| Tickets | `TPS report totals` (Anna), `Ben secret printer fix` (Ben); both for Peter |
-| Template | `Progress update`, follow_up, email, subject `Update on {{ticket_no}}`, body `Hi {{name}} from {{company}}, {{agent_name}} is working on {{ticket_title}}.` |
-| Bad template | body `Hi {{nmae}}, quick update.` (typo, must be refused) |
-| Conversations | email outbound (the filled template), then `Peter called to ask about the export.` (call inbound, topic query) |
-| Denied | linking Ben's ticket from Anna's contact form; Ben editing or deleting a log entry (404) |
-
-### DashboardJourneyTest (milestone 5)
-| Data | Value |
-|---|---|
-| Admin / agents | `Boss Admin` (random email), `Busy Bella` (`bella@example.com`), `Free Fred` (`fred@example.com`), password `password` |
-| Tickets | Bella: `Bella critical one` (critical) plus 3 high; queue: `Queue: payroll is down` (critical, 2 days old), `Queue: change my logo` (low) |
-| Second test | `Waiting in queue` (unassigned), `Late and owned` (due yesterday), `On time and owned` (due in 3 days) |
 
 ## 3b. Fixed values used by the earlier (non-E2E) feature tests
 
@@ -266,7 +191,7 @@ These are single-feature tests in `tests/Feature/`. They use the same rules as s
 | Edit pop-ups | company `Edit Me Co` to `Edited Co` (city `Old City` to `New City`); contact `Edit Me` to `Edited Person` (role finance); ticket `Before edit` to `After edit` |
 
 ### Unit
-`tests/Unit/ExampleTest.php`: Laravel's default placeholder (1 test, no data).
+`tests/Unit/ExampleTest.php`: Laravel's default placeholder, Pest style (1 test, no data).
 
 ### Unit tests (models, middleware, factories, database, services; 99 tests, plus 128 below)
 | Data | Value |
@@ -393,7 +318,7 @@ to their ticket list, not a 404. The live bell (20 s polling, toast, opening in 
 ### HorizonDashboardTest (2 tests)
 
 - Gate `viewHorizon`: only active admins; guests, agents and deactivated admins are refused.
-- `/horizon` is 403 for guests and agents, 200 for an admin (Horizon routes are skipped by the SecurityJourneyTest route list).
+- `/horizon` is 403 for guests and agents, 200 for an admin.
 
 ### TelescopeDashboardTest (2 tests)
 
@@ -491,17 +416,15 @@ No controller validates inline; permission comes before validation (someone else
 
 ## 5. Rules for keeping this file current
 
-1. New journey or new fixed value in a test: add it to section 3 in the same change.
+1. New fixed value in a test: add it to section 3b in the same change.
 2. Prefer factories with random data; use fixed names only when the test asserts on them.
 3. Never put real client data or real passwords in tests or in this file. Use made-up names.
 4. Tests must create their own data. Do not rely on rows from `crc` or on test order.
 5. If the seed users or companies change, update section 4.
-6. Add a new route? `SecurityJourneyTest` fails until it is added to its protected-URL list. Update the list and
-   mention it here if it needs new data.
 
 ## 6. Test case index
 
-Suite total: **536 tests** (516 below + 7 NotificationQueueTest + 13 tests/Unit/Jobs; includes 20 CalendarTest, 9 FollowUpListTest, 13 NotificationTest and 8 DashboardDesignTest) = 18 AuthTest + 10 AgentManagementTest + 18 CompanyContactTest + 13 TicketVisibilityTest + 13 TicketAssignmentTest + 28 InteractionTest + 26 ContactPageTest + 1 Unit placeholder + 227 unit tests (99 earlier + 128 new) + 22 AdminDashboardTest + 16 CompanyModalTest + 34 PopupFormsTest + 20 PartialRefreshTest + 19 E2E.
+Suite total after Pest and removing the E2E journeys: **650 tests** (`vendor/bin/pest`). The per-file counts below are historical; the 19 E2E journeys were removed at the user's request (2026-12-05).
 Per-test names for the earlier feature tests: `php artisan test tests/Feature --testdox`.
 
 ### Unit test classes (227)
@@ -515,7 +438,7 @@ Per-test names for the earlier feature tests: `php artisan test tests/Feature --
 | FactoryTest | 12 | tests/Unit/Factories |
 | InteractionTriggerTest | 4 | tests/Unit/Database |
 | SchemaGuardTest | 13 | tests/Unit/Database |
-| TemplateRendererTest (placeholders: fill, unknown, no evaluation, variables) | 12 | tests/Unit/Services |
+| TemplateRendererTest (Pest; placeholders: fill, unknown, no evaluation, variables) | 13 | tests/Unit/Services |
 | TicketTest | 32 | tests/Unit/Models |
 | TicketPolicyTest | 10 | tests/Unit/Policies |
 | TicketAssignmentTest | 7 | tests/Unit/Models |
@@ -532,28 +455,6 @@ Per-test names for the earlier feature tests: `php artisan test tests/Feature --
 
 Per-test names: `php artisan test tests/Unit --testdox`.
 
-### E2E journeys (19)
-
-| # | Test | File |
-|---|---|---|
-| 1 | Admin onboards a restricted agent who logs in and is kept out of admin areas | AdminOnboardingJourneyTest |
-| 2 | Logged-in users are bounced away from the login page | AdminOnboardingJourneyTest |
-| 3 | Admin enters a client company and its contacts end to end | ClientDataEntryJourneyTest |
-| 4 | Nothing can be deleted, even by an admin in session | ClientDataEntryJourneyTest |
-| 5 | Agent browses and searches but cannot change anything | AgentReadOnlyJourneyTest |
-| 6 | Agent sees only the clients of tickets the admin assigned to them | AgentReadOnlyJourneyTest |
-| 7 | Guest is redirected to login from every protected URL | SecurityJourneyTest |
-| 8 | Every registered route is either public or in the protected list | SecurityJourneyTest |
-| 9 | There is no registration flow, even when logged in | SecurityJourneyTest |
-| 10 | Deactivated agent is logged out mid-session and cannot log in again | SecurityJourneyTest |
-| 11 | Invited users without a password cannot log in | SecurityJourneyTest |
-| 12 | Login is throttled after five bad attempts | SecurityJourneyTest |
-| 13 | Wrong role gets 403 in both directions and the right role recovers | SecurityJourneyTest |
-| 14 | Logout really ends the session | SecurityJourneyTest |
-| 15 | Admin logs, assigns and reassigns a ticket; the agent sees only theirs; URL guessing is denied; history is kept | TicketAssignmentJourneyTest |
-| 16 | An agent logs a ticket for a client and it is assigned to them | TicketAssignmentJourneyTest |
-| 17 | Admin creates a template; an agent fills it into a conversation on a ticket and a contact; the log stays append-only | ConversationJourneyTest |
-
 ### Milestone 3 feature tests (26)
 `TicketVisibilityTest` (13): agent list and URL isolation, search/filter leak checks, global scope, policy, dashboard counts, queue order, resolved filter, guests.
 `TicketAssignmentTest` (13): create (admin/agent), validation, assign, reassign, history rows, admin-only assign, assign form visibility, unassigned filter, notifications.
@@ -564,8 +465,6 @@ Names: `php artisan test tests/Feature --testdox`.
 
 ### Contact page, follow-ups and modules (26)
 `ContactPageTest` (26): avatar initials, details, "Main contact" tag, module tags, "Prefers" line; log form above history; history count and link to the full log; row labels (WhatsApp, "Yesterday, 10:45"); templates embedded for the picker; read-only for agents; inactive contact hides the form; follow-up date creates a reminder (and its validation); follow-up tags (tomorrow, overdue, done); dashboard "Follow-ups due" and "Mark done" (owner or admin only); admin-only product modules; modules and best time saved from the contact form.
-| 18 | Admin sees the queue and workload, assigns the critical ticket to the lightest agent from the dashboard, the numbers move, the agent never sees the team dashboard | DashboardJourneyTest |
-| 19 | Dashboard card links lead to the matching ticket lists (unassigned, overdue, per agent) | DashboardJourneyTest |
 
 ### Dashboard feature tests (22)
 `AdminDashboardTest` (22): admin-only access, agent dashboard shows no team data, summary cards, conversations today and overdue follow-ups, empty system, queue content/order/cap, assign dropdown with load and without inactive agents, assign from the queue returns to the dashboard, return target cannot be hijacked, per-agent counts by priority, zero-load agents listed, ordering, overdue per agent, deactivated agents holding tickets flagged, admins not listed, bar scaling, links and the overdue filter.

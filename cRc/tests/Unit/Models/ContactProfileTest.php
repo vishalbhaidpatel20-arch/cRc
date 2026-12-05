@@ -1,87 +1,67 @@
 <?php
 
-namespace Tests\Unit\Models;
-
 use App\Models\Contact;
 use App\Models\ContactProfile;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use Tests\TestCase;
 
-class ContactProfileTest extends TestCase
-{
-    use RefreshDatabase;
+test('table key and timestamps configuration', function () {
+    $model = new ContactProfile;
 
-    public function test_table_key_and_timestamps_configuration(): void
-    {
-        $model = new ContactProfile;
+    expect($model->getTable())->toBe('contact_profiles');
+    expect($model->getKeyName())->toBe('contact_id');
+    expect($model->getIncrementing())->toBeFalse();
+    expect($model->usesTimestamps())->toBeFalse();
+});
 
-        $this->assertSame('contact_profiles', $model->getTable());
-        $this->assertSame('contact_id', $model->getKeyName());
-        $this->assertFalse($model->getIncrementing());
-        $this->assertFalse($model->usesTimestamps());
-    }
+test('fillable attributes', function () {
+    expect((new ContactProfile)->getFillable())->toBe(['contact_id', 'alt_phone', 'birthday', 'language', 'preferred_time', 'notes']);
+});
 
-    public function test_fillable_attributes(): void
-    {
-        $this->assertSame(
-            ['contact_id', 'alt_phone', 'birthday', 'language', 'preferred_time', 'notes'],
-            (new ContactProfile)->getFillable()
-        );
-    }
+test('contact id is kept as the primary key when created', function () {
+    $contact = Contact::factory()->create();
+    $profile = ContactProfile::create(['contact_id' => $contact->contact_id, 'language' => 'Gujarati']);
 
-    public function test_contact_id_is_kept_as_the_primary_key_when_created(): void
-    {
-        $contact = Contact::factory()->create();
-        $profile = ContactProfile::create(['contact_id' => $contact->contact_id, 'language' => 'Gujarati']);
+    expect($profile->getKey())->toBe($contact->contact_id);
+    expect(ContactProfile::find($contact->contact_id)->language)->toBe('Gujarati');
+});
 
-        $this->assertSame($contact->contact_id, $profile->getKey());
-        $this->assertSame('Gujarati', ContactProfile::find($contact->contact_id)->language);
-    }
+test('birthday is cast to date', function () {
+    $contact = Contact::factory()->create();
+    ContactProfile::create(['contact_id' => $contact->contact_id, 'birthday' => '1990-04-17']);
 
-    public function test_birthday_is_cast_to_date(): void
-    {
-        $contact = Contact::factory()->create();
-        ContactProfile::create(['contact_id' => $contact->contact_id, 'birthday' => '1990-04-17']);
+    $profile = ContactProfile::find($contact->contact_id);
 
-        $profile = ContactProfile::find($contact->contact_id);
+    expect($profile->birthday)->toBeInstanceOf(Carbon::class);
+    expect($profile->birthday->format('Y-m-d'))->toBe('1990-04-17');
+});
 
-        $this->assertInstanceOf(Carbon::class, $profile->birthday);
-        $this->assertSame('1990-04-17', $profile->birthday->format('Y-m-d'));
-    }
+test('optional fields default to null', function () {
+    $contact = Contact::factory()->create();
+    ContactProfile::create(['contact_id' => $contact->contact_id]);
 
-    public function test_optional_fields_default_to_null(): void
-    {
-        $contact = Contact::factory()->create();
-        ContactProfile::create(['contact_id' => $contact->contact_id]);
+    $profile = ContactProfile::find($contact->contact_id);
 
-        $profile = ContactProfile::find($contact->contact_id);
+    expect($profile->alt_phone)->toBeNull();
+    expect($profile->birthday)->toBeNull();
+    expect($profile->language)->toBeNull();
+    expect($profile->preferred_time)->toBeNull();
+    expect($profile->notes)->toBeNull();
+});
 
-        $this->assertNull($profile->alt_phone);
-        $this->assertNull($profile->birthday);
-        $this->assertNull($profile->language);
-        $this->assertNull($profile->preferred_time);
-        $this->assertNull($profile->notes);
-    }
+test('contact relation returns owner', function () {
+    $contact = Contact::factory()->create();
+    $profile = ContactProfile::create(['contact_id' => $contact->contact_id]);
 
-    public function test_contact_relation_returns_owner(): void
-    {
-        $contact = Contact::factory()->create();
-        $profile = ContactProfile::create(['contact_id' => $contact->contact_id]);
+    expect($profile->contact->is($contact))->toBeTrue();
+});
 
-        $this->assertTrue($profile->contact->is($contact));
-    }
+test('contact profile relation returns profile', function () {
+    $contact = Contact::factory()->create();
+    ContactProfile::create(['contact_id' => $contact->contact_id, 'notes' => 'Prefers mornings']);
 
-    public function test_contact_profile_relation_returns_profile(): void
-    {
-        $contact = Contact::factory()->create();
-        ContactProfile::create(['contact_id' => $contact->contact_id, 'notes' => 'Prefers mornings']);
+    expect($contact->profile->notes)->toBe('Prefers mornings');
+});
 
-        $this->assertSame('Prefers mornings', $contact->profile->notes);
-    }
-
-    public function test_contact_without_profile_returns_null(): void
-    {
-        $this->assertNull(Contact::factory()->create()->profile);
-    }
-}
+test('contact without profile returns null', function () {
+    expect(Contact::factory()->create()->profile)->toBeNull();
+});

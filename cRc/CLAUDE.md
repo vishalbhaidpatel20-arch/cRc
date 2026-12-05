@@ -269,14 +269,13 @@ Internal support desk: a software company tracks its 10 client companies, the cl
   (`deploy/supervisor/crc-worker.conf`) plus the cron line in `deploy/cron/crc.cron`. On the Windows dev PC, `deploy/windows/install-tasks.ps1`
   registers three hidden Task Scheduler tasks instead ("cRc queue worker" and "cRc scheduler" at logon, restarted in a loop; "cRc DB backup"
   daily 13:00, catches up if the PC was off; `uninstall-tasks.ps1` removes them; logs in `storage/logs/worker.log`, `scheduler.log`, `backup.log`).
-  Horizon (`laravel/horizon`, `/horizon`, active admins only via `HorizonServiceProvider`, test `HorizonDashboardTest`) is for PRODUCTION only: it needs Redis and `pcntl`/`posix`, which the Windows dev PC lacks (composer was run with `--ignore-platform-req=ext-pcntl --ignore-platform-req=ext-posix`; on the server do a normal install). Server: `QUEUE_CONNECTION=redis`, run `deploy/supervisor/crc-horizon.conf` INSTEAD of `crc-worker.conf`, `php artisan horizon:terminate` after each deploy; `horizon:snapshot` is scheduled in production. Dev keeps the database queue. Horizon routes are skipped by the SecurityJourneyTest route list. Without a worker, notifications wait in the `jobs` table. Tests use the sync queue
+  Horizon (`laravel/horizon`, `/horizon`, active admins only via `HorizonServiceProvider`, test `HorizonDashboardTest`) is for PRODUCTION only: it needs Redis and `pcntl`/`posix`, which the Windows dev PC lacks (composer was run with `--ignore-platform-req=ext-pcntl --ignore-platform-req=ext-posix`; on the server do a normal install). Server: `QUEUE_CONNECTION=redis`, run `deploy/supervisor/crc-horizon.conf` INSTEAD of `crc-worker.conf`, `php artisan horizon:terminate` after each deploy; `horizon:snapshot` is scheduled in production. Dev keeps the database queue. Without a worker, notifications wait in the `jobs` table. Tests use the sync queue
   (`phpunit.xml`), or `Queue::fake()` to assert dispatching. Header bell (`partials/notification-bell`, `public/js/notifications.js`): unread badge, dropdown of the
   latest 8, a toast for a new one, polls `GET /notifications/feed` every 20 s and after every in-place page update (`partial:updated`).
   `/notifications` is the full list (a grid), `GET /notifications/{id}/open` marks one read and goes to its ticket, `POST /notifications/read`
   marks all read. Everything goes through `$request->user()->notifications()`, so a user only ever reaches their own. Text comes from
   `App\Support\NotificationPresenter`; agent-only visibility applies there too: if the agent no longer has the ticket, show only its number,
-  never the title, and opening goes to the ticket list. New type: add a class, a case in the presenter and a test; new routes go in
-  `SecurityJourneyTest`.
+  never the title, and opening goes to the ticket list. New type: add a class, a case in the presenter and a test.
 - Message templates: admins manage, agents only use active ones. Placeholders are a fixed whitelist
   (`MessageTemplate::PLACEHOLDERS`: name, company, ticket_no, ticket_title, agent_name), filled by `TemplateRenderer`
   with plain text substitution (nothing evaluated). A template by itself sends nothing. In Blade never write a literal double-brace pair
@@ -310,11 +309,16 @@ Internal support desk: a software company tracks its 10 client companies, the cl
 ## Testing
 - Tests run on a separate MariaDB database `crc_test` (see `phpunit.xml`). **Never run migrate:fresh, db:seed,
   or any write against `crc` from tests or scripts.**
-- `php artisan test` (all), `php artisan test tests/Feature/E2E --testdox` (journeys, with names).
+- `php artisan test` (all), `php artisan test tests/Feature --testdox` (with names). The E2E journey tests (`tests/Feature/E2E`, incl. `SecurityJourneyTest` and its route-list guard) were removed at the user's request (2026-12-05).
+- Pest 4 (`pestphp/pest`, `pestphp/pest-plugin-laravel`; also `vendor/bin/pest`). EVERY test is Pest style (`test()`/`it()`,
+  `beforeEach`, `expect()`); no PHPUnit classes (converted 2026-12-05). `tests/Pest.php` gives every test in Feature and Unit
+  `Tests\TestCase` + `RefreshDatabase`, so files do not repeat `uses(...)`. A file with helper functions has its own namespace
+  (`namespace Tests\Feature\FooTest;`) so helpers with the same name in two files never clash; a helper reaches the running test
+  with `test()` (e.g. `test()->actingAs($user)`, `test()->ticket`), never `$this`, and uses `app()` for the container.
 - `php artisan test` prints a one-line JSON summary in this environment; add `--testdox` to list test names.
 - Test data and the test index are documented in `e2e-test.md`: update it whenever tests or seed data change.
-- Add a test with every behaviour change. `SecurityJourneyTest` fails when a route is added without being added to
-  its protected-URL list: update that list for new routes.
+- Add a test with every behaviour change. A new route needs its own test that a guest is redirected to login and the
+  wrong role is refused (the automatic route-list guard went with `SecurityJourneyTest`).
 
 ## Safety
 - `.env` is git-ignored: never commit secrets or real client data or real passwords (not in tests, docs or seed).

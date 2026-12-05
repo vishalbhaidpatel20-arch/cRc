@@ -1,274 +1,234 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Feature\NotificationTest;
 
 use App\Models\Ticket;
 use App\Models\User;
 use App\Notifications\TicketAssigned;
 use App\Notifications\TicketCompleted;
 use App\Support\NotificationPresenter;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
 
-/**
- * The notification system: an agent is told when a ticket is assigned to them, the admin who assigned a ticket is told
- * when the agent completes it, and the header bell / feed / full list show each user only their own.
- */
-class NotificationTest extends TestCase
+beforeEach(function () {
+    $this->admin = User::factory()->admin()->create(['full_name' => 'Ada Admin']);
+    $this->otherAdmin = User::factory()->admin()->create(['full_name' => 'Olga Other']);
+    $this->alice = User::factory()->agent()->create(['full_name' => 'Alice Agent']);
+    $this->bob = User::factory()->agent()->create(['full_name' => 'Bob Agent']);
+});
+
+function signInAs(User $user)
 {
-    use RefreshDatabase;
+    app()['auth']->forgetGuards();
 
-    private User $admin;
-
-    private User $otherAdmin;
-
-    private User $alice;
-
-    private User $bob;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        $this->admin = User::factory()->admin()->create(['full_name' => 'Ada Admin']);
-        $this->otherAdmin = User::factory()->admin()->create(['full_name' => 'Olga Other']);
-        $this->alice = User::factory()->agent()->create(['full_name' => 'Alice Agent']);
-        $this->bob = User::factory()->agent()->create(['full_name' => 'Bob Agent']);
-    }
-
-    private function as(User $user): static
-    {
-        $this->app['auth']->forgetGuards();
-
-        return $this->actingAs($user);
-    }
-
-    private function save(User $who, Ticket $ticket, array $over = [])
-    {
-        return $this->as($who)->put(route('tickets.update', $ticket), array_merge([
-            'topic' => $ticket->topic, 'priority' => $ticket->priority, 'status' => $ticket->status,
-            'title' => $ticket->title, 'description' => 'Details', 'due_at' => null,
-        ], $over));
-    }
-
-    private function assign(User $admin, Ticket $ticket, User $agent)
-    {
-        return $this->as($admin)->post(route('tickets.assign', $ticket), ['assigned_to' => $agent->user_id, 'reason' => 'Please take it']);
-    }
-
-    // ---- assigned: the agent is told ---------------------------------------
-
-    public function test_assigning_a_ticket_notifies_the_agent_and_shows_in_their_feed(): void
-    {
-        $ticket = Ticket::factory()->unassigned()->create(['ticket_no' => 'TKT-0042', 'title' => 'Fix the printer']);
-
-        $this->assign($this->admin, $ticket, $this->alice);
-
-        $n = $this->alice->notifications()->first();
-        $this->assertSame(TicketAssigned::class, $n->type);
-        $this->assertSame('Ada Admin assigned you TKT-0042: Fix the printer', NotificationPresenter::present($n)['text']);
-        $this->assertCount(0, $this->bob->notifications, 'the other agent hears nothing');
-        $this->assertCount(0, $this->admin->notifications, 'the admin is not told about their own action');
-
-        $this->as($this->alice)->getJson(route('notifications.feed'))->assertOk()
-            ->assertJsonPath('unread', 1)
-            ->assertJsonPath('newest_unread_text', 'Ada Admin assigned you TKT-0042: Fix the printer')
-            ->assertJsonPath('newest_unread_id', $n->id)
-            ->assertSee('Fix the printer');
-    }
-
-    // ---- completed: the admin who assigned it is told ----------------------
-
-    public function test_an_agent_completing_a_ticket_notifies_the_admin_who_assigned_it(): void
-    {
-        $ticket = Ticket::factory()->unassigned()->create(['ticket_no' => 'TKT-0007', 'title' => 'Report is slow']);
-        $this->assign($this->admin, $ticket, $this->alice);
-
-        $this->save($this->alice, $ticket->fresh(), ['status' => 'resolved'])->assertRedirect(route('tickets.show', $ticket));
-
-        $n = $this->admin->notifications()->where('type', TicketCompleted::class)->first();
-        $this->assertNotNull($n, 'the assigning admin is notified');
-        $this->assertSame('Alice Agent', $n->data['completed_by']);
-        $this->assertSame($ticket->ticket_id, $n->data['ticket_id']);
-        $this->assertSame('Alice Agent completed TKT-0007: Report is slow', NotificationPresenter::present($n)['text']);
-
-        $this->assertCount(0, $this->otherAdmin->notifications, 'only the admin who assigned it is told');
-        $this->assertCount(0, $this->alice->notifications()->where('type', TicketCompleted::class)->get());
-    }
-
-    public function test_the_latest_assigner_is_the_one_told_after_a_reassignment(): void
-    {
-        $ticket = Ticket::factory()->unassigned()->create();
-        $this->assign($this->admin, $ticket, $this->bob);
-        $this->assign($this->otherAdmin, $ticket, $this->alice);
-
-        $this->save($this->alice, $ticket->fresh(), ['status' => 'resolved']);
-
-        $this->assertCount(1, $this->otherAdmin->notifications()->where('type', TicketCompleted::class)->get());
-        $this->assertCount(0, $this->admin->notifications()->where('type', TicketCompleted::class)->get());
-    }
-
-    public function test_without_an_assignment_record_every_active_admin_is_told(): void
-    {
-        $inactive = User::factory()->admin()->create(['is_active' => 0]);
-        $ticket = Ticket::factory()->assignedTo($this->alice)->create();   // no ticket_assignments row
-
-        $this->save($this->alice, $ticket, ['status' => 'resolved']);
-
-        $this->assertCount(1, $this->admin->notifications);
-        $this->assertCount(1, $this->otherAdmin->notifications);
-        $this->assertCount(0, $inactive->notifications, 'deactivated admins are skipped');
-    }
-
-    public function test_only_the_move_to_resolved_by_the_holder_counts(): void
-    {
-        $ticket = Ticket::factory()->unassigned()->create();
-        $this->assign($this->admin, $ticket, $this->alice);
-        $this->admin->notifications()->delete();
-
-        // Other status changes and edits: no completion alert.
-        $this->save($this->alice, $ticket->fresh(), ['status' => 'in_progress', 'title' => 'New title']);
-        $this->assertCount(0, $this->admin->fresh()->notifications);
-
-        // Resolving: one alert. Saving it again (still resolved): no second alert.
-        $this->save($this->alice, $ticket->fresh(), ['status' => 'resolved']);
-        $this->save($this->alice, $ticket->fresh(), ['status' => 'resolved', 'title' => 'Edited again']);
-        $this->assertCount(1, $this->admin->fresh()->notifications);
-
-        // An admin resolving a ticket is not an agent completing a task: nobody is told.
-        $other = Ticket::factory()->assignedTo($this->bob)->create();
-        $this->save($this->admin, $other, ['status' => 'resolved']);
-        $this->assertCount(1, $this->admin->fresh()->notifications);
-        $this->assertCount(0, $this->otherAdmin->fresh()->notifications);
-    }
-
-    // ---- feed, open, mark read, list ----------------------------------------
-
-    public function test_each_user_only_sees_their_own_notifications(): void
-    {
-        $a = Ticket::factory()->unassigned()->create(['title' => 'Alices secret ticket']);
-        $b = Ticket::factory()->unassigned()->create(['title' => 'Bobs secret ticket']);
-        $this->assign($this->admin, $a, $this->alice);
-        $this->assign($this->admin, $b, $this->bob);
-
-        $feed = $this->as($this->alice)->getJson(route('notifications.feed'))->assertOk()->assertJsonPath('unread', 1);
-        $this->assertStringContainsString('Alices secret ticket', $feed->json('html'));
-        $this->assertStringNotContainsString('Bobs secret ticket', $feed->json('html'));
-
-        $this->as($this->alice)->get(route('notifications.index'))->assertOk()
-            ->assertSee('Alices secret ticket')->assertDontSee('Bobs secret ticket');
-    }
-
-    public function test_opening_a_notification_marks_it_read_and_goes_to_its_ticket(): void
-    {
-        $ticket = Ticket::factory()->unassigned()->create();
-        $this->assign($this->admin, $ticket, $this->alice);
-        $n = $this->alice->notifications()->first();
-
-        $this->as($this->alice)->get(route('notifications.open', $n->id))->assertRedirect(route('tickets.show', $ticket));
-
-        $this->assertNotNull($n->fresh()->read_at);
-        $this->assertSame(0, $this->alice->unreadNotifications()->count());
-    }
-
-    public function test_nobody_can_open_someone_elses_notification(): void
-    {
-        $ticket = Ticket::factory()->unassigned()->create();
-        $this->assign($this->admin, $ticket, $this->alice);
-        $n = $this->alice->notifications()->first();
-
-        $this->as($this->bob)->get(route('notifications.open', $n->id))->assertNotFound();
-        $this->assertNull($n->fresh()->read_at, 'and it stays unread');
-        $this->as($this->bob)->get(route('notifications.open', 'not-a-real-id'))->assertNotFound();
-    }
-
-    public function test_mark_all_read_works_for_ajax_and_plain_posts_and_only_for_the_caller(): void
-    {
-        $this->assign($this->admin, Ticket::factory()->unassigned()->create(), $this->alice);
-        $this->assign($this->admin, Ticket::factory()->unassigned()->create(), $this->bob);
-
-        $this->as($this->alice)->postJson(route('notifications.read'))->assertOk()->assertJson(['unread' => 0]);
-        $this->assertSame(0, $this->alice->unreadNotifications()->count());
-        $this->assertSame(1, $this->bob->unreadNotifications()->count());
-
-        $this->as($this->bob)->post(route('notifications.read'))->assertRedirect();
-        $this->assertSame(0, $this->bob->unreadNotifications()->count());
-    }
-
-    public function test_the_bell_is_in_the_header_with_the_unread_count_and_a_noscript_friendly_link(): void
-    {
-        $this->assign($this->admin, Ticket::factory()->unassigned()->create(), $this->alice);
-        $this->assign($this->admin, Ticket::factory()->unassigned()->create(), $this->alice);
-
-        $html = $this->as($this->alice)->get(route('agent.dashboard'))->assertOk()->getContent();
-        $this->assertStringContainsString('data-bell', $html);
-        $this->assertMatchesRegularExpression('/<span class="bell-count" data-bell-count >2<\/span>/', $html);
-        $this->assertStringContainsString('href="'.route('notifications.index').'"', $html);
-        $this->assertStringContainsString('js/notifications.js', $html);
-        $this->assertStringContainsString('name="csrf-token"', $html);
-
-        // Nothing unread: the badge is hidden.
-        $bob = $this->as($this->bob)->get(route('agent.dashboard'))->getContent();
-        $this->assertMatchesRegularExpression('/data-bell-count\s+hidden/', $bob);
-    }
-
-    public function test_an_agent_who_lost_the_ticket_no_longer_sees_its_title_or_link(): void
-    {
-        $ticket = Ticket::factory()->unassigned()->create(['ticket_no' => 'TKT-0555', 'title' => 'Confidential merger report']);
-        $this->assign($this->admin, $ticket, $this->alice);
-        $n = $this->alice->notifications()->first();
-
-        // While it is hers: title shown, link goes to the ticket.
-        $this->as($this->alice)->getJson(route('notifications.feed'))->assertSee('Confidential merger report');
-
-        // Reassigned to Bob: Alice keeps the notification but loses the title, and opening it does not 404.
-        $this->assign($this->admin, $ticket->fresh(), $this->bob);
-
-        $feed = $this->as($this->alice)->getJson(route('notifications.feed'))->assertOk();
-        $this->assertStringNotContainsString('Confidential merger report', $feed->json('html'));
-        $this->assertStringContainsString('TKT-0555 (no longer yours)', $feed->json('html'));
-        $this->assertSame('Ada Admin assigned you TKT-0555 (no longer yours)', $feed->json('newest_unread_text'));
-
-        $this->as($this->alice)->get(route('notifications.index'))->assertOk()
-            ->assertDontSee('Confidential merger report')->assertSee('TKT-0555 (no longer yours)');
-
-        $this->as($this->alice)->get(route('notifications.open', $n->id))
-            ->assertRedirect(route('tickets.index'))->assertSessionHas('status');
-        $this->assertNotNull($n->fresh()->read_at);
-
-        // Bob, who has it now, sees the title.
-        $this->as($this->bob)->getJson(route('notifications.feed'))->assertSee('Confidential merger report');
-    }
-
-    public function test_the_full_list_shows_both_kinds_and_an_empty_state(): void
-    {
-        $this->as($this->admin)->get(route('notifications.index'))->assertOk()->assertSee('No notifications yet.');
-
-        $ticket = Ticket::factory()->unassigned()->create(['ticket_no' => 'TKT-0100', 'title' => 'Both kinds']);
-        $this->assign($this->admin, $ticket, $this->alice);
-        $this->save($this->alice, $ticket->fresh(), ['status' => 'resolved']);
-
-        // Look at the table row itself: the same text also appears in the bell dropdown of every page.
-        $admin = $this->as($this->admin)->get(route('notifications.index'))->assertOk()->assertSee('Completed')->assertSee('New')->getContent();
-        $this->assertMatchesRegularExpression('/<tr id="notification-[^"]+">.*?Alice Agent completed TKT-0100: Both kinds.*?<\/tr>/s', $admin);
-        $this->assertStringNotContainsString('(no longer yours)', $admin, 'an admin can see every ticket');
-
-        $alice = $this->as($this->alice)->get(route('notifications.index'))->assertOk()->assertSee('Assigned')->getContent();
-        $this->assertMatchesRegularExpression('/<tr id="notification-[^"]+">.*?Ada Admin assigned you TKT-0100: Both kinds.*?<\/tr>/s', $alice);
-    }
-
-    public function test_the_presenter_handles_old_and_unknown_notifications(): void
-    {
-        $ticket = Ticket::factory()->unassigned()->create();
-        $this->assign($this->admin, $ticket, $this->alice);
-        $n = $this->alice->notifications()->first();
-
-        $n->data = ['ticket_id' => 1, 'ticket_no' => 'TKT-1', 'title' => 'Old', 'assigned_by' => 'Ada', 'reason' => 'Urgent'];
-        $p = NotificationPresenter::present($n);
-        $this->assertSame('Ada assigned you TKT-1: Old', $p['text']);
-        $this->assertSame('Reason: Urgent', $p['detail']);
-
-        $n->type = 'App\\Notifications\\SomethingElse';
-        $this->assertSame('You have a new notification', NotificationPresenter::present($n)['text']);
-    }
+    return test()->actingAs($user);
 }
+
+function save(User $who, Ticket $ticket, array $over = [])
+{
+    return signInAs($who)->put(route('tickets.update', $ticket), array_merge([
+        'topic' => $ticket->topic, 'priority' => $ticket->priority, 'status' => $ticket->status,
+        'title' => $ticket->title, 'description' => 'Details', 'due_at' => null,
+    ], $over));
+}
+
+function assign(User $admin, Ticket $ticket, User $agent)
+{
+    return signInAs($admin)->post(route('tickets.assign', $ticket), ['assigned_to' => $agent->user_id, 'reason' => 'Please take it']);
+}
+
+test('assigning a ticket notifies the agent and shows in their feed', function () {
+    $ticket = Ticket::factory()->unassigned()->create(['ticket_no' => 'TKT-0042', 'title' => 'Fix the printer']);
+
+    assign($this->admin, $ticket, $this->alice);
+
+    $n = $this->alice->notifications()->first();
+    expect($n->type)->toBe(TicketAssigned::class);
+    expect(NotificationPresenter::present($n)['text'])->toBe('Ada Admin assigned you TKT-0042: Fix the printer');
+    expect($this->bob->notifications)->toHaveCount(0, 'the other agent hears nothing');
+    expect($this->admin->notifications)->toHaveCount(0, 'the admin is not told about their own action');
+
+    signInAs($this->alice)->getJson(route('notifications.feed'))->assertOk()
+        ->assertJsonPath('unread', 1)
+        ->assertJsonPath('newest_unread_text', 'Ada Admin assigned you TKT-0042: Fix the printer')
+        ->assertJsonPath('newest_unread_id', $n->id)
+        ->assertSee('Fix the printer');
+});
+
+test('an agent completing a ticket notifies the admin who assigned it', function () {
+    $ticket = Ticket::factory()->unassigned()->create(['ticket_no' => 'TKT-0007', 'title' => 'Report is slow']);
+    assign($this->admin, $ticket, $this->alice);
+
+    save($this->alice, $ticket->fresh(), ['status' => 'resolved'])->assertRedirect(route('tickets.show', $ticket));
+
+    $n = $this->admin->notifications()->where('type', TicketCompleted::class)->first();
+    expect($n)->not->toBeNull('the assigning admin is notified');
+    expect($n->data['completed_by'])->toBe('Alice Agent');
+    expect($n->data['ticket_id'])->toBe($ticket->ticket_id);
+    expect(NotificationPresenter::present($n)['text'])->toBe('Alice Agent completed TKT-0007: Report is slow');
+
+    expect($this->otherAdmin->notifications)->toHaveCount(0, 'only the admin who assigned it is told');
+    expect($this->alice->notifications()->where('type', TicketCompleted::class)->get())->toHaveCount(0);
+});
+
+test('the latest assigner is the one told after a reassignment', function () {
+    $ticket = Ticket::factory()->unassigned()->create();
+    assign($this->admin, $ticket, $this->bob);
+    assign($this->otherAdmin, $ticket, $this->alice);
+
+    save($this->alice, $ticket->fresh(), ['status' => 'resolved']);
+
+    expect($this->otherAdmin->notifications()->where('type', TicketCompleted::class)->get())->toHaveCount(1);
+    expect($this->admin->notifications()->where('type', TicketCompleted::class)->get())->toHaveCount(0);
+});
+
+test('without an assignment record every active admin is told', function () {
+    $inactive = User::factory()->admin()->create(['is_active' => 0]);
+    $ticket = Ticket::factory()->assignedTo($this->alice)->create();
+
+    // no ticket_assignments row
+    save($this->alice, $ticket, ['status' => 'resolved']);
+
+    expect($this->admin->notifications)->toHaveCount(1);
+    expect($this->otherAdmin->notifications)->toHaveCount(1);
+    expect($inactive->notifications)->toHaveCount(0, 'deactivated admins are skipped');
+});
+
+test('only the move to resolved by the holder counts', function () {
+    $ticket = Ticket::factory()->unassigned()->create();
+    assign($this->admin, $ticket, $this->alice);
+    $this->admin->notifications()->delete();
+
+    // Other status changes and edits: no completion alert.
+    save($this->alice, $ticket->fresh(), ['status' => 'in_progress', 'title' => 'New title']);
+    expect($this->admin->fresh()->notifications)->toHaveCount(0);
+
+    // Resolving: one alert. Saving it again (still resolved): no second alert.
+    save($this->alice, $ticket->fresh(), ['status' => 'resolved']);
+    save($this->alice, $ticket->fresh(), ['status' => 'resolved', 'title' => 'Edited again']);
+    expect($this->admin->fresh()->notifications)->toHaveCount(1);
+
+    // An admin resolving a ticket is not an agent completing a task: nobody is told.
+    $other = Ticket::factory()->assignedTo($this->bob)->create();
+    save($this->admin, $other, ['status' => 'resolved']);
+    expect($this->admin->fresh()->notifications)->toHaveCount(1);
+    expect($this->otherAdmin->fresh()->notifications)->toHaveCount(0);
+});
+
+test('each user only sees their own notifications', function () {
+    $a = Ticket::factory()->unassigned()->create(['title' => 'Alices secret ticket']);
+    $b = Ticket::factory()->unassigned()->create(['title' => 'Bobs secret ticket']);
+    assign($this->admin, $a, $this->alice);
+    assign($this->admin, $b, $this->bob);
+
+    $feed = signInAs($this->alice)->getJson(route('notifications.feed'))->assertOk()->assertJsonPath('unread', 1);
+    $this->assertStringContainsString('Alices secret ticket', $feed->json('html'));
+    $this->assertStringNotContainsString('Bobs secret ticket', $feed->json('html'));
+
+    signInAs($this->alice)->get(route('notifications.index'))->assertOk()
+        ->assertSee('Alices secret ticket')->assertDontSee('Bobs secret ticket');
+});
+
+test('opening a notification marks it read and goes to its ticket', function () {
+    $ticket = Ticket::factory()->unassigned()->create();
+    assign($this->admin, $ticket, $this->alice);
+    $n = $this->alice->notifications()->first();
+
+    signInAs($this->alice)->get(route('notifications.open', $n->id))->assertRedirect(route('tickets.show', $ticket));
+
+    expect($n->fresh()->read_at)->not->toBeNull();
+    expect($this->alice->unreadNotifications()->count())->toBe(0);
+});
+
+test('nobody can open someone elses notification', function () {
+    $ticket = Ticket::factory()->unassigned()->create();
+    assign($this->admin, $ticket, $this->alice);
+    $n = $this->alice->notifications()->first();
+
+    signInAs($this->bob)->get(route('notifications.open', $n->id))->assertNotFound();
+    expect($n->fresh()->read_at)->toBeNull('and it stays unread');
+    signInAs($this->bob)->get(route('notifications.open', 'not-a-real-id'))->assertNotFound();
+});
+
+test('mark all read works for ajax and plain posts and only for the caller', function () {
+    assign($this->admin, Ticket::factory()->unassigned()->create(), $this->alice);
+    assign($this->admin, Ticket::factory()->unassigned()->create(), $this->bob);
+
+    signInAs($this->alice)->postJson(route('notifications.read'))->assertOk()->assertJson(['unread' => 0]);
+    expect($this->alice->unreadNotifications()->count())->toBe(0);
+    expect($this->bob->unreadNotifications()->count())->toBe(1);
+
+    signInAs($this->bob)->post(route('notifications.read'))->assertRedirect();
+    expect($this->bob->unreadNotifications()->count())->toBe(0);
+});
+
+test('the bell is in the header with the unread count and a noscript friendly link', function () {
+    assign($this->admin, Ticket::factory()->unassigned()->create(), $this->alice);
+    assign($this->admin, Ticket::factory()->unassigned()->create(), $this->alice);
+
+    $html = signInAs($this->alice)->get(route('agent.dashboard'))->assertOk()->getContent();
+    $this->assertStringContainsString('data-bell', $html);
+    expect($html)->toMatch('/<span class="bell-count" data-bell-count >2<\/span>/');
+    $this->assertStringContainsString('href="'.route('notifications.index').'"', $html);
+    $this->assertStringContainsString('js/notifications.js', $html);
+    $this->assertStringContainsString('name="csrf-token"', $html);
+
+    // Nothing unread: the badge is hidden.
+    $bob = signInAs($this->bob)->get(route('agent.dashboard'))->getContent();
+    expect($bob)->toMatch('/data-bell-count\s+hidden/');
+});
+
+test('an agent who lost the ticket no longer sees its title or link', function () {
+    $ticket = Ticket::factory()->unassigned()->create(['ticket_no' => 'TKT-0555', 'title' => 'Confidential merger report']);
+    assign($this->admin, $ticket, $this->alice);
+    $n = $this->alice->notifications()->first();
+
+    // While it is hers: title shown, link goes to the ticket.
+    signInAs($this->alice)->getJson(route('notifications.feed'))->assertSee('Confidential merger report');
+
+    // Reassigned to Bob: Alice keeps the notification but loses the title, and opening it does not 404.
+    assign($this->admin, $ticket->fresh(), $this->bob);
+
+    $feed = signInAs($this->alice)->getJson(route('notifications.feed'))->assertOk();
+    $this->assertStringNotContainsString('Confidential merger report', $feed->json('html'));
+    $this->assertStringContainsString('TKT-0555 (no longer yours)', $feed->json('html'));
+    expect($feed->json('newest_unread_text'))->toBe('Ada Admin assigned you TKT-0555 (no longer yours)');
+
+    signInAs($this->alice)->get(route('notifications.index'))->assertOk()
+        ->assertDontSee('Confidential merger report')->assertSee('TKT-0555 (no longer yours)');
+
+    signInAs($this->alice)->get(route('notifications.open', $n->id))
+        ->assertRedirect(route('tickets.index'))->assertSessionHas('status');
+    expect($n->fresh()->read_at)->not->toBeNull();
+
+    // Bob, who has it now, sees the title.
+    signInAs($this->bob)->getJson(route('notifications.feed'))->assertSee('Confidential merger report');
+});
+
+test('the full list shows both kinds and an empty state', function () {
+    signInAs($this->admin)->get(route('notifications.index'))->assertOk()->assertSee('No notifications yet.');
+
+    $ticket = Ticket::factory()->unassigned()->create(['ticket_no' => 'TKT-0100', 'title' => 'Both kinds']);
+    assign($this->admin, $ticket, $this->alice);
+    save($this->alice, $ticket->fresh(), ['status' => 'resolved']);
+
+    // Look at the table row itself: the same text also appears in the bell dropdown of every page.
+    $admin = signInAs($this->admin)->get(route('notifications.index'))->assertOk()->assertSee('Completed')->assertSee('New')->getContent();
+    expect($admin)->toMatch('/<tr id="notification-[^"]+">.*?Alice Agent completed TKT-0100: Both kinds.*?<\/tr>/s');
+    $this->assertStringNotContainsString('(no longer yours)', $admin, 'an admin can see every ticket');
+
+    $alice = signInAs($this->alice)->get(route('notifications.index'))->assertOk()->assertSee('Assigned')->getContent();
+    expect($alice)->toMatch('/<tr id="notification-[^"]+">.*?Ada Admin assigned you TKT-0100: Both kinds.*?<\/tr>/s');
+});
+
+test('the presenter handles old and unknown notifications', function () {
+    $ticket = Ticket::factory()->unassigned()->create();
+    assign($this->admin, $ticket, $this->alice);
+    $n = $this->alice->notifications()->first();
+
+    $n->data = ['ticket_id' => 1, 'ticket_no' => 'TKT-1', 'title' => 'Old', 'assigned_by' => 'Ada', 'reason' => 'Urgent'];
+    $p = NotificationPresenter::present($n);
+    expect($p['text'])->toBe('Ada assigned you TKT-1: Old');
+    expect($p['detail'])->toBe('Reason: Urgent');
+
+    $n->type = 'App\\Notifications\\SomethingElse';
+    expect(NotificationPresenter::present($n)['text'])->toBe('You have a new notification');
+});

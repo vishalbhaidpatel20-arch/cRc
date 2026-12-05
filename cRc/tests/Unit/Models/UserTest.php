@@ -1,140 +1,112 @@
 <?php
 
-namespace Tests\Unit\Models;
-
 use App\Models\Company;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
-use Tests\TestCase;
 
-class UserTest extends TestCase
-{
-    use RefreshDatabase;
+test('role constants', function () {
+    expect(User::ROLE_ADMIN)->toBe('admin');
+    expect(User::ROLE_AGENT)->toBe('agent');
+});
 
-    public function test_role_constants(): void
-    {
-        $this->assertSame('admin', User::ROLE_ADMIN);
-        $this->assertSame('agent', User::ROLE_AGENT);
-    }
+test('admin role helpers', function () {
+    $user = User::factory()->admin()->make();
 
-    public function test_admin_role_helpers(): void
-    {
-        $user = User::factory()->admin()->make();
+    expect($user->isAdmin())->toBeTrue();
+    expect($user->isAgent())->toBeFalse();
+});
 
-        $this->assertTrue($user->isAdmin());
-        $this->assertFalse($user->isAgent());
-    }
+test('agent role helpers', function () {
+    $user = User::factory()->agent()->make();
 
-    public function test_agent_role_helpers(): void
-    {
-        $user = User::factory()->agent()->make();
+    expect($user->isAgent())->toBeTrue();
+    expect($user->isAdmin())->toBeFalse();
+});
 
-        $this->assertTrue($user->isAgent());
-        $this->assertFalse($user->isAdmin());
-    }
+test('admin home route', function () {
+    expect(User::factory()->admin()->make()->homeRoute())->toBe('admin.dashboard');
+});
 
-    public function test_admin_home_route(): void
-    {
-        $this->assertSame('admin.dashboard', User::factory()->admin()->make()->homeRoute());
-    }
+test('agent home route', function () {
+    expect(User::factory()->agent()->make()->homeRoute())->toBe('agent.dashboard');
+});
 
-    public function test_agent_home_route(): void
-    {
-        $this->assertSame('agent.dashboard', User::factory()->agent()->make()->homeRoute());
-    }
+test('auth password is the stored hash', function () {
+    $user = User::factory()->create();
 
-    public function test_auth_password_is_the_stored_hash(): void
-    {
-        $user = User::factory()->create();
+    expect($user->getAuthPassword())->not->toBeEmpty();
+    expect($user->getAuthPassword())->toBe($user->password_hash);
+    expect(Hash::check('password', $user->getAuthPassword()))->toBeTrue();
+});
 
-        $this->assertNotEmpty($user->getAuthPassword());
-        $this->assertSame($user->password_hash, $user->getAuthPassword());
-        $this->assertTrue(Hash::check('password', $user->getAuthPassword()));
-    }
+test('auth password is null for invited user', function () {
+    $user = User::factory()->invited()->create();
 
-    public function test_auth_password_is_null_for_invited_user(): void
-    {
-        $user = User::factory()->invited()->create();
+    expect($user->fresh()->getAuthPassword())->toBeNull();
+});
 
-        $this->assertNull($user->fresh()->getAuthPassword());
-    }
+test('remember token name is empty', function () {
+    expect((new User)->getRememberTokenName())->toBe('');
+});
 
-    public function test_remember_token_name_is_empty(): void
-    {
-        $this->assertSame('', (new User)->getRememberTokenName());
-    }
+test('password is hashed on assignment', function () {
+    $user = new User;
+    $user->password_hash = 'plain-secret';
 
-    public function test_password_is_hashed_on_assignment(): void
-    {
-        $user = new User;
-        $user->password_hash = 'plain-secret';
+    $this->assertNotSame('plain-secret', $user->password_hash);
+    expect(Hash::check('plain-secret', $user->password_hash))->toBeTrue();
+});
 
-        $this->assertNotSame('plain-secret', $user->password_hash);
-        $this->assertTrue(Hash::check('plain-secret', $user->password_hash));
-    }
+test('password is not stored in plain text', function () {
+    $user = User::factory()->create(['password_hash' => 'plain-secret']);
 
-    public function test_password_is_not_stored_in_plain_text(): void
-    {
-        $user = User::factory()->create(['password_hash' => 'plain-secret']);
+    $stored = User::query()->whereKey($user->user_id)->value('password_hash');
 
-        $stored = User::query()->whereKey($user->user_id)->value('password_hash');
+    $this->assertNotSame('plain-secret', $stored);
+    expect(Hash::check('plain-secret', $stored))->toBeTrue();
+});
 
-        $this->assertNotSame('plain-secret', $stored);
-        $this->assertTrue(Hash::check('plain-secret', $stored));
-    }
+test('password hash is hidden from array and json', function () {
+    $user = User::factory()->create();
 
-    public function test_password_hash_is_hidden_from_array_and_json(): void
-    {
-        $user = User::factory()->create();
+    $this->assertArrayNotHasKey('password_hash', $user->toArray());
+    $this->assertStringNotContainsString('password_hash', $user->toJson());
+});
 
-        $this->assertArrayNotHasKey('password_hash', $user->toArray());
-        $this->assertStringNotContainsString('password_hash', $user->toJson());
-    }
+test('flags are cast to booleans', function () {
+    $user = User::factory()->create(['all_companies' => 0, 'is_active' => 1])->fresh();
 
-    public function test_flags_are_cast_to_booleans(): void
-    {
-        $user = User::factory()->create(['all_companies' => 0, 'is_active' => 1])->fresh();
+    expect($user->all_companies)->toBeFalse();
+    expect($user->is_active)->toBeTrue();
+});
 
-        $this->assertFalse($user->all_companies);
-        $this->assertTrue($user->is_active);
-    }
+test('created at is cast to carbon', function () {
+    $user = User::factory()->create()->fresh();
 
-    public function test_created_at_is_cast_to_carbon(): void
-    {
-        $user = User::factory()->create()->fresh();
+    expect($user->created_at)->toBeInstanceOf(Carbon::class);
+});
 
-        $this->assertInstanceOf(Carbon::class, $user->created_at);
-    }
+test('user id is not mass assignable', function () {
+    $user = new User;
+    $user->fill(['user_id' => 999, 'full_name' => 'Fill Test']);
 
-    public function test_user_id_is_not_mass_assignable(): void
-    {
-        $user = new User;
-        $user->fill(['user_id' => 999, 'full_name' => 'Fill Test']);
+    expect($user->user_id)->toBeNull();
+    expect($user->full_name)->toBe('Fill Test');
+});
 
-        $this->assertNull($user->user_id);
-        $this->assertSame('Fill Test', $user->full_name);
-    }
+test('companies relation attaches and reads through pivot', function () {
+    $user = User::factory()->create(['all_companies' => false]);
+    $a = Company::factory()->create();
+    $b = Company::factory()->create();
+    Company::factory()->create();
 
-    public function test_companies_relation_attaches_and_reads_through_pivot(): void
-    {
-        $user = User::factory()->create(['all_companies' => false]);
-        $a = Company::factory()->create();
-        $b = Company::factory()->create();
-        Company::factory()->create();
+    $user->companies()->attach([$a->company_id, $b->company_id]);
 
-        $user->companies()->attach([$a->company_id, $b->company_id]);
+    expect($user->companies()->pluck('companies.company_id')->all())->toEqualCanonicalizing([$a->company_id, $b->company_id]);
+    $this->assertDatabaseCount('user_companies', 2);
+});
 
-        $this->assertEqualsCanonicalizing(
-            [$a->company_id, $b->company_id],
-            $user->companies()->pluck('companies.company_id')->all()
-        );
-        $this->assertDatabaseCount('user_companies', 2);
-    }
-
-    public function test_companies_relation_uses_user_companies_table(): void
-    {
-        $this->assertSame('user_companies', (new User)->companies()->getTable());
-    }
-}
+test('companies relation uses user companies table', function () {
+    expect((new User)->companies()->getTable())->toBe('user_companies');
+});

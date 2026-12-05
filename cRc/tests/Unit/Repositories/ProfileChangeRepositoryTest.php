@@ -1,31 +1,21 @@
 <?php
 
-namespace Tests\Unit\Repositories;
-
 use App\Models\User;
 use App\Repositories\Contracts\ProfileChangeRepository;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
 
-class ProfileChangeRepositoryTest extends TestCase
-{
-    use RefreshDatabase;
+test('pending lists counts cancels and claims once', function () {
+    $repo = app(ProfileChangeRepository::class);
+    $admin = User::factory()->admin()->create();
+    [$a, $b] = User::factory()->agent()->count(2)->create();
+    $first = $repo->create(['user_id' => $a->user_id, 'new_values' => ['phone' => '1'], 'status' => 'pending']);
+    $second = $repo->create(['user_id' => $b->user_id, 'new_values' => ['phone' => '2'], 'status' => 'pending']);
 
-    public function test_pending_lists_counts_cancels_and_claims_once(): void
-    {
-        $repo = app(ProfileChangeRepository::class);
-        $admin = User::factory()->admin()->create();
-        [$a, $b] = User::factory()->agent()->count(2)->create();
-        $first = $repo->create(['user_id' => $a->user_id, 'new_values' => ['phone' => '1'], 'status' => 'pending']);
-        $second = $repo->create(['user_id' => $b->user_id, 'new_values' => ['phone' => '2'], 'status' => 'pending']);
+    expect($repo->pendingFor($a->user_id)->request_id)->toBe($first->request_id);
+    expect($repo->allPending()->pluck('request_id')->all())->toBe([$first->request_id, $second->request_id]);
 
-        $this->assertSame($first->request_id, $repo->pendingFor($a->user_id)->request_id);
-        $this->assertSame([$first->request_id, $second->request_id], $repo->allPending()->pluck('request_id')->all());
-
-        $this->assertTrue($repo->claim($first->request_id, 'approved', $admin->user_id));
-        $this->assertFalse($repo->claim($first->request_id, 'rejected', $admin->user_id));
-        $this->assertSame(1, $repo->cancelPending($b->user_id));
-        $this->assertSame(0, $repo->pendingCount());
-        $this->assertNull($repo->pendingFor($a->user_id));
-    }
-}
+    expect($repo->claim($first->request_id, 'approved', $admin->user_id))->toBeTrue();
+    expect($repo->claim($first->request_id, 'rejected', $admin->user_id))->toBeFalse();
+    expect($repo->cancelPending($b->user_id))->toBe(1);
+    expect($repo->pendingCount())->toBe(0);
+    expect($repo->pendingFor($a->user_id))->toBeNull();
+});

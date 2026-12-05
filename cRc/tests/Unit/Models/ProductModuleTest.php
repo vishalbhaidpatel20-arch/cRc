@@ -1,57 +1,40 @@
 <?php
 
-namespace Tests\Unit\Models;
-
 use App\Models\Contact;
 use App\Models\ProductModule;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
 
-class ProductModuleTest extends TestCase
-{
-    use RefreshDatabase;
+test('table key and timestamps configuration', function () {
+    $model = new ProductModule;
 
-    public function test_table_key_and_timestamps_configuration(): void
-    {
-        $model = new ProductModule;
+    expect($model->getTable())->toBe('product_modules');
+    expect($model->getKeyName())->toBe('module_id');
+    expect($model->getIncrementing())->toBeTrue();
+    expect($model->usesTimestamps())->toBeFalse();
+});
 
-        $this->assertSame('product_modules', $model->getTable());
-        $this->assertSame('module_id', $model->getKeyName());
-        $this->assertTrue($model->getIncrementing());
-        $this->assertFalse($model->usesTimestamps());
-    }
+test('fillable attributes', function () {
+    expect((new ProductModule)->getFillable())->toBe(['name', 'description']);
+});
 
-    public function test_fillable_attributes(): void
-    {
-        $this->assertSame(['name', 'description'], (new ProductModule)->getFillable());
-    }
+test('module id is not mass assignable', function () {
+    $module = new ProductModule(['module_id' => 999, 'name' => 'Billing']);
 
-    public function test_module_id_is_not_mass_assignable(): void
-    {
-        $module = new ProductModule(['module_id' => 999, 'name' => 'Billing']);
+    expect($module->module_id)->toBeNull();
+    expect($module->name)->toBe('Billing');
+});
 
-        $this->assertNull($module->module_id);
-        $this->assertSame('Billing', $module->name);
-    }
+test('description is optional', function () {
+    $module = ProductModule::create(['name' => 'Billing'])->fresh();
 
-    public function test_description_is_optional(): void
-    {
-        $module = ProductModule::create(['name' => 'Billing'])->fresh();
+    expect($module->description)->toBeNull();
+});
 
-        $this->assertNull($module->description);
-    }
+test('contacts relation returns attached contacts', function () {
+    $module = ProductModule::create(['name' => 'Billing']);
+    $a = Contact::factory()->create();
+    $b = Contact::factory()->create();
+    Contact::factory()->create();
+    $module->contacts()->attach([$a->contact_id, $b->contact_id]);
 
-    public function test_contacts_relation_returns_attached_contacts(): void
-    {
-        $module = ProductModule::create(['name' => 'Billing']);
-        $a = Contact::factory()->create();
-        $b = Contact::factory()->create();
-        Contact::factory()->create();
-        $module->contacts()->attach([$a->contact_id, $b->contact_id]);
-
-        $this->assertEqualsCanonicalizing(
-            [$a->contact_id, $b->contact_id],
-            $module->contacts->pluck('contact_id')->all()
-        );
-    }
-}
+    expect($module->contacts->pluck('contact_id')->all())->toEqualCanonicalizing([$a->contact_id, $b->contact_id]);
+});

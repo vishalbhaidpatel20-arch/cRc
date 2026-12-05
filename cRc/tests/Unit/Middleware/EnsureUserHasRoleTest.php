@@ -1,57 +1,48 @@
 <?php
 
-namespace Tests\Unit\Middleware;
+namespace Tests\Unit\Middleware\EnsureUserHasRoleTest;
 
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpFoundation\Response;
-use Tests\TestCase;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
-class EnsureUserHasRoleTest extends TestCase
+function pass(?string $userRole, string ...$allowed): Response
 {
-    private function pass(?string $userRole, string ...$allowed): Response
-    {
-        $request = Request::create('/x');
-        $request->setUserResolver(fn () => $userRole === null ? null : new User(['role' => $userRole]));
+    $request = Request::create('/x');
+    $request->setUserResolver(fn () => $userRole === null ? null : new User(['role' => $userRole]));
 
-        return (new EnsureUserHasRole)->handle($request, fn () => new Response('passed'), ...$allowed);
-    }
+    return (new EnsureUserHasRole)->handle($request, fn () => new Response('passed'), ...$allowed);
+}
 
-    private function assertForbidden(callable $fn): void
-    {
-        try {
-            $fn();
-            $this->fail('Expected a 403.');
-        } catch (HttpException $e) {
-            $this->assertSame(403, $e->getStatusCode());
-        }
-    }
-
-    public function test_allows_a_listed_role(): void
-    {
-        $this->assertSame('passed', $this->pass('admin', 'admin')->getContent());
-    }
-
-    public function test_accepts_multiple_roles(): void
-    {
-        $this->assertSame('passed', $this->pass('agent', 'admin', 'agent')->getContent());
-        $this->assertSame('passed', $this->pass('admin', 'admin', 'agent')->getContent());
-    }
-
-    public function test_aborts_403_for_an_unlisted_role(): void
-    {
-        $this->assertForbidden(fn () => $this->pass('agent', 'admin'));
-    }
-
-    public function test_aborts_403_for_no_user(): void
-    {
-        $this->assertForbidden(fn () => $this->pass(null, 'admin', 'agent'));
-    }
-
-    public function test_aborts_403_when_no_roles_are_listed(): void
-    {
-        $this->assertForbidden(fn () => $this->pass('admin'));
+function assertForbidden(callable $fn): void
+{
+    try {
+        $fn();
+        test()->fail('Expected a 403.');
+    } catch (HttpException $e) {
+        expect($e->getStatusCode())->toBe(403);
     }
 }
+
+test('allows a listed role', function () {
+    expect(pass('admin', 'admin')->getContent())->toBe('passed');
+});
+
+test('accepts multiple roles', function () {
+    expect(pass('agent', 'admin', 'agent')->getContent())->toBe('passed');
+    expect(pass('admin', 'admin', 'agent')->getContent())->toBe('passed');
+});
+
+test('aborts 403 for an unlisted role', function () {
+    assertForbidden(fn () => pass('agent', 'admin'));
+});
+
+test('aborts 403 for no user', function () {
+    assertForbidden(fn () => pass(null, 'admin', 'agent'));
+});
+
+test('aborts 403 when no roles are listed', function () {
+    assertForbidden(fn () => pass('admin'));
+});

@@ -1,95 +1,80 @@
 <?php
 
-namespace Tests\Unit\Notifications;
+namespace Tests\Unit\Notifications\TicketAssignedTest;
 
 use App\Models\Ticket;
 use App\Models\User;
 use App\Notifications\TicketAssigned;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
 
-class TicketAssignedTest extends TestCase
+function ticket(User $agent): Ticket
 {
-    use RefreshDatabase;
-
-    private function ticket(User $agent): Ticket
-    {
-        return Ticket::factory()->assignedTo($agent)->priority('high')->create([
-            'ticket_no' => 'TKT-N0001',
-            'title' => 'Printer on fire',
-        ]);
-    }
-
-    public function test_via_is_database_only(): void
-    {
-        $agent = User::factory()->agent()->create();
-        $n = new TicketAssigned($this->ticket($agent), User::factory()->admin()->create());
-
-        $this->assertSame(['database'], $n->via($agent));
-    }
-
-    public function test_to_array_has_expected_shape_and_values_without_reason(): void
-    {
-        $agent = User::factory()->agent()->create();
-        $admin = User::factory()->admin()->create(['full_name' => 'Ada Admin']);
-        $ticket = $this->ticket($agent);
-
-        $data = (new TicketAssigned($ticket, $admin))->toArray($agent);
-
-        $this->assertSame(
-            ['ticket_id', 'ticket_no', 'title', 'priority', 'assigned_by', 'reason'],
-            array_keys($data)
-        );
-        $this->assertSame($ticket->ticket_id, $data['ticket_id']);
-        $this->assertSame('TKT-N0001', $data['ticket_no']);
-        $this->assertSame('Printer on fire', $data['title']);
-        $this->assertSame('high', $data['priority']);
-        $this->assertSame('Ada Admin', $data['assigned_by']);
-        $this->assertNull($data['reason']);
-    }
-
-    public function test_to_array_includes_reason_when_given(): void
-    {
-        $agent = User::factory()->agent()->create();
-        $admin = User::factory()->admin()->create();
-
-        $data = (new TicketAssigned($this->ticket($agent), $admin, 'Covering for Bob'))->toArray($agent);
-
-        $this->assertSame('Covering for Bob', $data['reason']);
-    }
-
-    public function test_sending_stores_one_unread_database_notification(): void
-    {
-        $agent = User::factory()->agent()->create();
-        $admin = User::factory()->admin()->create(['full_name' => 'Ada Admin']);
-        $ticket = $this->ticket($agent);
-
-        $agent->notify(new TicketAssigned($ticket, $admin, 'Urgent'));
-
-        $this->assertDatabaseCount('notifications', 1);
-        $row = $agent->notifications()->first();
-        $this->assertSame(TicketAssigned::class, $row->type);
-        $this->assertNull($row->read_at);
-        $this->assertSame(User::class, $row->notifiable_type);
-        $this->assertSame($agent->user_id, (int) $row->notifiable_id);
-        $this->assertSame([
-            'ticket_id' => $ticket->ticket_id,
-            'ticket_no' => 'TKT-N0001',
-            'title' => 'Printer on fire',
-            'priority' => 'high',
-            'assigned_by' => 'Ada Admin',
-            'reason' => 'Urgent',
-        ], $row->data);
-    }
-
-    public function test_notification_is_only_visible_to_the_recipient(): void
-    {
-        $agent = User::factory()->agent()->create();
-        $other = User::factory()->agent()->create();
-
-        $agent->notify(new TicketAssigned($this->ticket($agent), User::factory()->admin()->create()));
-
-        $this->assertCount(1, $agent->unreadNotifications);
-        $this->assertCount(0, $other->notifications);
-    }
+    return Ticket::factory()->assignedTo($agent)->priority('high')->create([
+        'ticket_no' => 'TKT-N0001',
+        'title' => 'Printer on fire',
+    ]);
 }
+
+test('via is database only', function () {
+    $agent = User::factory()->agent()->create();
+    $n = new TicketAssigned(ticket($agent), User::factory()->admin()->create());
+
+    expect($n->via($agent))->toBe(['database']);
+});
+
+test('to array has expected shape and values without reason', function () {
+    $agent = User::factory()->agent()->create();
+    $admin = User::factory()->admin()->create(['full_name' => 'Ada Admin']);
+    $ticket = ticket($agent);
+
+    $data = (new TicketAssigned($ticket, $admin))->toArray($agent);
+
+    expect(array_keys($data))->toBe(['ticket_id', 'ticket_no', 'title', 'priority', 'assigned_by', 'reason']);
+    expect($data['ticket_id'])->toBe($ticket->ticket_id);
+    expect($data['ticket_no'])->toBe('TKT-N0001');
+    expect($data['title'])->toBe('Printer on fire');
+    expect($data['priority'])->toBe('high');
+    expect($data['assigned_by'])->toBe('Ada Admin');
+    expect($data['reason'])->toBeNull();
+});
+
+test('to array includes reason when given', function () {
+    $agent = User::factory()->agent()->create();
+    $admin = User::factory()->admin()->create();
+
+    $data = (new TicketAssigned(ticket($agent), $admin, 'Covering for Bob'))->toArray($agent);
+
+    expect($data['reason'])->toBe('Covering for Bob');
+});
+
+test('sending stores one unread database notification', function () {
+    $agent = User::factory()->agent()->create();
+    $admin = User::factory()->admin()->create(['full_name' => 'Ada Admin']);
+    $ticket = ticket($agent);
+
+    $agent->notify(new TicketAssigned($ticket, $admin, 'Urgent'));
+
+    $this->assertDatabaseCount('notifications', 1);
+    $row = $agent->notifications()->first();
+    expect($row->type)->toBe(TicketAssigned::class);
+    expect($row->read_at)->toBeNull();
+    expect($row->notifiable_type)->toBe(User::class);
+    expect((int) $row->notifiable_id)->toBe($agent->user_id);
+    expect($row->data)->toBe([
+        'ticket_id' => $ticket->ticket_id,
+        'ticket_no' => 'TKT-N0001',
+        'title' => 'Printer on fire',
+        'priority' => 'high',
+        'assigned_by' => 'Ada Admin',
+        'reason' => 'Urgent',
+    ]);
+});
+
+test('notification is only visible to the recipient', function () {
+    $agent = User::factory()->agent()->create();
+    $other = User::factory()->agent()->create();
+
+    $agent->notify(new TicketAssigned(ticket($agent), User::factory()->admin()->create()));
+
+    expect($agent->unreadNotifications)->toHaveCount(1);
+    expect($other->notifications)->toHaveCount(0);
+});

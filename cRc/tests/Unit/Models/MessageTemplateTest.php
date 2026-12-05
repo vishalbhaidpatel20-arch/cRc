@@ -1,94 +1,71 @@
 <?php
 
-namespace Tests\Unit\Models;
+namespace Tests\Unit\Models\MessageTemplateTest;
 
 use App\Models\MessageTemplate;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Tests\TestCase;
 
-class MessageTemplateTest extends TestCase
+/** @return list<string> */
+function enumValues(string $column): array
 {
-    use RefreshDatabase;
+    $type = DB::selectOne(
+        'SELECT COLUMN_TYPE AS t FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?',
+        [DB::getDatabaseName(), 'message_templates', $column]
+    )->t;
+    preg_match_all("/'([^']*)'/", $type, $m);
 
-    /** @return list<string> */
-    private function enumValues(string $column): array
-    {
-        $type = DB::selectOne(
-            'SELECT COLUMN_TYPE AS t FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?',
-            [DB::getDatabaseName(), 'message_templates', $column]
-        )->t;
-        preg_match_all("/'([^']*)'/", $type, $m);
-
-        return $m[1];
-    }
-
-    public function test_categories_match_database_enum(): void
-    {
-        $this->assertSame($this->enumValues('category'), MessageTemplate::CATEGORIES);
-    }
-
-    public function test_channels_match_database_enum(): void
-    {
-        $this->assertSame($this->enumValues('channel'), MessageTemplate::CHANNELS);
-    }
-
-    public function test_placeholder_keys(): void
-    {
-        $this->assertSame(
-            ['name', 'company', 'ticket_no', 'ticket_title', 'agent_name'],
-            array_keys(MessageTemplate::PLACEHOLDERS)
-        );
-    }
-
-    public function test_every_placeholder_has_a_description(): void
-    {
-        foreach (MessageTemplate::PLACEHOLDERS as $key => $description) {
-            $this->assertNotSame('', trim($description), "placeholder $key");
-        }
-    }
-
-    public function test_token_wraps_key_in_double_braces(): void
-    {
-        $this->assertSame('{{name}}', MessageTemplate::token('name'));
-        $this->assertSame('{{ticket_no}}', MessageTemplate::token('ticket_no'));
-    }
-
-    public function test_token_of_every_placeholder_is_well_formed(): void
-    {
-        foreach (array_keys(MessageTemplate::PLACEHOLDERS) as $key) {
-            $this->assertSame('{{'.$key.'}}', MessageTemplate::token($key));
-        }
-    }
-
-    public function test_is_active_is_cast_to_boolean(): void
-    {
-        $active = MessageTemplate::factory()->create()->fresh();
-        $inactive = MessageTemplate::factory()->inactive()->create()->fresh();
-
-        $this->assertTrue($active->is_active);
-        $this->assertFalse($inactive->is_active);
-    }
-
-    public function test_table_key_and_timestamps_configuration(): void
-    {
-        $model = new MessageTemplate;
-
-        $this->assertSame('message_templates', $model->getTable());
-        $this->assertSame('template_id', $model->getKeyName());
-        $this->assertFalse($model->usesTimestamps());
-    }
-
-    public function test_fillable_attributes(): void
-    {
-        $this->assertSame(
-            ['name', 'category', 'channel', 'subject', 'body', 'is_active'],
-            (new MessageTemplate)->getFillable()
-        );
-    }
-
-    public function test_whatsapp_template_has_no_subject(): void
-    {
-        $this->assertNull(MessageTemplate::factory()->whatsapp()->create()->fresh()->subject);
-    }
+    return $m[1];
 }
+
+test('categories match database enum', function () {
+    expect(MessageTemplate::CATEGORIES)->toBe(enumValues('category'));
+});
+
+test('channels match database enum', function () {
+    expect(MessageTemplate::CHANNELS)->toBe(enumValues('channel'));
+});
+
+test('placeholder keys', function () {
+    expect(array_keys(MessageTemplate::PLACEHOLDERS))->toBe(['name', 'company', 'ticket_no', 'ticket_title', 'agent_name']);
+});
+
+test('every placeholder has a description', function () {
+    foreach (MessageTemplate::PLACEHOLDERS as $key => $description) {
+        $this->assertNotSame('', trim($description), "placeholder $key");
+    }
+});
+
+test('token wraps key in double braces', function () {
+    expect(MessageTemplate::token('name'))->toBe('{{name}}');
+    expect(MessageTemplate::token('ticket_no'))->toBe('{{ticket_no}}');
+});
+
+test('token of every placeholder is well formed', function () {
+    foreach (array_keys(MessageTemplate::PLACEHOLDERS) as $key) {
+        expect(MessageTemplate::token($key))->toBe('{{'.$key.'}}');
+    }
+});
+
+test('is active is cast to boolean', function () {
+    $active = MessageTemplate::factory()->create()->fresh();
+    $inactive = MessageTemplate::factory()->inactive()->create()->fresh();
+
+    expect($active->is_active)->toBeTrue();
+    expect($inactive->is_active)->toBeFalse();
+});
+
+test('table key and timestamps configuration', function () {
+    $model = new MessageTemplate;
+
+    expect($model->getTable())->toBe('message_templates');
+    expect($model->getKeyName())->toBe('template_id');
+    expect($model->usesTimestamps())->toBeFalse();
+});
+
+test('fillable attributes', function () {
+    expect((new MessageTemplate)->getFillable())->toBe(['name', 'category', 'channel', 'subject', 'body', 'is_active']);
+});
+
+test('whatsapp template has no subject', function () {
+    expect(MessageTemplate::factory()->whatsapp()->create()->fresh()->subject)->toBeNull();
+});
