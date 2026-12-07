@@ -21,7 +21,8 @@ Laravel 13, PHP 8.3, MariaDB, Blade, React + AG Grid (data grids), Pest (tests),
 ## Project layout
 
 - [`cRc/`](cRc): the Laravel application
-- [`project-scope.md`](project-scope.md), [`implementation-plan.md`](implementation-plan.md), [`tech-stack.md`](tech-stack.md): planning documents
+- [`project-scope.md`](project-scope.md), [`implementation-plan.md`](implementation-plan.md), [`tech-stack.md`](tech-stack.md): Support Desk planning documents
+- [`crm-implementation-plan.md`](crm-implementation-plan.md): plan for the CRM Desk module
 
 ## Requirements
 
@@ -38,7 +39,8 @@ cp .env.example .env
 php artisan key:generate
 ```
 
-Set `DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD` in `.env`, then:
+Create an empty database, then in `.env` set `DB_CONNECTION=mysql` (`.env.example` says `sqlite`, which this app cannot
+use) and uncomment `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD`. Then:
 
 ```bash
 php artisan migrate
@@ -47,8 +49,18 @@ npm run build        # the data grid (Vite + React + AG Grid); public/build is n
 php artisan serve
 ```
 
-Sample data: `cRc/database/sql/03_seed.sql` (every sample user's password is `password`).
+Sample data (every sample user's password is `password`; the admin is `anita@support.example`):
+
+```bash
+mysql -u root -p crc < database/sql/03_seed.sql    # use your database name
+```
+
 There is no public sign-up: admins create agent accounts.
+
+### If the tables show as long plain lists
+
+The data grid did not load. Either run `npm run build`, or, if `cRc/public/hot` exists while `npm run dev` is not
+running, delete that file. Then reload with Ctrl+F5.
 
 ## Background work
 

@@ -11,6 +11,7 @@ Internal support desk: a software company tracks its 10 client companies, the cl
 - Milestone 4 (conversation log and message templates): done.
 - Milestone 5 (admin dashboard: summary cards, unassigned queue with inline assign, workload per agent): done.
 - Next: Milestone 6 (deploy: EC2, backups, queue worker/scheduler).
+- CRM Desk: planned only (`../crm-implementation-plan.md`); `/crm` still shows sample data.
 
 ## Stack and conventions
 - Laravel 13, PHP 8.3+, plain Blade views (no Filament, no starter kit), MariaDB 10.4. `public/js/partial.js` needs no build; the data grid
@@ -288,6 +289,9 @@ Internal support desk: a software company tracks its 10 client companies, the cl
   mirrored in `database/sql/`); `telescope:prune --hours=48` runs daily from the scheduler on the dev PC. `TELESCOPE_ENABLED=false` in `.env` turns recording off.
 - Keep authorization in middleware/policies, not scattered in views. Hiding a button is not security.
 - Use the Write/Edit tools to create files; very large inline bash heredocs have failed in this environment.
+- Grid shows as a plain long table (and the sidebar scripts still work): check for a leftover `public/hot`. `npm run dev`
+  writes it and Laravel then loads assets from that dev server; if the server is not running, delete the file. On the dev PC
+  Docker holds port 5173, so Vite uses 5174.
 
 ## Database
 - Dev database `crc` (sample data in `database/sql/03_seed.sql`, all sample users use password `password`).

@@ -34,6 +34,8 @@ Factory defaults: `role=agent`, `all_companies=1`, `is_active=1`.
 
 ## 3b. Fixed values used by the earlier (non-E2E) feature tests
 
+Test counts written in the headings below may be old; section 6 has the current ones.
+
 These are single-feature tests in `tests/Feature/`. They use the same rules as section 2
 (`crc_test`, `RefreshDatabase`, factories, default password `password`).
 
@@ -114,7 +116,7 @@ These are single-feature tests in `tests/Feature/`. They use the same rules as s
 | Bad placeholders | `{{nickname}}` in body, `{{secret}}` in subject (both refused) |
 | Template list | `Live template` (agents see) vs `Retired template` (inactive, admins only) |
 
-### ContactPageTest (contact page redesign, follow-ups, modules; 26 tests)
+### ContactPageTest (contact page and modules; 16 tests)
 | Data | Value |
 |---|---|
 | Users | `Boss Admin` (random email), `Alice Agent`, `Bob Agent` (password `password`) |
@@ -123,8 +125,6 @@ These are single-feature tests in `tests/Feature/`. They use the same rules as s
 | Initials | `Rohan Shah` gives RS, `madonna` gives M, `  anna   bell   cole ` gives AB, empty gives ? |
 | History | `An earlier chat`; 17 rows for `Busy Bee` (shows "See all 17 conversations"); rows `WA row` (WhatsApp inbound, bug, yesterday 10:45) and `Meeting row` (meeting outbound, customization, 20 days ago) |
 | Template picker | `Hello tpl`, subject `Hi {{name}}`, body `Dear {{name}}, welcome.` for contact `Pat Picker` |
-| Follow-ups | summary `Talked about invoices.`, follow-up tomorrow (pending, assigned to the author); past date and `soon` rejected; a 500-character summary is shortened to 255 or less |
-| Dashboard | `Call Dora back` (due today, shown), `Future one`, `Bobs reminder`, `Already done thing` (all hidden), `Missed call` (3 days overdue, flagged) |
 | Modules admin | `Billing`, `Reports`, renamed to `Invoicing`; duplicate, empty and 101-character names rejected |
 
 ### AgentProfileTest (6 tests)
@@ -159,10 +159,10 @@ These are single-feature tests in `tests/Feature/`. They use the same rules as s
 | Data | Value |
 |---|---|
 | Agents | `Anna Agent`, `Ben Agent` (+ `Cara Agent`, `Dan Agent` for verdicts, a deactivated `Gone Agent`); time frozen at 12:00 so today/yesterday are stable |
-| Counts | Anna: 2 resolved today + 1 yesterday, 2 conversations today + 1 yesterday, 1 follow-up done today |
+| Counts | Anna: 2 resolved today + 1 yesterday, 2 conversations today + 1 yesterday |
 | Last 7 days | Anna: 1 ticket resolved 3 days ago and 1 conversation 5 days ago count in the week (`?days=7`), not in today; a conversation 9 days ago counts in neither |
-| Planned work | Anna: ticket due today and resolved, ticket due today open, follow-up due today pending = 1 of 3 (33%); a cancelled follow-up and a ticket due in 3 days do not count |
-| Verdicts | Anna overdue ticket + overdue follow-up = attention; Ben open work and no activity = idle; Cara open work and a conversation = on track; Dan nothing = free; order attention, idle, good, free |
+| Planned work | tickets due that day, completed when resolved |
+| Verdicts | Anna overdue ticket = attention; Ben open work and no activity = idle; Cara open work and a conversation = on track; Dan nothing = free; order attention, idle, good, free |
 | Past day | planned ticket still open = attention ("1 of 1 planned item was not completed"); done = "All planned work completed" |
 | Other | agents get 403, guests go to login; invalid or future date shows today; deactivated agents are left out; `resolved_at` is set on resolve and cleared on reopen |
 
@@ -178,7 +178,7 @@ These are single-feature tests in `tests/Feature/`. They use the same rules as s
 | Bar scale | Anna 4 open, Ben 2 open: widths 100% and 50% |
 | Return target | `from=dashboard` goes back to the dashboard; `from=https://evil.example/` is ignored (goes to the ticket) |
 | Agent privacy | `Queue secret title` and `Bens private ticket` must not appear on Anna's dashboard |
-| Follow-ups / conversations | one conversation 5 minutes ago (today), one 3 days ago; follow-ups: pending yesterday (overdue), done yesterday, pending today (not overdue) |
+| Conversations | one conversation 5 minutes ago (today), one 3 days ago |
 
 ### CompanyModalTest and PopupFormsTest (pop-up forms; 16 + 34 tests)
 | Data | Value |
@@ -201,7 +201,7 @@ These are single-feature tests in `tests/Feature/`. They use the same rules as s
 | Trigger | interactions at `2026-03-01 10:00:00`, `2026-03-05 09:30:00`, back-dated `2026-02-01 08:00:00` |
 | Schema guards | ticket `TKT-0001`, comment `orphan` (no author, must be rejected by `chk_tc_author`), duplicate email `dup@example.com` |
 
-#### Unit tests added for tickets, policies, follow-ups, interactions, templates and notifications (128 tests)
+#### Unit tests added for tickets, policies, interactions, templates and notifications
 | Data | Value |
 |---|---|
 | Fixed clock | `Carbon::setTestNow('2026-06-15 12:00:00')`, reset in `tearDown` |
@@ -211,7 +211,6 @@ These are single-feature tests in `tests/Feature/`. They use the same rules as s
 | Ticket overdue | due `2026-06-15 11:59:59` overdue, `12:00:01` not overdue, resolved with past date not overdue |
 | Visibility scope | two agents, one admin, one unassigned ticket; `actingAs` plus `$this->app['auth']->forgetGuards()` between users |
 | Policy | admin, assigned agent, other agent, unassigned ticket; `assign` is admin only |
-| Follow-up labels | now `2026-06-15`: due `06-15` today, `06-16` tomorrow, `06-14` yesterday, `2026-12-05` gives `on 5 Dec`, `2030-12-05` gives `on 5 Dec 2030` |
 | Interaction labels | `2026-06-15 08:05` gives `Today, 08:05`, `2026-06-14 23:59` gives `Yesterday, 23:59`, `2026-01-18` gives `18 Jan`, `2025-10-18` gives `18 Oct 2025`; channel `whatsapp` gives `WhatsApp` |
 | Initials | `Rohan Shah` RS, `Rohan` R, `Anna Beth Carter` AB, `Ünal Çelik` ÜÇ, empty or blank gives `?` |
 | Modules | `Billing`, `Invoicing`, `Reports` (listed alphabetically); profile birthday `1990-04-17`, language `Gujarati` |
@@ -221,7 +220,7 @@ These are single-feature tests in `tests/Feature/`. They use the same rules as s
 ### CalendarTest (calendar and plan reminders; 20 tests)
 
 `GET /calendar` (an icon next to the bell in the header, for admins and agents; it is no longer in the text menu): a Monday-first month grid with tickets by due date (overdue red,
-due amber; resolved and undated ones left out; agents only their own tickets), the user's follow-ups and their own plans, plus a day agenda and an
+due amber; resolved and undated ones left out; agents only their own tickets) and the user's own plans, plus a day agenda and an
 "Overdue now" list; bad `month` / `day` values fall back safely. Plans (`calendar_events`, owner-only: others get 404 on update/done/delete and never
 see them, admins included): created with a title, date, optional time or all day, a reminder (none, at the time, 5/10/15/30 min, 1/2 hours, 1 day
 before) and notes; the form is validated and a failed submit reopens the pop-up with its errors. Times are stored in UTC and shown in the viewer's
@@ -255,8 +254,7 @@ to their ticket list, not a 404. The live bell (20 s polling, toast, opening in 
 ### AccountDeletionTest (deleting agents = soft delete, admin restore; 15 tests)
 
 - An admin deletes an agent, or an agent deletes themselves with their password: `users.deleted_at` is set (SoftDeletes), the row
-  keeps name, email and phone, open tickets go back to the queue with an "Agent account deleted" history row, pending follow-ups
-  are cancelled; private plans and notifications are kept for a restore.
+  keeps name, email and phone, open tickets go back to the queue with an "Agent account deleted" history row; private plans and notifications are kept for a restore.
 - The deleted agent leaves the Users list (and appears under "Deleted agents" with a Restore button), cannot sign in and cannot
   be given a ticket; history (a resolved ticket, the contact's log) still shows them by name.
 - Restore (`PATCH /admin/users/{id}/restore`, admin only): clears `deleted_at`, sets `is_active`, the agent is back in the list and
@@ -335,7 +333,11 @@ notification rows straight away.
 
 ## 4. Manual-testing data (dev database `crc`)
 
-Loaded from `database/sql/03_seed.sql` after `php artisan migrate`. Not used by the automated tests.
+Loaded from `database/sql/03_seed.sql` after `php artisan migrate`. Not used by the automated tests. The numbers below
+describe the seed file; the live `crc` database may hold more rows added since.
+
+`database/sql/05_demo_team_progress.sql` names agents (Neel Trivedi, Harsh Parmar, Dev Solanki, Meera Chauhan) that are
+**not** in the seed, so it only has an effect where those agents were added by hand.
 
 The dataset has **11 users** (1 admin + 10 agents), **15 user-company grants**, **100 tickets** with **96 ticket
 assignments**, and exactly **20 rows in every other business table** (companies, product modules, contacts, contact
@@ -364,9 +366,7 @@ then load `database/sql/03_seed.sql`. This deletes any records entered by hand.
 
 ## Follow-up system removed (2026-11-28)
 
-FollowUpListTest, tests/Unit/Models/FollowUpTest and the follow-up cases in the other test classes were deleted with the
-feature (635 tests before, 595 after). Mentions of follow-ups in the sections above describe the old behaviour. The
-`follow_ups` table and its seed rows are kept but unused.
+The feature and its tests were deleted. The `follow_ups` table and its seed rows are kept but unused.
 
 ## Footer only on long pages
 
@@ -421,56 +421,90 @@ No controller validates inline; permission comes before validation (someone else
 
 ## 6. Test case index
 
-Suite total after Pest and removing the E2E journeys: **649 tests** (`vendor/bin/pest`). The per-file counts below are historical; the 19 E2E journeys were removed at the user's request (2026-12-05).
-Per-test names for the earlier feature tests: `php artisan test tests/Feature --testdox`.
+Suite total: **649 tests** (393 feature, 256 unit), counted on 7 December 2026. The 19 E2E journeys were removed at the
+user's request (2026-12-05). Test names: `php artisan test --testdox`.
 
-### Unit test classes (227)
-| Class | Tests | Folder |
-|---|---|---|
-| UserTest | 16 | tests/Unit/Models |
-| CompanyTest | 14 | tests/Unit/Models |
-| ContactTest | 17 | tests/Unit/Models |
-| EnsureUserHasRoleTest | 5 | tests/Unit/Middleware |
-| EnsureUserIsActiveTest | 6 | tests/Unit/Middleware |
-| FactoryTest | 12 | tests/Unit/Factories |
-| InteractionTriggerTest | 4 | tests/Unit/Database |
-| SchemaGuardTest | 13 | tests/Unit/Database |
-| TemplateRendererTest (Pest; placeholders: fill, unknown, no evaluation, variables) | 13 | tests/Unit/Services |
-| TicketTest | 32 | tests/Unit/Models |
-| TicketPolicyTest | 10 | tests/Unit/Policies |
-| TicketAssignmentTest | 7 | tests/Unit/Models |
-| FollowUpTest | 17 | tests/Unit/Models |
-| ProductModuleTest | 5 | tests/Unit/Models |
-| ContactProfileTest | 8 | tests/Unit/Models |
-| ContactRelationsTest (Contact::modules, initials) | 13 | tests/Unit/Models |
-| InteractionTest | 21 | tests/Unit/Models |
-| MessageTemplateTest | 10 | tests/Unit/Models |
-| TicketAssignedTest | 5 | tests/Unit/Notifications |
-| SendTicketAssignedNotificationTest | 5 | tests/Unit/Jobs |
-| SendTicketCompletedNotificationTest | 5 | tests/Unit/Jobs |
-| SendEventReminderNotificationTest | 3 | tests/Unit/Jobs |
+### Feature tests (`tests/Feature`)
+| File | Tests |
+|---|---|
+| AccountDeletionTest | 15 |
+| AdminDashboardTest | 22 |
+| AgentManagementTest | 10 |
+| AgentProfileTest | 6 |
+| AuthTest | 19 |
+| BackupDatabaseTest | 5 |
+| BreadcrumbTest | 3 |
+| CalendarTest | 20 |
+| CompanyContactTest | 25 |
+| CompanyModalTest | 16 |
+| ContactPageTest | 16 |
+| ContactReachTest | 7 |
+| CrmDashboardTest | 5 |
+| DashboardDesignTest | 8 |
+| FormRequestTest | 5 |
+| GlobalSearchTest | 6 |
+| HorizonDashboardTest | 2 |
+| InteractionTest | 29 |
+| ListFilterTest | 4 |
+| NotificationQueueTest | 7 |
+| NotificationTest | 13 |
+| PartialRefreshTest | 22 |
+| PinTest | 3 |
+| PopupFormsTest | 34 |
+| ProfileApprovalTest | 7 |
+| ProfileTest | 6 |
+| RecentPagesTest | 3 |
+| ResponsiveLayoutTest | 4 |
+| SetupTest | 4 |
+| SideMenuTest | 12 |
+| TeamProgressTest | 10 |
+| TelescopeDashboardTest | 2 |
+| TicketAssignmentTest | 14 |
+| TicketStatusFlowTest | 5 |
+| TicketStatusFromLogTest | 11 |
+| TicketVisibilityTest | 13 |
 
-Per-test names: `php artisan test tests/Unit --testdox`.
+### Unit tests (`tests/Unit`)
+| File | Tests |
+|---|---|
+| Database/InteractionTriggerTest | 4 |
+| Database/SchemaGuardTest | 13 |
+| Factories/FactoryTest | 12 |
+| Jobs/SendEventReminderNotificationTest | 3 |
+| Jobs/SendTicketAssignedNotificationTest | 5 |
+| Jobs/SendTicketCompletedNotificationTest | 5 |
+| Middleware/EnsureUserHasRoleTest | 5 |
+| Middleware/EnsureUserIsActiveTest | 6 |
+| Models/CompanyTest | 14 |
+| Models/ContactProfileTest | 8 |
+| Models/ContactRelationsTest | 13 |
+| Models/ContactTest | 17 |
+| Models/HasActiveFlagTest | 8 |
+| Models/InteractionTest | 19 |
+| Models/MessageTemplateTest | 10 |
+| Models/ProductModuleTest | 5 |
+| Models/TicketAssignmentTest | 7 |
+| Models/TicketTest | 32 |
+| Models/UserTest | 16 |
+| Notifications/TicketAssignedTest | 5 |
+| Policies/TicketPolicyTest | 10 |
+| Repositories/CompanyRepositoryTest | 6 |
+| Repositories/OtherRepositoriesTest | 7 |
+| Repositories/ProfileChangeRepositoryTest | 1 |
+| Repositories/TicketUserInteractionRepositoriesTest | 12 |
+| Services/TemplateRendererTest | 13 |
 
-### Milestone 3 feature tests (26)
-`TicketVisibilityTest` (13): agent list and URL isolation, search/filter leak checks, global scope, policy, dashboard counts, queue order, resolved filter, guests.
-`TicketAssignmentTest` (13): create (admin/agent), validation, assign, reassign, history rows, admin-only assign, assign form visibility, unassigned filter, notifications.
-Names: `php artisan test tests/Feature --testdox`.
+### What the less obvious files cover
 
-### Milestone 4 feature tests (28)
-`InteractionTest` (28): log from a ticket and from a contact, last-contacted trigger, ticket-link and contact-company rules, agents cannot link/log against tickets they cannot see, validation, author from session, append-only log, XSS escaping, log filters and visibility, template fill (ticket, contact, whatsapp, inactive, unknown), template admin vs agent, placeholder validation.
+- **TicketStatusFlowTest:** a status only moves forward; dropdowns, the edit form and the log form refuse a step back.
+- **BackupDatabaseTest** (mysqldump is faked): gzipped dump, password kept off the command line, no file after a failure,
+  14-day pruning, scheduled in production only.
+- **HasActiveFlagTest:** the `active()` / `inactive()` scopes, `isActive()` and `toggleActive()`.
+- **ProfileChangeRepositoryTest:** waiting requests are listed, counted, cancelled and claimed only once.
 
-### Contact page, follow-ups and modules (26)
-`ContactPageTest` (26): avatar initials, details, "Main contact" tag, module tags, "Prefers" line; log form above history; history count and link to the full log; row labels (WhatsApp, "Yesterday, 10:45"); templates embedded for the picker; read-only for agents; inactive contact hides the form; follow-up date creates a reminder (and its validation); follow-up tags (tomorrow, overdue, done); dashboard "Follow-ups due" and "Mark done" (owner or admin only); admin-only product modules; modules and best time saved from the contact form.
+## 7. Notes on page and repository tests
 
-### Dashboard feature tests (22)
-`AdminDashboardTest` (22): admin-only access, agent dashboard shows no team data, summary cards, conversations today and overdue follow-ups, empty system, queue content/order/cap, assign dropdown with load and without inactive agents, assign from the queue returns to the dashboard, return target cannot be hijacked, per-agent counts by priority, zero-load agents listed, ordering, overdue per agent, deactivated agents holding tickets flagged, admins not listed, bar scaling, links and the overdue filter.
-
-### Pop-up forms (50)
-`CompanyModalTest` (16) and `PopupFormsTest` (34): every "create" opens a pop-up on the list page you are on (companies, agents, contacts, tickets, templates) and an edit pop-up on the detail page (company, contact, ticket) or per row (templates). They check: the dialog and its fields are on the page (admins only, tickets also for agents), a successful save redirects back to the list with the new row highlighted and a flash message, the new row lands on the right page of a paginated list (companies and contacts by name, tickets by priority then age, ignoring resolved and other agents' tickets), a failed submit reopens only the pop-up that was submitted with the typed values and errors, `?new=1&company_id=` / `contact_id=` opens a pre-filled pop-up, no leak between several pop-ups on one page, and the stand-alone create/edit pages still work without JavaScript.
-
-
-### PartialRefreshTest (partial page refresh and data grid, auto search, pagination, footer, no table flash, all tables, users search; 20 tests)
+### PartialRefreshTest (partial page refresh and data grid, auto search, pagination, footer, no table flash, all tables, users search; 22 tests)
 
 `public/js/partial.js` sends forms and same-page links with `fetch()` and swaps only the `data-region` areas that changed. The tests cover the server side of that contract: the layout loads the script; logout and login forms carry `data-no-ajax`; every list page has a `results` area and a `flash` area; the admin dashboard has `cards`, `queue` and `workload`; the flash message arrives inside the flash area; a failed pop-up submit (followed through the redirect, like `fetch`) returns the dialog marked `data-open` with its errors, and a normal visit does not; `?new=1` marks the create pop-up open; the contact page keeps its `contact-side`, `log` and `conversations` areas even for an inactive contact. Links to other pages load in place too (only `<main>` is swapped, Back/Forward included). The list tables (companies, contacts, tickets, users, templates, conversations) carry `data-grid` (`<th data-flex="3">` asks for a wider column) and stay as plain tables without JavaScript; `resources/js/grid.jsx` (AG Grid, React) turns them into full-width sortable grids and re-mounts them when `partial.js` fires `partial:updated`. Filter bars have no Search/Filter button (it stays inside `<noscript>`), the search box is 250px wide, and `partial.js` applies the filters as you type (300 ms pause) or change a field. Each grid fills the window height and pages on screen with AG Grid's own pager (rows per page fit the screen and stretch to fill the box, so the grid and its pager are fully visible without scrolling); the server sends up to `config('crc.per_page')` rows (200; tests set 20) and only shows its Previous/Next bar when a list has more rows than that. Every page has a footer, below the fold (visible when you scroll down) (20 per page; users and templates included, and a newly created agent or template redirects to the page where it sits). No flash of the unpaginated table: each grid has a same-height placeholder (`grid-skeleton`, sized by `public/js/grid-size.js`), the raw table is hidden by CSS when JavaScript is on, the grid code is requested from `<head>` (second Vite entry `resources/js/grid.jsx`, pushed only on grid pages), and the grid mounts inside the placeholder. Every data table is a grid: the lists above, a company's contacts (full size, all of them), the Modules page, and small embedded grids with a fixed page size (`data-page-size`) for the dashboard cards (unassigned queue, workload, agent "Next up") and a ticket's assignment history. The Users list has a search bar like the other lists (name, email, phone or role; auto-search, "No users found." when empty). A ticket's details (Company, Raised by, Assigned to, Due, Created) are a two-column grid with a Detail/Value header (checked in `test_the_ticket_details_are_a_grid_with_every_field`). The browser behaviour itself is checked by hand.
 
@@ -479,12 +513,11 @@ Names: `php artisan test tests/Feature --testdox`.
 `listing` (status, search, active-contact count), `createWithCode` (CMP### from the new id), `contactsOf` (primary first),
 `pageOf` (list page of a name) and `update`. Data: companies and contacts from the factories, no seed data.
 
-### OtherRepositoriesTest (repository layer, phases 2 and 4; 9 tests)
-`tests/Unit/Repositories/OtherRepositoriesTest.php`: the Contact, MessageTemplate, FollowUp and CalendarEvent interfaces are bound.
+### OtherRepositoriesTest (repository layer, phases 2 and 4; 7 tests)
+`tests/Unit/Repositories/OtherRepositoriesTest.php`: the Contact, MessageTemplate and CalendarEvent interfaces are bound.
 Contacts: `listing` (company, status, search), `formCompanies` (active plus the current one), `createWithExtras` / `updateWithExtras`
 (single primary per company, modules, preferred time), `pageOf`. Templates: `listing` (channel, category, status; category sorts in enum
-order query, bug, ...) and `pageOf`. Follow-ups: `listing` (every filter, one agent or everyone, search), `pendingBetween`, `dueCount`,
-`markDone`, `overdueCount` (everyone), `dueForAgent`. Plans: `forUserBetween` (one owner only), `toggleDone`, `delete`. Data from factories, no seed data.
+order query, bug, ...) and `pageOf`. Plans: `forUserBetween` (one owner only), `toggleDone`, `delete`. Data from factories, no seed data.
 
 ### TicketUserInteractionRepositoriesTest (repository layer, phase 3; 12 tests)
 `tests/Unit/Repositories/TicketUserInteractionRepositoriesTest.php`: the User, Interaction and Ticket interfaces are bound.

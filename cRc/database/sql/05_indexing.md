@@ -17,6 +17,7 @@ MySQL/MariaDB can use an index left-to-right and stops at the first range column
 | `tickets (contact_id)` | Contact page ticket list; FK | Single equality. |
 | `tickets (status, due_at)` | Overdue tickets: `status <> 'resolved' AND due_at < NOW()` | `status` equality/filter first, `due_at` range last. |
 | `tickets (created_at)` | Newest-first lists, date reports | Sort/range on one column. |
+| `tickets (assigned_to, resolved_at)` | Team progress: what an agent resolved on a day | Agent equality, then the date range. |
 | `FULLTEXT tickets (title, description)` | Ticket search with `MATCH ... AGAINST` | Both columns searched together. |
 | `ticket_assignments (ticket_id, assigned_at)` | Q7 history, already time-ordered | `ticket_id` equality, `assigned_at` is the `ORDER BY`, so no filesort. |
 | `ticket_comments (ticket_id, created_at)` | Comment thread of a ticket, oldest first | Same pattern as above. |
@@ -25,11 +26,17 @@ MySQL/MariaDB can use an index left-to-right and stops at the first range column
 | `interactions (ticket_id)` | Conversations of a ticket; FK | Single equality. |
 | `interactions (interaction_at)` | Daily log across all agents | Range on time only. |
 | `FULLTEXT interactions (summary)` | Search conversation text | One text column. |
-| `follow_ups (assigned_to, status, due_date)` | Q10 | Two equalities (`assigned_to`, `status`) then the range `due_date <= today`. Putting `due_date` earlier would stop the index at the range. |
+| `follow_ups (assigned_to, status, due_date)` | Q10 (the app no longer uses this table) | Two equalities (`assigned_to`, `status`) then the range `due_date <= today`. Putting `due_date` earlier would stop the index at the range. |
 | `contact_modules (module_id)` | Q4 "who uses module X" | The PK `(contact_id, module_id)` serves contact -> modules; this reverse index serves module -> contacts. |
 | `user_companies (company_id)` | "Which agents can see company X" | The PK `(user_id, company_id)` serves user -> companies; this serves the reverse. |
+| `calendar_events (user_id, start_at)` | A user's plans in a month | Owner equality, then the date range. |
+| `calendar_events (status, reminded_at, start_at)` | Finding reminders that are due | Two filters, then the time range. |
+| `profile_change_requests (status, created_at)` | Admin's waiting list | Status equality, sorted by time. |
+| `profile_change_requests (user_id, status)` | An agent's own waiting request | Both are equalities. |
 
 ## EXPLAIN results (sample data)
+
+These were run on an earlier, smaller sample (8 tickets); the seed now has 100.
 
 | Query | Result |
 |---|---|

@@ -1,25 +1,33 @@
-# Tech Stack: Client Support Desk
+# Tech Stack: Client Support Desk (cRc)
 
-| Layer | Choice | Why |
-|-------|--------|-----|
-| Language | PHP 8.2+ | Required by current Laravel |
-| Framework | **Laravel** (latest) | Existing skill and plan; migrations, policies, notifications built in |
-| Admin UI | **Filament** (panel `admin`) | Login, user management, tables and forms without hand-building them |
-| Database | **MySQL** | Supports `FIELD()` priority ordering and the `idx_assignee_status (assigned_to, status)` index |
-| Authorization | Laravel global scope + Policy (`TicketPolicy`) | Agent-only visibility enforced in one place, including search and reports |
-| Notifications | Laravel database notifications, plus mail as an option | "New assignment" alert |
-| Local dev | Laravel Herd (PHP, Composer, server) + MySQL (Herd or XAMPP) | Fast setup on Windows |
-| Package manager | Composer | |
-| Hosting | **AWS EC2** (Nginx, PHP-FPM, MySQL or RDS) | Planned deployment target |
-| Backups | Scheduled `mysqldump` to S3, or RDS snapshots | Protect client data |
-| Testing | Pest or PHPUnit | Test the visibility rule and policy |
-| Version control | Git + GitHub | |
+| Layer | Choice | Notes |
+|-------|--------|-------|
+| Language | PHP 8.3+ | |
+| Framework | **Laravel 13** | Migrations, policies, notifications, queues |
+| Pages | **Blade** templates with CSS in the layout | No Filament and no starter kit |
+| Browser scripts | Plain JavaScript in `public/js` | No build step; every form and link also works without it |
+| Data tables | **React + AG Grid**, built by Vite | Only `resources/js/grid.jsx`; run `npm run build` |
+| Database | **MariaDB 10.4** | Trigger, CHECK and FULLTEXT indexes (cannot run on SQLite) |
+| Authorization | Global scopes + policies | One place for the agent visibility rule |
+| Notifications | Laravel database notifications, sent by queued jobs | In-app only |
+| Queue | Database queue on the dev PC; Redis + **Horizon** on the server | |
+| Debugging | **Telescope** (dev only, admins) | |
+| Local dev | PHP and Composer (Herd), XAMPP MariaDB, Windows Task Scheduler for the worker | |
+| Hosting | **AWS EC2** (Nginx, PHP-FPM, MariaDB or RDS) | Planned, not deployed yet |
+| Backups | `php artisan crc:backup-db` (gzipped mysqldump) | Copy to S3 still to do |
+| Testing | **Pest 4** | Separate `crc_test` database |
+| Version control | Git + GitHub | Repository root is `CDM/` |
 
 ## Key design rules
-- Role stored on `users.role` (`admin` or `agent`), plus `is_active`.
-- Visibility rule lives only in the `Ticket` global scope and `TicketPolicy`.
-- Ticket queue is ordered by priority, then `created_at`.
+- Role is stored on `users.role` (`admin` or `agent`), plus `is_active`.
+- Agents' access comes from their assigned tickets: `Ticket` scope and `TicketPolicy`, and `App\Support\AgentAccess`
+  for companies, contacts and conversations.
+- Users, companies and contacts are never hard-deleted.
+- Forms are checked by Form Requests; data is read and written through repositories.
+- The ticket queue is ordered by priority, then age.
 - Secrets live in `.env`, never in git.
 
 ## Core tables
-`users`, `companies`, `contacts`, `tickets`, `ticket_history`, `interactions`, `message_templates`, `user_companies`, `notifications`.
+`users`, `companies`, `contacts`, `contact_profiles`, `product_modules`, `contact_modules`, `user_companies`,
+`tickets`, `ticket_assignments`, `ticket_comments`, `interactions`, `message_templates`, `notifications`,
+`calendar_events`, `profile_change_requests`. (`follow_ups` is kept for old data but not used.)

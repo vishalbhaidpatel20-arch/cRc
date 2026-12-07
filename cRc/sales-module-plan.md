@@ -2,6 +2,9 @@
 
 Status: draft for review. Nothing is built yet.
 
+Note: this overlaps `../crm-implementation-plan.md` (CRM Desk: leads, accounts, contacts, deals). The two use different
+table names (`sales_*` and `crm_*`), access rules and pipeline stages. Choose one before building either.
+
 ## 1. Goal
 A complete, **self-contained** sales module with the features a sales team normally needs, from the first enquiry to a
 won order and its reporting.
@@ -86,7 +89,7 @@ Each one is finished and tested before the next.
 
 ## 9. Tests
 Salesperson sees only their own records (guessed URL is a 404), lead conversion, stage rules, quotation totals and
-rounding, quotation versions, reports, and the new routes in `SecurityJourneyTest`.
+rounding, quotation versions, reports, and for each new route that guests are sent to login and the wrong role is refused.
 
 ## 10. Please confirm
 1. Is the phase order right, and is any feature in the table not needed?
