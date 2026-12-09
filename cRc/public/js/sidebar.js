@@ -213,7 +213,7 @@
         if (!menu) { return; }
         if (narrow()) { menu.style.maxHeight = ''; return; }
         var head = document.querySelector('header');
-        var top = head ? head.getBoundingClientRect().bottom : 65;
+        var top = head ? head.getBoundingClientRect().bottom : 56;
         var room = window.innerHeight - top;
         var foot = document.querySelector('footer.site');
         if (foot && foot.offsetParent !== null) { room = Math.min(room, foot.getBoundingClientRect().top - top); }

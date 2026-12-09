@@ -22,7 +22,7 @@
 @error('title')<div class="error">{{ $message }}</div>@enderror
 
 <label>Description</label>
-<textarea name="description" rows="5" style="width:100%;padding:.5rem;border:1px solid #cbd2d9;border-radius:6px;margin:.3rem 0 .6rem">{{ old('description', $ticket->description) }}</textarea>
+<textarea name="description" rows="5">{{ old('description', $ticket->description) }}</textarea>
 
 <label>Type</label>
 <select name="topic">

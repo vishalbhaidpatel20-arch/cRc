@@ -27,5 +27,5 @@
 @if($err('subject'))<div class="error">{{ $err('subject') }}</div>@endif
 
 <label>Message *</label>
-<textarea name="body" rows="7" required maxlength="5000" style="width:100%;padding:.5rem;border:1px solid #cbd2d9;border-radius:6px;margin:.3rem 0 .6rem">{{ $val('body') }}</textarea>
+<textarea name="body" rows="7" required maxlength="5000">{{ $val('body') }}</textarea>
 @if($err('body'))<div class="error">{{ $err('body') }}</div>@endif

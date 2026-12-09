@@ -43,5 +43,5 @@
 @if($err('remind_minutes'))<div class="error">{{ $err('remind_minutes') }}</div>@endif
 
 <label>Notes</label>
-<textarea name="notes" rows="3" maxlength="2000" placeholder="Anything you want to remember (optional)" style="width:100%;padding:.5rem;border:1px solid #cbd2d9;border-radius:6px;margin:.3rem 0 .6rem">{{ $val('notes', $event->notes) }}</textarea>
+<textarea name="notes" rows="3" maxlength="2000" placeholder="Anything you want to remember (optional)">{{ $val('notes', $event->notes) }}</textarea>
 @if($err('notes'))<div class="error">{{ $err('notes') }}</div>@endif

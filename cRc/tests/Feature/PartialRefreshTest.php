@@ -181,7 +181,7 @@ test('every page has the footer', function () {
     $admin = User::factory()->admin()->create();
 
     $this->actingAs($admin)->get(route('companies.index'))
-        ->assertSee('<footer class="site">', false)->assertSee('Customer Relationship Console');
+        ->assertSee('<footer class="site">', false)->assertSee('Every client, ticket and conversation in one place.');
 
     auth()->logout();
     $this->get('/login')->assertSee('<footer class="site">', false);

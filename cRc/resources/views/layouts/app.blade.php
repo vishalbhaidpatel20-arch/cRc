@@ -13,14 +13,15 @@
         body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f4f6f8;color:#1f2933;min-height:100vh;display:flex;flex-direction:column}
         /* The navbar stays at the top while the page scrolls; anchors stop below it */
         html{scroll-padding-top:76px}
-        header{position:sticky;top:0;z-index:50;flex-shrink:0;background:linear-gradient(90deg,#0b1f4d 0%,#12307a 55%,#1F1A5C 100%);color:#1F1A5C;padding:0 1.5rem 0 .75rem;height:65px;display:flex;justify-content:space-between;align-items:center}   /* no coloured line under the navbar (user's request, both desks) */
+        header{position:sticky;top:0;z-index:50;flex-shrink:0;background:linear-gradient(90deg,#0b1f4d 0%,#12307a 55%,#1F1A5C 100%);color:#1F1A5C;padding:0 1.5rem 0 .75rem;height:56px;display:flex;justify-content:space-between;align-items:center}   /* no coloured line under the navbar (user's request, both desks) */
         header .who{font-size:.9rem;color:#fff}
         .user-btn{display:flex;align-items:center;gap:.45rem;background:transparent;border:0;color:#fff;font:inherit;font-size:.9rem;cursor:pointer;border-radius:999px;padding:.2rem .6rem .2rem .25rem;margin-left:.4rem;transition:background .15s}
         .user-btn:hover{background:#ffffff26}
         .u-ava{display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;width:36px;height:36px;border-radius:50%;overflow:hidden;background:#e4e8fb;color:#2b2f77;font-weight:700;font-size:.85rem;vertical-align:middle}
         .u-ava.big{flex-basis:52px;width:52px;height:52px;font-size:1.15rem}
         .u-ava img,.avatar.has-photo img{width:100%;height:100%;object-fit:cover;border-radius:50%}
-        .user-menu{position:fixed;inset:70px 12px auto auto;margin:0;width:min(320px,calc(100vw - 24px));max-height:calc(100dvh - 84px);overflow-y:auto;border:1px solid #e8eaf0;border-radius:10px;padding:1rem 1.1rem;background:#fff;color:#3e4a5b;box-shadow:0 16px 40px #0b1f4d2e}
+        header .u-ava{flex-basis:32px;width:32px;height:32px;font-size:.85rem}
+        .user-menu{position:fixed;inset:61px 12px auto auto;margin:0;width:min(320px,calc(100vw - 24px));max-height:calc(100dvh - 75px);overflow-y:auto;border:1px solid #e8eaf0;border-radius:10px;padding:1rem 1.1rem;background:#fff;color:#3e4a5b;box-shadow:0 16px 40px #0b1f4d2e}
         .um-head{display:flex;gap:.8rem;align-items:center;background:#f6f7f9;border-radius:6px;padding:.8rem .9rem}
         .um-head div{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:.15rem;overflow-wrap:anywhere}
         .um-head b{color:#2b3445;font-size:1.02rem}
@@ -37,7 +38,7 @@
         .um-out{padding-top:.5rem;margin:0}
         .um-out button{width:100%;background:transparent;border:0;cursor:pointer;text-align:left}
         @media (max-width:899px){.user-name{display:none}}
-        .logo{height:48px;width:48px;display:block;border:2px solid #fff;border-radius:14px}
+        .logo{height:42px;width:42px;display:block;border:2px solid #fff;border-radius:12px}
         /* Dancing letters (partials/logo): a short dance every 6 seconds, non-stop while the pointer is on the logo */
         .logo-dance .ld{transform-box:fill-box;transform-origin:50% 100%;animation:crc-dance 6s ease-in-out infinite}
         .logo-dance .ld-2{animation-delay:.12s}
@@ -54,13 +55,13 @@
         nav a.brand:hover{text-decoration:none}
         nav{display:flex;align-items:center}
         /* Global search beside the logo (partials/global-search, js/search.js): searches only the module being used */
-        .gsearch{position:relative;display:flex;align-items:center;width:min(420px,34vw);height:40px;margin-right:1rem;padding:0 .4rem 0 .35rem;border-radius:12px;background:#ffffff1a;border:1px solid #ffffff33;transition:background .15s,border-color .15s,box-shadow .15s}
+        .gsearch{position:relative;display:flex;align-items:center;width:min(340px,28vw);height:34px;margin-right:1rem;padding:0 .4rem 0 .3rem;border-radius:10px;background:#ffffff1a;border:1px solid #ffffff33;transition:background .15s,border-color .15s,box-shadow .15s}
         .gsearch:focus-within{background:#ffffff2e;border-color:#ffffff80;box-shadow:0 0 0 3px #ffffff26}
-        .gs-mod{flex:none;padding:.18rem .55rem;border-radius:8px;font-size:.72rem;font-weight:700;letter-spacing:.02em;background:#ffffff26;color:#fff}
+        .gs-mod{flex:none;padding:.12rem .5rem;border-radius:7px;font-size:.68rem;font-weight:700;letter-spacing:.02em;background:#ffffff26;color:#fff}
         /* the tag colour follows <html data-module> (a class on the form would go stale: partial.js copies only its inside) */
         html[data-module=crm] .gs-mod{background:#f06292}
         .gs-glass{flex:none;margin:0 .35rem 0 .55rem;color:#ffffffb3}
-        .gsearch input[type=search]{flex:1;min-width:0;height:100%;padding:0;border:0;background:none;color:#fff;font:inherit;font-size:.9rem;outline:none}
+        .gsearch input[type=search]{flex:1;min-width:0;height:100%;padding:0;border:0;background:none;color:#fff;font:inherit;font-size:.85rem;outline:none}
         .gsearch input[type=search]::placeholder{color:#ffffffa6}
         .gs-drop{position:absolute;top:calc(100% + 8px);left:0;width:min(480px,calc(100vw - 1.5rem));max-height:min(70vh,520px);overflow-y:auto;overscroll-behavior:contain;padding:.4rem;background:#fff;border:1px solid #e3e9f5;border-radius:14px;box-shadow:0 20px 44px -14px #12307a59;z-index:70;color:#1f2933}
         .gs-drop[hidden]{display:none}
@@ -87,13 +88,13 @@
         main{width:100%;max-width:960px;margin:2rem auto;padding:0 1rem;flex:1 0 auto}
         /* No forced minimum height: a page with little content does not scroll, and the footer rests at the bottom of the
            screen (body is a column at least 100vh tall and .app-body takes the spare room). Longer pages scroll as usual. */
-        footer.site{flex:0 0 auto;background:linear-gradient(90deg,#0b1f4d 0%,#12307a 55%,#1F1A5C 100%);color:#fff;padding:1rem 1.5rem;font-size:.85rem}
+        footer.site{flex:0 0 auto;background:linear-gradient(90deg,#0b1f4d 0%,#12307a 55%,#1F1A5C 100%);color:#fff;padding:.45rem 1.5rem;font-size:.8rem}
         /* One-table list pages have no footer (the marker is inside the page content, so it follows in-place navigation). Other pages:
            js/footer.js hides it when the content fits the screen. */
         body:has(main [data-no-footer]) footer.site{display:none}
-        footer.site .f-row{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;flex-wrap:wrap}
-        footer.site .f-brand{display:flex;align-items:center;gap:.9rem}
-        footer.site .f-brand .f-logo{width:48px;height:48px;flex:none;display:block;border:2px solid #fff;border-radius:14px}
+        footer.site .f-row{display:flex;align-items:center;justify-content:center;gap:.4rem 1rem}
+        footer.site .f-brand{display:flex;align-items:center;justify-content:center;gap:.8rem}
+        footer.site .f-brand .f-logo{width:42px;height:42px;flex:none;display:block;border:2px solid #fff;border-radius:12px}
         /* CRM Desk pages wear the CRM pink (user's request): navbar, cRc logo and footer. <html data-module> is set by the
            server and, after in-place navigation, from the #module-theme marker by public/js/sidebar.js. */
         html[data-module=crm] header,html[data-module=crm] footer.site{background:linear-gradient(90deg,#4a1240 0%,#8e1f63 55%,#b0267a 100%)}
@@ -139,9 +140,10 @@
         html[data-module=crm] footer.site .f-copy{color:#f7c6dc}
         html[data-module=crm] header .bell-btn{border-color:#ff9cc6}
         header,footer.site{transition:background .3s}
-        footer.site .f-name{color:#fff;font-weight:700;font-size:1.05rem}
-        footer.site .f-tag{color:#9dc2ff;font-size:.8rem;margin-top:.1rem}
-        footer.site .f-copy{font-size:.8rem;color:#b7cdf5}
+        footer.site .f-name{color:#fff;font-weight:700;font-size:.9rem}
+        footer.site .f-tag{color:#9dc2ff;font-size:.75rem;margin-top:0}
+        footer.site .f-text{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:.1rem}
+        footer.site .f-copy{font-size:.75rem;color:#b7cdf5}
         /* Pages with a data grid, and the dashboards, use the full width of the window */
         main:has(.grid-skeleton:not([data-page-size])),main:has(table[data-grid]:not([data-page-size])),main:has(.grid-host:not([data-page-size])),main:has(.dash-hero),main:has(.contact-grid){max-width:none;padding:0 1.5rem}
         .grid-host{width:100%;margin-top:1rem;--ag-font-size:14px;border-radius:12px;box-shadow:0 1px 3px #12307a14,0 6px 18px #12307a0f}
@@ -290,6 +292,41 @@
         dialog.modal{border:0;border-radius:14px;padding:1.3rem 1.4rem;width:min(520px,92vw);max-height:92vh;overflow-y:auto;box-shadow:0 20px 60px #0004;color:inherit}
         dialog.modal.wide{width:min(640px,94vw)}
         dialog.modal::backdrop{background:#1f1a5c66}
+        /* Pop-up forms (the modal component, class .fm): gradient header with an icon, soft fields, sticky footer. Same look for every create/edit form. */
+        dialog.modal.fm{padding:0;width:min(560px,94vw);max-height:90vh;max-height:90dvh;overflow:hidden;border-radius:20px;box-shadow:0 30px 80px -10px #0b1f4d80,0 0 0 1px #ffffff22}
+        dialog.modal.fm.wide{width:min(680px,94vw)}
+        dialog.modal.fm::backdrop{background:#0b1f4d8c;backdrop-filter:blur(3px)}
+        dialog.modal.fm[open]{display:block;animation:fm-in .28s cubic-bezier(.2,.8,.2,1)}
+        @keyframes fm-in{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+        dialog.modal.fm > form.f{display:flex;flex-direction:column;max-height:90vh;max-height:90dvh;margin:0}
+        .fm .fm-head{position:relative;overflow:hidden;flex:none;display:flex;align-items:center;gap:.9rem;padding:1.15rem 1.4rem;color:#fff;background:linear-gradient(120deg,#0b1f4d 0%,#12307a 55%,#5B4BDB 100%)}
+        .fm .fm-head::before{content:"";position:absolute;right:-30px;top:-50px;width:150px;height:150px;border-radius:50%;background:#ffffff14}
+        .fm .fm-head::after{content:"";position:absolute;right:60px;bottom:-60px;width:100px;height:100px;border-radius:50%;background:#ffffff0d}
+        html[data-module=crm] .fm .fm-head{background:linear-gradient(120deg,#4a1240 0%,#8e1f63 55%,#D6336C 100%)}
+        .fm .fm-ic{position:relative;z-index:1;flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:#ffffff26;border:1px solid #ffffff47;box-shadow:inset 0 1px 0 #ffffff33}
+        .fm .fm-ttl{position:relative;z-index:1;flex:1;min-width:0}
+        .fm .fm-ttl h3{margin:0;font-size:1.2rem;font-weight:700;color:#fff;line-height:1.25}
+        .fm .fm-ttl p{margin:.15rem 0 0;font-size:.8rem;color:#cfdcff}
+        .fm .fm-head .modal-x{position:relative;z-index:1;flex:none;display:grid;place-items:center;width:34px;height:34px;padding:0;border-radius:50%;background:#ffffff26;color:#fff;font-size:1.3rem;transition:background .15s,transform .15s}
+        .fm .fm-head .modal-x:hover{background:#ffffff4d;transform:rotate(90deg)}
+        .fm .fm-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:1.2rem 1.4rem .3rem;scrollbar-width:thin}
+        .fm .fm-body label{display:block;margin:.1rem 0 0;font-size:.8rem;font-weight:600;letter-spacing:.01em;color:#34457a}
+        .fm .fm-body input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]),.fm .fm-body select,.fm .fm-body textarea{display:block;width:100%;box-sizing:border-box;margin:.3rem 0 .9rem;padding:.62rem .8rem;font:inherit;font-size:.93rem;color:#1f2933;background:#f6f8fe;border:1.5px solid #dbe3f3!important;border-radius:11px!important;transition:border-color .15s,box-shadow .15s,background .15s}
+        .fm .fm-body textarea{min-height:96px;resize:vertical;line-height:1.5}
+        .fm .fm-body input:hover,.fm .fm-body select:hover,.fm .fm-body textarea:hover{border-color:#b9c7e6!important}
+        .fm .fm-body input:focus,.fm .fm-body select:focus,.fm .fm-body textarea:focus{outline:none;background:#fff;border-color:#5B4BDB!important;box-shadow:0 0 0 4px #5b4bdb24}
+        html[data-module=crm] .fm .fm-body :is(input,select,textarea):focus{border-color:#D6336C!important;box-shadow:0 0 0 4px #d6336c22}
+        .fm .fm-body input::placeholder,.fm .fm-body textarea::placeholder{color:#9aa8c4}
+        .fm .fm-body .error{margin:-.55rem 0 .9rem;padding:.3rem .6rem;border-radius:8px;background:#fdecec;color:#b42318;font-size:.78rem}
+        .fm .fm-body p.muted{margin:0 0 .9rem;padding:.5rem .75rem;border-radius:10px;background:#f1f5ff;color:#52628a;font-size:.84rem}
+        .fm .modal-foot{flex:none;margin:0;padding:.85rem 1.4rem;gap:.6rem;background:#f6f8fe;border-top:1px solid #e3e9f5}
+        .fm .modal-foot .btn{padding:.55rem 1.3rem;border-radius:11px;font-weight:600;font-size:.9rem;transition:transform .12s,box-shadow .15s,background .15s}
+        .fm .modal-foot .btn:not(.outline){background:linear-gradient(135deg,#5B4BDB,#1F1A5C);box-shadow:0 6px 14px -4px #5b4bdb88}
+        .fm .modal-foot .btn:not(.outline):hover{transform:translateY(-1px);box-shadow:0 10px 18px -6px #5b4bdbaa}
+        .fm .modal-foot .btn.outline{border:1.5px solid #cdd7ee;color:#34457a}
+        .fm .modal-foot .btn.outline:hover{background:#eef2fc}
+        html[data-module=crm] .fm .modal-foot .btn:not(.outline){background:linear-gradient(135deg,#f06292,#D6336C);box-shadow:0 6px 14px -4px #d6336c88}
+        @media (prefers-reduced-motion:reduce){dialog.modal.fm[open]{animation:none}.fm .fm-head .modal-x:hover{transform:none}}
         /* My profile: the /account page and the header pop-up */
         .me{max-width:34rem;margin:0 auto}
         .me .card{padding:0;overflow:hidden}
@@ -329,7 +366,7 @@
         /* Notification bell (partials/notification-bell.blade.php, js/notifications.js) */
         .hright{display:flex;align-items:center;gap:1rem}
         .bell{position:relative}
-        header .bell-btn{position:relative;display:flex;align-items:center;justify-content:center;width:38px;height:38px;border:1px solid #6aa7ff;border-radius:50%;background:transparent;color:#fff;padding:0;margin:0;text-decoration:none;transition:background .15s,color .15s,border-color .15s,box-shadow .15s}
+        header .bell-btn{position:relative;display:flex;align-items:center;justify-content:center;width:34px;height:34px;border:1px solid #6aa7ff;border-radius:50%;background:transparent;color:#fff;padding:0;margin:0;text-decoration:none;transition:background .15s,color .15s,border-color .15s,box-shadow .15s}
         header .bell-btn:hover{background:#ffffff26;color:#fff;border-color:#fff;text-decoration:none}
         .hright{gap:.6rem}
         .hright .who{margin-left:.5rem}
@@ -445,7 +482,7 @@
         .app-body > main{flex:1 1 0;min-width:0}
         /* 88px rail: a little wider than the header logo column (72px) so the tiles have room */
         /* The sidebar scrolls on its own and never moves the page (overscroll-behavior; sidebar.js also keeps the wheel in it). */
-        .side-menu{position:sticky;top:65px;max-height:calc(100vh - 65px);overflow-y:auto;overscroll-behavior:contain;overflow-x:hidden;scrollbar-width:none;background:#f9fbff;border-right:1px solid #e3e9f5;box-sizing:border-box;flex:0 0 88px;width:88px;padding:.6rem 0;align-self:flex-start;display:flex;flex-direction:column;align-items:center;gap:.35rem;z-index:40}
+        .side-menu{position:sticky;top:56px;max-height:calc(100vh - 56px);overflow-y:auto;overscroll-behavior:contain;overflow-x:hidden;scrollbar-width:none;background:#f9fbff;border-right:1px solid #e3e9f5;box-sizing:border-box;flex:0 0 88px;width:88px;padding:.6rem 0;align-self:flex-start;display:flex;flex-direction:column;align-items:center;gap:.35rem;z-index:40}
         /* The rail never moves while scrolling: the sticky box is only as tall as its buttons (a full-height one gets pushed up
            by the footer at the end of the page), and .app-body paints the full-height strip behind it. */
         .app-body:has(> .side-menu){background:linear-gradient(#e3e9f5,#e3e9f5) calc(var(--side-w) - 1px) 0/1px 100% no-repeat,linear-gradient(#f9fbff,#f9fbff) 0 0/var(--side-w) 100% no-repeat}
@@ -487,7 +524,7 @@
         /* The fold button sits on the sidebar's top corner, half over its right edge (user's drawing). Fixed, because the
            sidebar scrolls inside itself and would clip anything sticking out; it follows --side-w as the rail folds. */
         @media (min-width:861px){
-            .side-top .side-fold{position:fixed;top:calc(65px + 1.05rem);left:calc(var(--side-w) - 14px);z-index:46;flex:none;width:28px;height:28px;margin:0;border-radius:50%;box-shadow:0 2px 8px #12307a2e;transition:left .26s cubic-bezier(.4,0,.2,1),background .15s}
+            .side-top .side-fold{position:fixed;top:calc(56px + 1.05rem);left:calc(var(--side-w) - 14px);z-index:46;flex:none;width:28px;height:28px;margin:0;border-radius:50%;box-shadow:0 2px 8px #12307a2e;transition:left .26s cubic-bezier(.4,0,.2,1),background .15s}
             .side-top .side-fold svg{width:14px;height:14px}
             .side-top{margin-right:1.15rem}   /* room for the corner button */
         }
@@ -586,26 +623,26 @@
         .module-logo{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:14px;color:#fff;transition:transform .15s}
         /* The "Recent" panel behind the header logo (partials/recent): visited pages as chips in one row */
         /* The slide-out strip under the navbar (used by the "Recent" panel behind the header logo, a native popover) */
-        .side-panel{position:fixed;inset:65px 0 auto 0;width:auto;margin:0;border:0;border-bottom:1px solid #e3e9f5;border-radius:0 0 12px 0;padding:.4rem 1rem;background:#fff;color:inherit;max-height:calc(100vh - 65px);overflow:hidden;box-shadow:0 8px 18px #12307a1f;clip-path:inset(0 0 100% 0);transition:clip-path .28s ease,overlay .28s allow-discrete,display .28s allow-discrete;z-index:60}
+        .side-panel{position:fixed;inset:56px 0 auto 0;width:auto;margin:0;border:0;border-bottom:1px solid #e3e9f5;border-radius:0 0 12px 0;padding:.25rem .9rem;background:#fff;color:inherit;max-height:calc(100vh - 56px);overflow:hidden;box-shadow:0 8px 18px #12307a1f;clip-path:inset(0 0 100% 0);transition:clip-path .28s ease,overlay .28s allow-discrete,display .28s allow-discrete;z-index:60}
         .side-panel:popover-open{display:flex;align-items:center;gap:1rem;clip-path:inset(0 0 -40px 0)}
         @starting-style{.side-panel:popover-open{clip-path:inset(0 0 100% 0)}}
-        .side-panel-head{flex:none;color:#1F1A5C;font-size:.82rem}
-        .side-panel-head{display:flex;flex-direction:column;align-items:flex-start;gap:.3rem}
+        .side-panel-head{flex:none;color:#1F1A5C;font-size:.76rem}
+        .side-panel-head{display:flex;flex-direction:column;align-items:flex-start;gap:.15rem}
         .recent-tabs{display:inline-flex;padding:2px;border-radius:8px;background:#e9edf7}
-        .recent-tabs button{padding:.15rem .5rem;border:0;border-radius:6px;background:none;color:#52606d;font:inherit;font-size:.72rem;font-weight:600;cursor:pointer;white-space:nowrap}
+        .recent-tabs button{padding:.1rem .45rem;border:0;border-radius:6px;background:none;color:#52606d;font:inherit;font-size:.68rem;font-weight:600;cursor:pointer;white-space:nowrap}
         .recent-tabs button.on{background:#fff;color:#1F1A5C;box-shadow:0 1px 3px #12307a22}
         .recent-tabs button[data-recent-tab=crm].on{color:#b0267a}
         .recent-home-crm{background:#D6336C;border-color:#D6336C}
         .recent-home-crm:hover{background:#b0267a}
         .recent-home[hidden]{display:none}
         #recent-panel{left:0}   /* right under the logo, so the pointer can move straight down into it */
-        .recent-row{flex:1;min-width:0;display:flex;align-items:center;gap:.5rem;overflow-x:auto;padding:.35rem 0;scrollbar-width:thin}
+        .recent-row{flex:1;min-width:0;display:flex;align-items:center;gap:.45rem;overflow-x:auto;padding:.2rem 0;scrollbar-width:thin}
         .recent-list{display:flex;gap:.5rem}
-        .recent-item{flex:none;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid #e3e9f5;border-radius:999px;padding:.35rem .85rem;font-size:.82rem;font-weight:600;color:#12307a;background:#f5f8ff;text-decoration:none}
+        .recent-item{flex:none;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid #e3e9f5;border-radius:999px;padding:.28rem .75rem;font-size:.76rem;font-weight:600;color:#12307a;background:#f5f8ff;text-decoration:none}
         .recent-item:hover{background:#e6ecf8}
-        .recent-list .recent-item{display:flex;flex-direction:column;border-radius:9px;padding:.18rem .7rem;line-height:1.25}
+        .recent-list .recent-item{display:flex;flex-direction:column;border-radius:9px;padding:.12rem .6rem;line-height:1.2}
         .recent-item span{overflow:hidden;text-overflow:ellipsis}
-        .recent-item small{font-size:.66rem;font-weight:500;color:#7b8794}
+        .recent-item small{font-size:.62rem;font-weight:500;color:#7b8794}
         .recent-home{background:#1F1A5C;border-color:#1F1A5C;color:#fff}
         .recent-home:hover{background:#2a2380}
         /* One tile per status, in that status's colour (same as the table pills): soft tile + coloured icon, a count badge,
@@ -637,7 +674,7 @@
             html:not(.side-collapsed) .side-menu .side-fly .side-label,html.side-collapsed .side-menu.side-wide:not(.just-folded) .side-fly .side-label{font-size:.86rem}
             html:not(.side-collapsed) .side-menu .side-fly-head,html.side-collapsed .side-menu.side-wide:not(.just-folded) .side-fly-head{margin:.45rem 0 .15rem;padding-left:.5rem}
         }
-        @media (max-width:860px){.app-body{flex-direction:column}.app-body:has(> .side-menu){background:none}.side-menu{position:sticky;top:65px;max-height:none;align-self:stretch;width:100%;flex:none;flex-direction:row;flex-wrap:wrap;justify-content:center;padding:.7rem 0 .5rem;border-right:0;border-bottom:1px solid #e3e9f5;background:#f5f8ff}.side-link{width:76px}.side-panel{left:0}.side-link.active::before{display:none}}
+        @media (max-width:860px){.app-body{flex-direction:column}.app-body:has(> .side-menu){background:none}.side-menu{position:sticky;top:56px;max-height:none;align-self:stretch;width:100%;flex:none;flex-direction:row;flex-wrap:wrap;justify-content:center;padding:.7rem 0 .5rem;border-right:0;border-bottom:1px solid #e3e9f5;background:#f5f8ff}.side-link{width:76px}.side-panel{left:0}.side-link.active::before{display:none}}
         /* ---- Phones and tablets. Keep these AFTER the base rules, which they override. ---- */
         .nav-links{display:flex;align-items:center;position:static;inset:auto;width:auto;height:auto;margin:0;padding:0;border:0;background:none;color:inherit;overflow:visible}
         .nav-toggle,.nav-account{display:none}
@@ -653,7 +690,7 @@
             @supports selector(:popover-open){
                 header .nav-toggle{display:flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border:1px solid #6aa7ff;border-radius:10px;background:transparent;color:#fff;cursor:pointer}
                 .nav-links{display:none}
-                .nav-links:popover-open{display:flex;flex-direction:column;align-items:stretch;gap:.15rem;position:fixed;inset:65px auto auto 0;width:min(300px,100vw);max-height:calc(100vh - 65px);max-height:calc(100dvh - 65px);overflow-y:auto;padding:.5rem;background:#0b1f4d;border-radius:0 0 12px 0;box-shadow:0 14px 30px #0006}
+                .nav-links:popover-open{display:flex;flex-direction:column;align-items:stretch;gap:.15rem;position:fixed;inset:56px auto auto 0;width:min(300px,100vw);max-height:calc(100vh - 56px);max-height:calc(100dvh - 56px);overflow-y:auto;padding:.5rem;background:#0b1f4d;border-radius:0 0 12px 0;box-shadow:0 14px 30px #0006}
                 .nav-links a{margin:0;padding:.7rem .8rem}
             }
         }
@@ -690,9 +727,9 @@
             /* open: it moves beside the drawer (onto the shaded page), so it never covers the drawer's last items */
             html.side-drawer-open .side-open{left:calc(min(290px,86vw) + .75rem)}
             footer.site{padding-bottom:5rem}
-            .side-menu{position:fixed;top:65px;left:0;bottom:0;z-index:65;width:min(290px,86vw);max-height:none;flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;align-items:stretch;padding:.7rem .5rem 1.2rem;background:#fff;border-right:1px solid #e3e9f5;border-bottom:0;overflow-y:auto;overscroll-behavior:contain;box-shadow:12px 0 30px #12307a2e;transform:translateX(-105%);visibility:hidden;transition:transform .25s ease,visibility 0s linear .25s}
+            .side-menu{position:fixed;top:56px;left:0;bottom:0;z-index:65;width:min(290px,86vw);max-height:none;flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;align-items:stretch;padding:.7rem .5rem 1.2rem;background:#fff;border-right:1px solid #e3e9f5;border-bottom:0;overflow-y:auto;overscroll-behavior:contain;box-shadow:12px 0 30px #12307a2e;transform:translateX(-105%);visibility:hidden;transition:transform .25s ease,visibility 0s linear .25s}
             html.side-drawer-open .side-menu{transform:none;visibility:visible;transition:transform .25s ease}
-            .side-scrim{display:block;position:fixed;inset:65px 0 0 0;z-index:64;background:#0b1f4d59;opacity:0;pointer-events:none;transition:opacity .25s}
+            .side-scrim{display:block;position:fixed;inset:56px 0 0 0;z-index:64;background:#0b1f4d59;opacity:0;pointer-events:none;transition:opacity .25s}
             html.side-drawer-open .side-scrim{opacity:1;pointer-events:auto}
             html.side-drawer-open body{overflow:hidden}
             .side-menu .side-section{flex-direction:column;align-items:stretch;width:100%;padding:0}
@@ -747,6 +784,8 @@
             .bell-panel{position:fixed;top:68px;left:8px;right:8px;width:auto;max-width:none}
             .bell-toast{left:.75rem;right:.75rem;bottom:4.9rem;max-width:none}   /* above the round modules button */
             dialog.modal,dialog.modal.wide{width:calc(100vw - 1rem);max-width:calc(100vw - 1rem);max-height:calc(100dvh - 1rem);padding:1rem}
+            dialog.modal.fm,dialog.modal.fm.wide{padding:0;border-radius:16px}
+            .fm .fm-head{padding:.9rem 1rem}.fm .fm-body{padding:1rem 1rem .2rem}.fm .modal-foot{padding:.75rem 1rem}.fm .fm-ic{width:40px;height:40px}
             .hist-top{flex-wrap:wrap;gap:.2rem 1rem}
             .panel-head{flex-wrap:wrap}
             .legend{white-space:normal}
@@ -868,12 +907,11 @@
     <div class="f-row">
         <div class="f-brand">
             @include('partials.logo', ['class' => 'f-logo', 'decorative' => true])
-            <div>
-                <div class="f-name">Customer Relationship Console</div>
+            <div class="f-text">
                 <div class="f-tag">Every client, ticket and conversation in one place.</div>
+                <span class="f-copy">&copy; {{ date('Y') }} Client Support Desk. All rights reserved.</span>
             </div>
         </div>
-        <span class="f-copy">&copy; {{ date('Y') }} Client Support Desk. All rights reserved.</span>
     </div>
 </footer>
 <script src="{{ asset('js/partial.js') }}" defer></script>
