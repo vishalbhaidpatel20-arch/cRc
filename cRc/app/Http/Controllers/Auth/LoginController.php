@@ -7,6 +7,7 @@ use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -19,6 +20,10 @@ class LoginController extends Controller
 
     public function store(LoginRequest $request): RedirectResponse
     {
+        if (RateLimiter::tooManyAttempts('login:'.$request->ip(), 5)) {
+            abort(429, 'Too many login attempts');
+        }
+
         $credentials = $request->validated();
 
         // is_active is part of the lookup, so deactivated users cannot log in.

@@ -2,7 +2,7 @@
 
 Status: draft for review. Nothing is built yet.
 
-Note: this overlaps `../crm-implementation-plan.md` (CRM Desk: leads, accounts, contacts, deals). The two use different
+Note: this overlaps `crm-implementation-plan.md` (CRM Desk: leads, accounts, contacts, deals). The two use different
 table names (`sales_*` and `crm_*`), access rules and pipeline stages. Choose one before building either.
 
 ## 1. Goal
@@ -71,6 +71,8 @@ Quotation lines copy the price and tax at the time, so a later price change does
 Schema changes are mirrored in `database/sql/`.
 
 ## 7. Code layout
+Paths are relative to `cRc/`.
+
 - `app/Models/Sales/`, `app/Http/Controllers/Sales/`, `app/Http/Requests/Sales/`, `app/Policies/Sales/`
 - `app/Repositories/Sales/` (interfaces bound in `AppServiceProvider`)
 - `app/Services/Sales/`: lead conversion, quotation totals, forecast

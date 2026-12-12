@@ -2,7 +2,7 @@
 
 Separate from `implementation-plan.md` (the Support Desk). Do each milestone only after the previous one works.
 
-Status: not started. `cRc/sales-module-plan.md` covers much of the same ground (with quotations and orders); choose which
+Status: not started. `sales-module-plan.md` covers much of the same ground (with quotations and orders); choose which
 plan to follow before Milestone 1.
 
 ## Ground rules (from the project's decisions)
@@ -16,7 +16,7 @@ plan to follow before Milestone 1.
   data grids with `data-grid`, pins, breadcrumbs, partial refresh `data-region`s, and the phone rules (works from 320px).
 - Never hard-delete: deactivate with `is_active`, or soft-delete where history matters (use `HasActiveFlag`).
 - Authorization in middleware/policies, not in views. Hiding a button is not security.
-- Every milestone ends with Pest tests, an update to `e2e-test.md`, SQL mirrored in `cRc/database/sql/`, and a CLAUDE.md status line.
+- Every milestone ends with Pest tests, SQL mirrored in `cRc/database/sql/`, and a CLAUDE.md status line.
 
 ## Where it stands today
 - `GET /crm` (`CrmDashboardController`) shows a dashboard of SAMPLE data only (leads, deals, tasks, meetings, calls, campaigns).
