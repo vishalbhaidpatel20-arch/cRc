@@ -1,7 +1,7 @@
 <?php
 
 /*
- | Settings of the db-backup package (packages/db-backup): `php artisan db:backup` and the /db-backup dashboard.
+ | Settings of the db-backup package (repository laravel-db-backup): `php artisan db:backup` and the /db-backup dashboard.
  | On the server the scheduler runs it daily (production only, see routes/console.php); on a Windows dev PC a Task
  | Scheduler task runs it (deploy/windows/install-tasks.ps1). The .env names are the ones cRc already used.
  */

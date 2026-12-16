@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "440d07385a3c011ec9c79479e0536d13",
+    "content-hash": "4d32d6d78c472c4e0584ee70dd5e55d9",
     "packages": [
         {
             "name": "brick/math",
@@ -6255,11 +6255,11 @@
         },
         {
             "name": "vishalbhaidpatel20-arch/db-backup",
-            "version": "1.0.0",
-            "dist": {
-                "type": "path",
-                "url": "packages/db-backup",
-                "reference": "a016a4c5cbda3dbe7fe7bf8c21224da4f294f53a"
+            "version": "v1.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/vishalbhaidpatel20-arch/laravel-db-backup.git",
+                "reference": "2a6d250a176cb3d08eb7dad20b38d6824db1e4fd"
             },
             "require": {
                 "ext-zlib": "*",
@@ -6288,9 +6288,7 @@
                 "MIT"
             ],
             "description": "Gzipped MySQL/MariaDB backups for Laravel, with a run history and a dashboard.",
-            "transport-options": {
-                "relative": true
-            }
+            "time": "2026-12-16T16:21:47+00:00"
         },
         {
             "name": "vlucas/phpdotenv",

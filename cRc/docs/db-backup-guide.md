@@ -1,5 +1,7 @@
 # How to build the db-backup package, from A to Z
 
+> **Since then:** the package moved to its own repository, [laravel-db-backup](https://github.com/vishalbhaidpatel20-arch/laravel-db-backup). cRc no longer has `packages/db-backup`; it installs version `^1.0` from that repository (a Composer `"type": "git"` repository). Parts 3 and 6 below show how it was first built inside cRc.
+
 This guide contains every step and all the code used in cRc. Paths are inside `cRc/` unless stated.
 
 ## Contents

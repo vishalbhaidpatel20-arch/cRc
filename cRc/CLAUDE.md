@@ -226,7 +226,7 @@ Removed at the user's request (2026-11-28). **Do not rebuild it unasked.**
 
 ### Backups
 
-Our own package, `packages/db-backup` (Composer path repository): `php artisan db:backup` and the `/db-backup` dashboard.
+Our own package, in its own repository (https://github.com/vishalbhaidpatel20-arch/laravel-db-backup), installed by Composer into `vendor/vishalbhaidpatel20-arch/db-backup`. Change it there, tag a new version, then `composer update vishalbhaidpatel20-arch/db-backup`. It gives `php artisan db:backup` and the `/db-backup` dashboard.
 
 - Writes `crc-YYYYMMDD-HHMMSS.sql.gz` to `CRC_BACKUP_PATH` (mysqldump `--single-transaction --routines --triggers`; password via `MYSQL_PWD`, never on the command line).
 - Prunes its own files older than `CRC_BACKUP_KEEP_DAYS` (14). Settings are in `config/db-backup.php` (the file prefix is `crc`: keep it).
