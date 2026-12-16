@@ -14,7 +14,7 @@
 | Debugging | **Telescope** (dev only, admins) | |
 | Local dev | PHP and Composer (Herd), XAMPP MariaDB, Windows Task Scheduler for the worker | |
 | Hosting | **AWS EC2** (Nginx, PHP-FPM, MariaDB or RDS) | Planned, not deployed yet |
-| Backups | `php artisan crc:backup-db` (gzipped mysqldump) | Copy to S3 still to do |
+| Backups | `php artisan db:backup` (own package `db-backup`, dashboard `/db-backup`) | Copy to S3 still to do |
 | Testing | **Pest 4** | Separate `crc_test` database |
 | Version control | Git + GitHub | Repository root is `CDM/` |
 

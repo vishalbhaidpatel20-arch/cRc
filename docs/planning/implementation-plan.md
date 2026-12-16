@@ -42,8 +42,10 @@ Telescope, and a CRM Desk dashboard with sample data. The follow-up system was r
   both) and run `php artisan queue:restart` on each deploy. Watch `php artisan queue:failed`.
 - **Scheduler:** install the cron line in `cRc/deploy/cron/crc.cron`
   (`sudo crontab -u www-data deploy/cron/crc.cron`). It sends calendar reminders and runs the backup.
-- **Backups:** `php artisan crc:backup-db` runs daily at 1:00 PM India time (07:30 UTC) in production and keeps 14 days
+- **Backups:** `php artisan db:backup` runs daily at 1:00 PM India time (07:30 UTC) in production and keeps 14 days
   in `CRC_BACKUP_PATH` (for example `/var/backups/crc`). Still to do: copy them off the server (S3) and verify a restore.
+- **Backup dashboard:** `/db-backup` (admins only). Without Horizon, also install
+  `cRc/deploy/supervisor/crc-backup-worker.conf`.
 - **Mail:** set the SMTP settings in `.env`; with `MAIL_MAILER=log` no email is delivered.
 
 **Done when:** the team uses it in production and a backup restore has been verified.

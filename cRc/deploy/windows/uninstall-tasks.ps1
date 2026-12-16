@@ -12,7 +12,7 @@ foreach ($loop in $loops) {
     Stop-Process -Id $loop.ProcessId -Force -ErrorAction SilentlyContinue
 }
 
-foreach ($name in 'cRc queue worker', 'cRc scheduler', 'cRc DB backup') {
+foreach ($name in 'cRc queue worker', 'cRc backup worker', 'cRc scheduler', 'cRc DB backup') {
     if (Get-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue) {
         Stop-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue
         Unregister-ScheduledTask -TaskName $name -Confirm:$false

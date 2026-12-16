@@ -115,7 +115,7 @@ plan to follow before Milestone 1.
 ## Milestone 10: Deploy and operations
 - Nothing new on the server beyond the Support Desk setup: the same queue worker, scheduler cron and daily backup already cover
   the new tables and the reminder job.
-- Confirm `crc:backup-db` includes the `crm_` tables; add a restore check that counts a few of them.
+- Confirm `db:backup` includes the `crm_` tables; add a restore check that counts a few of them.
 - Run `npm run build` on deploy if any grid column or `grid.jsx` change was made.
 
 **Done when:** a restored backup contains the CRM data and CRM reminders arrive from the worker.

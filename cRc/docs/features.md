@@ -202,6 +202,7 @@ Production also needs the cron line in `deploy/cron/crc.cron` (Milestone 6). Run
 | `cRc queue worker` | At logon, restarted in a loop |
 | `cRc scheduler` | At logon, restarted in a loop |
 | `cRc DB backup` | Daily at 13:00; catches up if the PC was off |
+| `cRc backup worker` | At logon; runs the backups asked for on `/db-backup` |
 
 `uninstall-tasks.ps1` removes them. Logs are in `storage/logs/`: `worker.log`, `scheduler.log`, `backup.log`.
 
