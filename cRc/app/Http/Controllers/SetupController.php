@@ -52,7 +52,7 @@ class SetupController extends Controller
             ['title' => 'Data Administration', 'icon' => 'data', 'items' => [
                 ['label' => 'Import', 'url' => null],
                 ['label' => 'Export', 'url' => null],
-                ['label' => 'Data Backup', 'url' => null],
+                ['label' => 'Data Backup', 'url' => $link('db-backup.index', true)],
                 ['label' => 'Remove sample data', 'url' => null],
                 ['label' => 'Storage', 'url' => null],
                 ['label' => 'Recycle Bin', 'url' => null],

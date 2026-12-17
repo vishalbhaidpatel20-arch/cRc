@@ -226,12 +226,16 @@ Removed at the user's request (2026-11-28). **Do not rebuild it unasked.**
 
 ### Backups
 
-`php artisan crc:backup-db` (`app/Console/Commands/BackupDatabase.php`).
+Our own package, in its own repository (https://github.com/vishalbhaidpatel20-arch/laravel-db-backup), installed by Composer into `vendor/vishalbhaidpatel20-arch/db-backup`. Change it there, tag a new version, then `composer update vishalbhaidpatel20-arch/db-backup`. It gives `php artisan db:backup` and the `/db-backup` dashboard.
 
 - Writes `crc-YYYYMMDD-HHMMSS.sql.gz` to `CRC_BACKUP_PATH` (mysqldump `--single-transaction --routines --triggers`; password via `MYSQL_PWD`, never on the command line).
-- Prunes its own files older than `CRC_BACKUP_KEEP_DAYS` (14). Settings are in `config('crc.backup')`.
+- Prunes its own files older than `CRC_BACKUP_KEEP_DAYS` (14). Settings are in `config/db-backup.php` (the file prefix is `crc`: keep it).
 - Restore: `gunzip -c FILE.sql.gz | mysql -u USER -p DBNAME`
-- Tests fake mysqldump (`BackupDatabaseTest`).
+- Every backup is recorded in `db_backup_runs` (pending, running, success, failed).
+- Dashboard: active admins only (`viewDbBackup` gate), linked from Setup > Data Backup. Its page is the package's own, not the cRc layout. No restore.
+- "Back up now" is queued on the `db-backup` connection, queue `backups`: it needs its own worker (`crc-backup-worker`), or Horizon's `supervisor-backups`.
+- On Windows, Composer needs `--ignore-platform-req=ext-pcntl --ignore-platform-req=ext-posix` (Horizon).
+- Tests fake mysqldump (`BackupDatabaseTest`, `BackupDashboardTest`).
 
 | Where | How it runs |
 |---|---|

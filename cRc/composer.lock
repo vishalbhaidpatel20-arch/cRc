@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "449276e9d514f4a2e67d88ad8e0afba7",
+    "content-hash": "4d32d6d78c472c4e0584ee70dd5e55d9",
     "packages": [
         {
             "name": "brick/math",
@@ -6252,6 +6252,43 @@
                 "source": "https://github.com/tijsverkoyen/CssToInlineStyles/tree/v2.4.0"
             },
             "time": "2025-12-02T11:56:42+00:00"
+        },
+        {
+            "name": "vishalbhaidpatel20-arch/db-backup",
+            "version": "v1.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/vishalbhaidpatel20-arch/laravel-db-backup.git",
+                "reference": "2a6d250a176cb3d08eb7dad20b38d6824db1e4fd"
+            },
+            "require": {
+                "ext-zlib": "*",
+                "illuminate/console": "^13.0",
+                "illuminate/database": "^13.0",
+                "illuminate/process": "^13.0",
+                "illuminate/queue": "^13.0",
+                "illuminate/routing": "^13.0",
+                "illuminate/support": "^13.0",
+                "php": "^8.3"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "VishalPatel\\DbBackup\\DbBackupServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "VishalPatel\\DbBackup\\": "src/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Gzipped MySQL/MariaDB backups for Laravel, with a run history and a dashboard.",
+            "time": "2026-12-16T16:21:47+00:00"
         },
         {
             "name": "vlucas/phpdotenv",

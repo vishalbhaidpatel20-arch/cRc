@@ -99,7 +99,9 @@ php artisan schedule:work
 ```
 
 On a server, run the worker under Supervisor (`cRc/deploy/supervisor/`) and add the cron line in `cRc/deploy/cron/crc.cron`.
-Database backups: `php artisan crc:backup-db`.
+Database backups: `php artisan db:backup`, with a dashboard at `/db-backup` (admins only), from the
+[laravel-db-backup](https://github.com/vishalbhaidpatel20-arch/laravel-db-backup) package. Backups started on the dashboard need their own worker:
+`php artisan queue:work db-backup --queue=backups --timeout=960`.
 
 ## Tests
 

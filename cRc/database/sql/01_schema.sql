@@ -312,3 +312,19 @@ CREATE TABLE profile_change_requests (
   CONSTRAINT fk_pcr_user FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE,
   CONSTRAINT fk_pcr_reviewer FOREIGN KEY (reviewed_by) REFERENCES users (user_id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 17. db_backup_runs (history of database backups, package db-backup) ---------------------------
+CREATE TABLE db_backup_runs (
+  id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  status       VARCHAR(10)  NOT NULL DEFAULT 'pending',
+  file_name    VARCHAR(255) NULL,
+  size_bytes   BIGINT UNSIGNED NULL,
+  triggered_by VARCHAR(100) NOT NULL,
+  error        TEXT         NULL,
+  started_at   DATETIME     NULL,
+  finished_at  DATETIME     NULL,
+  created_at   DATETIME     NOT NULL,
+  PRIMARY KEY (id),
+  KEY db_backup_runs_status_index (status),
+  KEY db_backup_runs_created_at_index (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -210,6 +210,15 @@ return [
             'timeout' => 60,
             'nice' => 0,
         ],
+        // Backups asked for on /db-backup: their own connection (longer retry_after), one at a time.
+        'supervisor-backups' => [
+            'connection' => 'db-backup',
+            'queue' => ['backups'],
+            'maxProcesses' => 1,
+            'memory' => 128,
+            'tries' => 1,
+            'timeout' => 960,
+        ],
     ],
 
     'environments' => [

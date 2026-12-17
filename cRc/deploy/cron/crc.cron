@@ -1,6 +1,6 @@
 # cRc scheduler for the Linux server (EC2). One line runs every scheduled task in routes/console.php:
 #   - crc:send-reminders  every minute (calendar reminders for people who are not in the app)
-#   - crc:backup-db       daily at 1:00 PM India time = 07:30 UTC (production only; gzipped mysqldump, pruned after CRC_BACKUP_KEEP_DAYS)
+#   - db:backup           daily at 1:00 PM India time = 07:30 UTC (production only; gzipped mysqldump, pruned after CRC_BACKUP_KEEP_DAYS)
 #
 # Install as the app user (the same user as Supervisor's `user=`, e.g. www-data):
 #   sudo crontab -u www-data deploy/cron/crc.cron      # replaces that user's crontab

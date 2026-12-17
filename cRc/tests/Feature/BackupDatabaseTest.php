@@ -6,10 +6,11 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
+use VishalPatel\DbBackup\Models\BackupRun;
 
 beforeEach(function () {
     $this->dir = storage_path('framework/testing/backups-'.uniqid());
-    config(['crc.backup.path' => $this->dir, 'crc.backup.keep_days' => 14, 'crc.backup.mysqldump' => 'mysqldump']);
+    config(['db-backup.path' => $this->dir, 'db-backup.keep_days' => 14, 'db-backup.mysqldump' => 'mysqldump']);
 });
 
 afterEach(function () {
@@ -33,7 +34,7 @@ function fakeDump(string $sql = "CREATE TABLE t (x int);\n", int $exit = 0): voi
 test('it writes a gzipped dump and removes the plain file', function () {
     fakeDump("CREATE TABLE tickets (ticket_id int);\n");
 
-    $this->artisan('crc:backup-db')->assertSuccessful();
+    $this->artisan('db:backup')->assertSuccessful();
 
     $files = File::files($this->dir);
     expect($files)->toHaveCount(1);
@@ -45,7 +46,7 @@ test('the password goes in the environment not the command line', function () {
     config(['database.connections.'.config('database.default').'.password' => 's3cret-pw']);
     fakeDump();
 
-    $this->artisan('crc:backup-db')->assertSuccessful();
+    $this->artisan('db:backup')->assertSuccessful();
 
     Process::assertRan(function (PendingProcess $process) {
         return ! str_contains(implode(' ', (array) $process->command), 's3cret-pw')
@@ -58,7 +59,7 @@ test('the password goes in the environment not the command line', function () {
 test('a failed dump leaves no file and fails', function () {
     fakeDump(exit: 2);
 
-    $this->artisan('crc:backup-db')->assertFailed();
+    $this->artisan('db:backup')->assertFailed();
 
     expect(File::files($this->dir))->toBe([]);
 });
@@ -76,7 +77,7 @@ test('old backups are pruned but recent and foreign files are kept', function ()
     touch($foreign, now()->subDays(30)->getTimestamp());
     fakeDump();
 
-    $this->artisan('crc:backup-db')->assertSuccessful();
+    $this->artisan('db:backup')->assertSuccessful();
 
     $this->assertFileDoesNotExist($old);
     expect($recent)->toBeFile();
@@ -87,10 +88,21 @@ test('old backups are pruned but recent and foreign files are kept', function ()
 
 test('the daily backup is scheduled for production only', function () {
     $event = collect(app(Schedule::class)->events())
-        ->first(fn ($e) => str_contains($e->command ?? '', 'crc:backup-db'));
+        ->first(fn ($e) => str_contains($e->command ?? '', 'db:backup'));
 
-    expect($event)->not->toBeNull('crc:backup-db is not scheduled');
+    expect($event)->not->toBeNull('db:backup is not scheduled');
     expect($event->expression)->toBe('0 13 * * *');
     expect($event->timezone)->toBe('Asia/Kolkata');
     expect($event->environments)->toBe(['production']);
+});
+
+test('a custom prefix names the file and is recorded in the history', function () {
+    config(['db-backup.prefix' => 'shop']);
+    fakeDump();
+
+    $this->artisan('db:backup')->assertSuccessful();
+
+    $run = BackupRun::sole();
+    expect($run->file_name)->toMatch('/^shop-\d{8}-\d{6}\.sql\.gz$/')
+        ->and($run->only('status', 'triggered_by'))->toBe(['status' => 'success', 'triggered_by' => 'command']);
 });

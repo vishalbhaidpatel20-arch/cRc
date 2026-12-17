@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\User;
 use App\Repositories\Contracts\CalendarEventRepository;
 use App\Repositories\Contracts\CompanyRepository;
 use App\Repositories\Contracts\ContactRepository;
@@ -18,6 +19,7 @@ use App\Repositories\EloquentMessageTemplateRepository;
 use App\Repositories\EloquentProfileChangeRepository;
 use App\Repositories\EloquentTicketRepository;
 use App\Repositories\EloquentUserRepository;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -50,6 +52,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // The backup dashboard (/db-backup, package db-backup) holds all the data: active admins only.
+        Gate::define('viewDbBackup', fn (User $user) => $user->isAdmin() && $user->isActive());
+
         // The sidebar's "Modules" panel lists every product module on each signed-in page.
         View::composer('partials.sidebar', fn ($view) => $view->with('sideModules', app(ContactRepository::class)->modules()));
     }
