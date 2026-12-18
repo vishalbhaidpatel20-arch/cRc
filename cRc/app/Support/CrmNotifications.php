@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Notifications\Crm\CrmActivityReminder;
 use App\Notifications\Crm\CrmDealClosed;
+use App\Notifications\Crm\CrmPlanReminder;
 use App\Notifications\Crm\CrmRecordAssigned;
 use Carbon\Carbon;
 use Illuminate\Notifications\DatabaseNotification;
@@ -15,7 +16,7 @@ use Illuminate\Notifications\DatabaseNotification;
 class CrmNotifications
 {
     /** Every CRM notification class. @var list<class-string> */
-    public const TYPES = [CrmRecordAssigned::class, CrmActivityReminder::class, CrmDealClosed::class];
+    public const TYPES = [CrmRecordAssigned::class, CrmActivityReminder::class, CrmDealClosed::class, CrmPlanReminder::class];
 
     /** Record kind => [label, route of its page]. */
     public const RECORDS = [
@@ -44,6 +45,11 @@ class CrmNotifications
                 'detail' => ! empty($d['due_at']) ? 'Due '.Carbon::parse($d['due_at'])->diffForHumans() : null,
                 'tag' => 'Reminder', 'kind' => 'reminder', 'visible' => true,
             ],
+            CrmPlanReminder::class => [
+                'text' => 'Reminder: plan "'.($d['title'] ?? '').'"',
+                'detail' => ! empty($d['start_at']) ? 'Starts '.Carbon::parse($d['start_at'])->diffForHumans() : null,
+                'tag' => 'Reminder', 'kind' => 'reminder', 'visible' => true,
+            ],
             CrmDealClosed::class => [
                 'text' => ($d['by'] ?? 'An agent').' '.(($d['stage'] ?? '') === 'won' ? 'won' : 'lost').' the deal '.($d['name'] ?? ''),
                 'detail' => isset($d['amount']) ? 'Amount '.number_format((float) $d['amount'], 2) : null,
@@ -60,6 +66,7 @@ class CrmNotifications
 
         return match ($n->type) {
             CrmActivityReminder::class => route('crm.calendar.index', ['day' => Carbon::parse($d['due_at'] ?? 'now')->format('Y-m-d')]),
+            CrmPlanReminder::class => route('crm.calendar.index', ['day' => Carbon::parse($d['start_at'] ?? 'now')->format('Y-m-d')]),
             CrmDealClosed::class => route('crm.deals.show', $d['deal_id']),
             CrmRecordAssigned::class => in_array($d['record'] ?? '', ['task', 'meeting', 'call'], true)
                 ? route(self::RECORDS[$d['record']][1])

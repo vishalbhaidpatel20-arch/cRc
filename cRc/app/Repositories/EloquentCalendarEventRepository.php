@@ -13,9 +13,10 @@ class EloquentCalendarEventRepository extends EloquentRepository implements Cale
         return CalendarEvent::class;
     }
 
-    public function forUserBetween(int $userId, string $fromUtc, string $toUtc): Collection
+    public function forUserBetween(int $userId, string $fromUtc, string $toUtc, ?string $module = null): Collection
     {
         return $this->query()->where('user_id', $userId)
+            ->when($module, fn ($q) => $q->where('module', $module))
             ->whereBetween('start_at', [$fromUtc, $toUtc])
             ->orderBy('start_at')->get();
     }

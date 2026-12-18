@@ -11,13 +11,16 @@ class CalendarEvent extends Model
     /** Minutes before the start that a reminder can fire (0 = at the time). */
     public const REMINDERS = [0, 5, 10, 15, 30, 60, 120, 1440];
 
+    /** Which desk a plan belongs to: shown blue (support) or pink (crm), on that desk's calendar, reminder in that desk's bell. */
+    public const MODULES = ['support' => 'Support Desk', 'crm' => 'CRM'];
+
     protected $table = 'calendar_events';
 
     protected $primaryKey = 'event_id';
 
     public $timestamps = false;
 
-    protected $fillable = ['user_id', 'title', 'notes', 'start_at', 'all_day', 'remind_minutes', 'reminded_at', 'status'];
+    protected $fillable = ['user_id', 'module', 'title', 'notes', 'start_at', 'all_day', 'remind_minutes', 'reminded_at', 'status'];
 
     protected function casts(): array
     {
@@ -32,6 +35,11 @@ class CalendarEvent extends Model
     public function getRouteKeyName(): string
     {
         return 'event_id';
+    }
+
+    public function isCrm(): bool
+    {
+        return $this->module === 'crm';
     }
 
     public function isDone(): bool

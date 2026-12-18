@@ -27,6 +27,7 @@ class CalendarEventRequest extends FormRequest
     {
         return [
             'title' => ['required', 'string', 'max:150'],
+            'module' => ['nullable', Rule::in(array_keys(CalendarEvent::MODULES))],
             'date' => ['required', 'date_format:Y-m-d'],
             'time' => ['nullable', 'date_format:H:i'],
             'all_day' => ['nullable', 'boolean'],
@@ -45,6 +46,7 @@ class CalendarEventRequest extends FormRequest
 
         return [[
             'title' => trim($v['title']),
+            'module' => $v['module'] ?? 'support',
             'notes' => filled($v['notes'] ?? null) ? trim($v['notes']) : null,
             'start_at' => $start,
             'all_day' => $allDay,

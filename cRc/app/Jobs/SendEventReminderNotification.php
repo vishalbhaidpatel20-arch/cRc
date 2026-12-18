@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\CalendarEvent;
+use App\Notifications\Crm\CrmPlanReminder;
 use App\Notifications\EventReminder;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -42,7 +43,7 @@ class SendEventReminderNotification implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        $event->owner->notify(new EventReminder($event));
+        $event->owner->notify($event->isCrm() ? new CrmPlanReminder($event) : new EventReminder($event));
     }
 
     public function failed(Throwable $e): void

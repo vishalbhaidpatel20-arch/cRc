@@ -47,20 +47,24 @@
                 <noscript><button class="btn" type="submit">Show</button></noscript>
             </form>
         @endif
-        <div class="cal-legend"><span><i style="background:#e8e4ff"></i>Planned</span><span><i style="background:#fde8e8"></i>Overdue</span><span><i style="background:#eef0f3"></i>Done</span></div>
+        <div class="cal-legend"><span><i style="background:#e8e4ff"></i>Planned</span><span><i style="background:#fde8e8"></i>Overdue</span><span><i style="background:#eef0f3"></i>Done</span><span><i style="background:#ffc2da"></i>Your CRM plan</span></div>
         <div class="cal-grid">
             @foreach(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as $dow)<div class="cal-dow">{{ $dow }}</div>@endforeach
             @for($d = $gridStart; $d->lte($gridEnd); $d = $d->addDay())
                 @php
                     $key = $d->format('Y-m-d');
                     $list = $items[$key] ?? collect();
+                    $dayPlans = $plans[$key] ?? collect();
                 @endphp
                 <a href="{{ route('crm.calendar.index', $query(['month' => $ym, 'day' => $key])) }}" @class(['cal-day', 'out' => ! $d->isSameMonth($month), 'today' => $d->equalTo($today), 'selected' => $key === $sk])>
                     <span class="cal-num">{{ $d->day }}</span>
                     @foreach($list->take(3) as $a)
                         <span class="cal-chip {{ $a->status === 'done' ? 'done' : ($a->isOverdue() ? 'overdue' : 'plan') }}">{{ ucfirst($a->kind) }}: {{ $a->title }}</span>
                     @endforeach
-                    @if($list->count() > 3)<span class="cal-more">+{{ $list->count() - 3 }} more</span>@endif
+                    @foreach($dayPlans->take(max(0, 3 - $list->count())) as $e)
+                        <span class="cal-chip plan mod-crm">{{ $e->all_day ? '' : \App\Support\UserTime::local($e->start_at, $tz)->format('H:i').' ' }}{{ $e->title }}</span>
+                    @endforeach
+                    @if($list->count() + $dayPlans->count() > 3)<span class="cal-more">+{{ $list->count() + $dayPlans->count() - 3 }} more</span>@endif
                 </a>
             @endfor
         </div>
@@ -85,8 +89,18 @@
                 @include('crm.activities._finish', ['item' => $a])
             @endcan
         @empty
-            <p class="muted">Nothing planned for this day.</p>
+            @if(($plans[$sk] ?? collect())->isEmpty())<p class="muted">Nothing planned for this day.</p>@endif
         @endforelse
+        @foreach(($plans[$sk] ?? collect()) as $e)
+            <div class="ag-item">
+                <div class="ag-time">{{ $e->all_day ? 'All day' : \App\Support\UserTime::local($e->start_at, $tz)->format('H:i') }}</div>
+                <div>
+                    <div class="ag-title {{ $e->isDone() ? 'done' : '' }}"><span class="kind plan mod-crm">CRM plan</span>{{ $e->title }}</div>
+                    @if($e->notes)<div class="ag-meta" style="white-space:pre-wrap">{{ $e->notes }}</div>@endif
+                </div>
+                <div class="ag-acts"><a class="btn light" href="{{ route('calendar.index', ['month' => $ym, 'day' => $sk]) }}">Open in calendar</a></div>
+            </div>
+        @endforeach
     </div>
 </div>
 

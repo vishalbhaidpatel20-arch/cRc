@@ -42,7 +42,8 @@
         <div class="cal-legend">
             <span><i style="background:#f4b3b3"></i>Overdue ticket</span>
             <span><i style="background:#f7d58f"></i>Ticket due</span>
-            <span><i style="background:#c9c1fb"></i>Your plan</span>
+            <span><i style="background:#b9d3ff"></i>Support plan</span>
+            <span><i style="background:#ffc2da"></i>CRM plan</span>
         </div>
 
         <div class="cal-grid">
@@ -53,7 +54,7 @@
                 @php($dayTickets = $tickets[$key] ?? collect())
                 @php($chips = collect())
                 @foreach($dayTickets->filter(fn ($t) => $t->due_at->lt($now)) as $t)@php($chips->push(['overdue', $t->ticket_no.' '.$t->title]))@endforeach
-                @foreach(($events[$key] ?? collect()) as $e)@php($chips->push([$e->isDone() ? 'done' : 'plan', ($e->all_day ? '' : \App\Support\UserTime::local($e->start_at, $tz)->format('H:i').' ').$e->title]))@endforeach
+                @foreach(($events[$key] ?? collect()) as $e)@php($chips->push([$e->isDone() ? 'done' : 'plan mod-'.$e->module, ($e->all_day ? '' : \App\Support\UserTime::local($e->start_at, $tz)->format('H:i').' ').$e->title]))@endforeach
                 @foreach($dayTickets->filter(fn ($t) => $t->due_at->gte($now)) as $t)@php($chips->push(['due', $t->ticket_no.' '.$t->title]))@endforeach
                 <a class="cal-day {{ $d->isSameMonth($month) ? '' : 'out' }} {{ $d->isSameDay($today) ? 'today' : '' }} {{ $key === $sk ? 'selected' : '' }}"
                    href="{{ route('calendar.index', ['month' => $ym, 'day' => $key]) }}" title="{{ $d->format('l, j F Y') }}">
@@ -83,7 +84,7 @@
                 <div class="ag-item">
                     <div class="ag-time">{{ $e->all_day ? 'All day' : $local->format('H:i') }}</div>
                     <div>
-                        <div class="ag-title {{ $e->isDone() ? 'done' : '' }}"><span class="kind plan">Plan</span>{{ $e->title }}</div>
+                        <div class="ag-title {{ $e->isDone() ? 'done' : '' }}"><span class="kind plan mod-{{ $e->module }}">{{ $e->isCrm() ? 'CRM plan' : 'Plan' }}</span>{{ $e->title }}</div>
                         @if($e->notes)<div class="ag-meta" style="white-space:pre-wrap">{{ $e->notes }}</div>@endif
                         <div class="ag-meta">{{ \App\Models\CalendarEvent::reminderLabel($e->remind_minutes) }}@if($e->reminded_at && $e->remind_minutes !== null && ! $e->isDone()) &middot; reminder sent @endif</div>
                     </div>
@@ -144,7 +145,7 @@
 </div>
 
 <x-modal id="event-modal" marker="event-new" title="Plan something" :action="route('calendar.events.store')" submit="Add to calendar"
-         note="Your plans are private to you. A reminder pops up in the bell at the time you choose." :open="request()->boolean('new')">
+         note="Your plans are private to you. A reminder pops up in the Support or CRM bell (as chosen in For) at the time you choose." :open="request()->boolean('new')">
     @include('calendar._fields', ['event' => $blank, 'tz' => $tz, 'day' => $sk, 'reminders' => $reminders, 'scope' => 'event-new'])
 </x-modal>
 @endsection

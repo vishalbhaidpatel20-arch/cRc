@@ -282,6 +282,7 @@ CREATE TABLE notifications (
 CREATE TABLE calendar_events (
   event_id        INT UNSIGNED NOT NULL AUTO_INCREMENT,
   user_id         INT UNSIGNED NOT NULL,
+  module          ENUM('support','crm') NOT NULL DEFAULT 'support' COMMENT 'which desk: shown blue (support) or pink (crm)',
   title           VARCHAR(150) NOT NULL,
   notes           TEXT         NULL,
   start_at        DATETIME     NOT NULL COMMENT 'UTC',
@@ -292,6 +293,7 @@ CREATE TABLE calendar_events (
   created_at      TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (event_id),
   KEY idx_ce_user_start (user_id, start_at),
+  KEY idx_ce_user_module_start (user_id, module, start_at),
   KEY idx_ce_reminders (status, reminded_at, start_at),
   CONSTRAINT fk_ce_user FOREIGN KEY (user_id)
     REFERENCES users (user_id) ON DELETE CASCADE

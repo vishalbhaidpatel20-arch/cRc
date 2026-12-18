@@ -18,6 +18,8 @@
     .cal-chip.overdue{background:#fde8e8;color:#a11a1a;font-weight:600}
     .cal-chip.due{background:#fff1d6;color:#8a5200}
     .cal-chip.plan{background:#e8e4ff;color:#3c30a8}
+    .cal-chip.plan.mod-support{background:#dbe8ff;color:#1d4e9e}
+    .cal-chip.plan.mod-crm{background:#fde4ee;color:#a61e4d}
     .cal-chip.done{background:#eef0f3;color:#7b8794;text-decoration:line-through}
     .cal-more{font-size:.7rem;color:#7b8794;padding-left:4px}
     .ag-item{display:grid;grid-template-columns:4.6rem minmax(0,1fr) auto;gap:.2rem .8rem;align-items:start;padding:.8rem 0;border-bottom:1px solid #f0f0f3}
@@ -30,6 +32,7 @@
     .ag-acts form{display:inline}
     .ag-acts .btn,.ag-acts button{padding:.25rem .6rem;font-size:.78rem}
     .kind{display:inline-block;font-size:.68rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:999px;padding:.05rem .5rem;margin-right:.35rem}
+    .kind.plan.mod-support{background:#dbe8ff;color:#1d4e9e}.kind.plan.mod-crm{background:#fde4ee;color:#a61e4d}
     .kind.plan{background:#e8e4ff;color:#3c30a8}.kind.overdue{background:#fde8e8;color:#a11a1a}.kind.due{background:#fff1d6;color:#8a5200}
     .od-row{display:flex;justify-content:space-between;gap:1rem;align-items:center;padding:.65rem 0;border-bottom:1px solid #f0f0f3;text-decoration:none;color:inherit}
     .od-row:last-of-type{border-bottom:0}

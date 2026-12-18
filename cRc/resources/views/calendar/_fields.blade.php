@@ -9,6 +9,7 @@
 @php($val = fn ($key, $default) => $failed ? old($key, $default) : $default)
 @php($err = fn ($key) => $active ? $errors->first($key) : '')
 @php($allDay = $failed ? (bool) old('all_day') : (bool) $event->all_day)
+@php($module = $failed ? old('module', 'support') : ($event->exists ? $event->module : 'support'))
 @php($remind = $failed ? old('remind_minutes') : ($event->exists ? $event->remind_minutes : 15))
 
 <input type="hidden" name="tz" value="{{ $tz }}" data-tz>
@@ -16,6 +17,12 @@
 <label>What are you planning? *</label>
 <input name="title" value="{{ $val('title', $event->title) }}" required maxlength="150" placeholder="For example: call the Bluewave team about the invoice fix">
 @if($err('title'))<div class="error">{{ $err('title') }}</div>@endif
+
+<label>For</label>
+<select name="module">
+    @foreach(\App\Models\CalendarEvent::MODULES as $key => $label)<option value="{{ $key }}" @selected($module === $key)>{{ $label }}</option>@endforeach
+</select>
+@if($err('module'))<div class="error">{{ $err('module') }}</div>@endif
 
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem">
     <div>

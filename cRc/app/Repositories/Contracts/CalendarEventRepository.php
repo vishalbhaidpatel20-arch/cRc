@@ -12,8 +12,8 @@ use Illuminate\Support\Collection;
  */
 interface CalendarEventRepository extends Repository
 {
-    /** One user's plans that start between two UTC instants ("Y-m-d H:i:s"), earliest first. */
-    public function forUserBetween(int $userId, string $fromUtc, string $toUtc): Collection;
+    /** One user's plans that start between two UTC instants ("Y-m-d H:i:s"), earliest first; optionally only one desk's (support or crm). */
+    public function forUserBetween(int $userId, string $fromUtc, string $toUtc, ?string $module = null): Collection;
 
     /** Ticks a plan off, or puts it back on the plan. */
     public function toggleDone(CalendarEvent $event): CalendarEvent;
