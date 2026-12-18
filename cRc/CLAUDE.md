@@ -40,7 +40,7 @@ These files hold project rules and the user's own wishes. They are **as binding 
 | Milestone 4: conversation log and message templates | Done |
 | Milestone 5: admin dashboard (summary cards, unassigned queue with inline assign, workload per agent) | Done |
 | Milestone 6: deploy (EC2, backups, queue worker/scheduler) | **Next** |
-| CRM Desk | Planned only (`../docs/planning/crm-implementation-plan.md`); `/crm` still shows sample data |
+| CRM Desk | Plan: `../docs/planning/crm-implementation-plan.md`. **Built:** Leads (+ conversion), Accounts, Contacts, Deals (+ pipeline board, stage history), Tasks / Meetings / Calls, Campaigns, the CRM's own calendar and notifications, and the CRM REST API (`/api`, Sanctum). Not yet: the `/crm` dashboard still shows sample data (Milestone 8) |
 
 ## Safety
 
@@ -203,11 +203,49 @@ Only "resolved" by the holding agent sends `TicketCompleted` (`App\Services\Tick
 
 ### CRM module
 
-- A **separate** module with its own companies and contacts (user's request: never merged with the support desk's).
-- Nothing is built yet. `GET /crm` (`CrmDashboardController`, everyone signed in) shows a dashboard of **sample data only**: leads, deals, tasks, meetings, calls, campaigns.
-- The values are fixed and made up (`CrmDashboardController::sample()`), marked "Sample data": no tables, no queries, nothing saved.
-- The sidebar CRM card lists its eight components as "coming soon" with no links.
-- Do not point any of it at `companies.*` / `contacts.*`. Replace the sample with real data when the CRM is built.
+A **separate** module with its own accounts and contacts (user's request: never merged with the support desk's, never pointing at `companies.*` / `contacts.*`).
+
+**Owner rule in one place:** `App\Support\CrmAccess` + global scope `crm_owner_visibility`. Agents see only what they own (anything else 404); admins and code with nobody signed in are unfiltered. Only admins pick or change an owner. Nothing is deleted: records are deactivated (`is_active`).
+
+| Module | Pages | Notes |
+|---|---|---|
+| Leads | `/crm/leads`, `/crm/leads/{lead}`, owner report `/crm/reports/owners` | Status forward only (`new`, `contacted`, `qualified`, `lost`); `lost` needs one activity first (`CrmLead::NEEDS_ACTIVITY`). Optional campaign. Append-only activity log (`ActivityRequest`). |
+| Lead conversion | "Convert" pop-up on a qualified lead (`POST /crm/leads/{lead}/convert`) | `App\Services\CrmLeadConversion`: new or existing account + contact + optional deal, in a transaction with `lockForUpdate` (never twice). A lost or converted lead is final and read-only. |
+| Accounts, Contacts, Campaigns | `/crm/{accounts,contacts,campaigns}` + `/{id}` | Campaign members are leads or contacts, once each (`insertOrIgnore` on unique keys); results come from the data (`CrmCampaignRepository::results()`). |
+| Deals | `/crm/deals`, `/crm/deals/{deal}`, board `/crm/deals/board` | Stages forward only (`qualified`, `proposal`, `negotiation`, then `won` / `lost`, final; lost needs a reason). **Every** create and stage change goes through `App\Services\CrmDealStages`, which writes `crm_deal_stage_history` and `closed_at` (never mass-assigned). Weighted amount = amount × chance. |
+| Tasks, Meetings, Calls | `/crm/{tasks,meetings,calls}`, one item `/crm/activities/{activity}` | Planned work in `crm_activities` (`kind` task/meeting/call, `status` open/done/cancelled). One `CrmActivityController`; the kind is a **route default**, only the calendar's form sends it. Editable while open, then finished once (`finish()`); a done call or meeting with a contact sets its `last_contacted_at`. |
+| Calendar | `/crm/calendar` | The CRM's **own** calendar: the user's planned work by due day (admins can view an agent's). The support desk's `/calendar` is unchanged. |
+| Notifications | `/crm/notifications`, CRM bell | The CRM's **own** notifications (`App\Notifications\Crm\*`, listed in `App\Support\CrmNotifications::TYPES`): a record or planned item given to you by someone else, a reminder, an agent's deal won/lost (to admins). Same `notifications` table, told apart by type: `User::crmNotifications()` vs `deskNotifications()`. On `crm.*` pages the header bell and calendar icon are the CRM's. Reminders: `App\Services\CrmReminders` (from the CRM feed and `crc:send-reminders`). |
+
+**Code shape** (reuse it for any new CRM module):
+
+- Models use the `App\Models\Concerns\CrmOwned` trait (scope, `owner()`, `search()` over `$crmSearch`). Activities have their own rule, `CrmAccess::scopeActivities()`: your own, plus those on a lead, account, contact or deal you own.
+- Policies extend `CrmOwnedPolicy` and only override `isReadOnly()`.
+- Repositories extend `EloquentCrmRepository` (`CrmListing`): `listing($filters, $perPage)` with whitelisted sorts, eager loading and `withCount` in the same query; `pickList()` for pickers.
+- Requests extend `App\Http\Requests\Crm\CrmRecordRequest`: owner only for admins, partial PATCH on `api.*`, picked records looked up through the scoped models (`pickable()`).
+- Web controllers extend `Crm\CrmRecordController`, API controllers `Api\Crm\RecordController`; both save through `App\Services\CrmRecordSaver` (deal stage history and notifications in one place). Thin actions keep the concrete model type for route binding.
+- The task / meeting / call page is a detail *sheet* (status cards, initials, key facts, tabs); the lead list and page keep only the status cards on top (`partials/status-cards`: All, New, Contacted, Qualified, Converted, Lost) with the plain details table, no sheet: see `docs/tables-and-forms.md`.
+- Views: `crm/_list` (list page layout), `crm/_form` (fields from an array), `crm/_details`, `crm/_activities`, `crm/_styles` (all CRM pills), `crm/record-form` (the page without JavaScript).
+- **`Model::preventLazyLoading()`** is on outside production (`AppServiceProvider`): a lazy-loaded relation throws, so an N+1 fails the tests. Load relations in the repository.
+
+Tests: `tests/Feature/Crm/*`, `tests/Unit/Crm/*`. Demo data for the CRM was added to `crc` by hand (not in `03_seed.sql`).
+
+### REST API (`routes/api.php`, prefix `/api`)
+
+Ideas from the user's mini-crm project. Laravel Sanctum bearer tokens (7 days, `SANCTUM_EXPIRATION`).
+
+- `POST /api/login` (throttled, refuses inactive and deleted users), `GET /api/me`, `POST /api/logout` (revokes the current token). Still no registration.
+- Leads: `sources`, `leads` (GET list with `search`, `status`, `source_id`, `owner_id` (admins), `active`, `sort` from `CrmLeadRepository::SORTS`, `direction`, `per_page` ≤ 100; POST), `leads/{lead}` (GET, PATCH with only the changed fields), `leads/{lead}/active`, `leads/{lead}/assign` (admins), `leads/{lead}/activities` (GET, POST), `leads/{lead}/convert`, `reports/owners`.
+- `accounts`, `contacts`, `deals`, `campaigns`: GET list (`search`, `active`, `owner_id` (admins), `sort`, `direction`, `per_page`, plus the module's filters), POST, GET/PATCH `{id}`, POST `{id}/active`. Also `deals/{deal}/stage`, `deals/pipeline`, `campaigns/{campaign}/members` (GET, POST), `campaigns/{campaign}/results`.
+- `activities` (planned work: GET `?kind=task|meeting|call&status=&due=`, POST, GET/PATCH `{id}`, POST `{id}/finish`), `notifications` (GET, POST `read`).
+- Same rules as the web: the same Form Requests, policies and owner scopes (404 for someone else's record).
+- Every reply is `{success, message, data, errors}` (`App\Support\ApiResponse`); Laravel's own errors get the same shape in `bootstrap/app.php` (`respond()`). JSON via `App\Http\Resources\Crm\*` (`RecordResource` for the owned records).
+- `api.active` middleware (`EnsureApiUserIsActive`): a deactivated user's token is revoked with a 403.
+- Tests: `tests/Feature/Crm/LeadApiTest.php`, `CrmModulesApiTest.php`.
+
+### CRM dashboard
+
+- `GET /crm` (`CrmDashboardController`) still shows **sample data only** (`CrmDashboardController::sample()`, marked "Sample data"). Wiring it to the real tables is Milestone 8.
 
 ### No follow-up system
 

@@ -122,11 +122,12 @@ Under "Modules" there are exactly **two** main modules (user's request):
 
 | Module | Items |
 |---|---|
-| **Support Desk** | All, Open, In progress, Waiting, Resolved (ticket statuses), then Companies, Contacts and, for admins, Users and Team progress |
+| **Support Desk** | Tickets (one link; the statuses are cards on top of the ticket list, `partials/status-cards`, user's request 2026-12-18), Companies, Contacts and, for admins, Users and Team progress |
 | **CRM Desk** | Leads, Contacts, Accounts, Deals, Tasks, Meetings, Calls, Campaigns |
 
 - The Support Desk page links moved here from the navbar, which keeps only Dashboard.
-- CRM Desk items are all "coming soon" with **no links**, and never point at the support desk pages.
+- CRM Desk items: every one has its own page (`crm.leads.index`, `crm.contacts.index`, `crm.accounts.index`, `crm.deals.index`, `crm.tasks.index`, `crm.meetings.index`, `crm.calls.index`, `crm.campaigns.index`). None ever points at the support desk pages.
+- On CRM pages (`crm.*`) the header's calendar icon and bell are the CRM's own (`crm.calendar.index`, CRM notifications); everywhere else they are the support desk's.
 - Product modules (`/admin/modules`, tags on contacts) are **not** sidebar modules.
 
 ### Opening and closing module items

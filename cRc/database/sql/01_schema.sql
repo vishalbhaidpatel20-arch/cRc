@@ -328,3 +328,230 @@ CREATE TABLE db_backup_runs (
   KEY db_backup_runs_status_index (status),
   KEY db_backup_runs_created_at_index (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 18. crm_sources (where CRM leads come from; shared reference data) ----------------------------
+CREATE TABLE crm_sources (
+  crm_source_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  name          VARCHAR(60)  NOT NULL,
+  is_active     TINYINT(1)   NOT NULL DEFAULT 1,
+  created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (crm_source_id),
+  UNIQUE KEY uq_crm_sources_name (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- CRM Desk tables reference each other both ways (a lead points at the deal it became, a deal at its lead), so they
+-- are created with foreign key checks off; they are switched back on at the end of the file.
+SET FOREIGN_KEY_CHECKS = 0;
+
+-- 19. crm_leads (CRM Desk leads; an agent only sees the ones they own; converted_* once converted) --------
+CREATE TABLE `crm_leads` (
+  `crm_lead_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(120) NOT NULL,
+  `company_name` varchar(150) DEFAULT NULL COMMENT 'free text: a lead has no CRM account yet',
+  `email` varchar(190) DEFAULT NULL,
+  `phone` varchar(30) DEFAULT NULL,
+  `crm_source_id` int(10) unsigned DEFAULT NULL,
+  `crm_campaign_id` int(10) unsigned DEFAULT NULL,
+  `status` enum('new','contacted','qualified','lost') NOT NULL DEFAULT 'new',
+  `score` tinyint(3) unsigned NOT NULL DEFAULT 0 COMMENT '0-100',
+  `owner_id` int(10) unsigned NOT NULL COMMENT 'the user who owns the lead; agents only see their own',
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `converted_at` datetime DEFAULT NULL COMMENT 'UTC; a converted lead is read-only',
+  `converted_account_id` int(10) unsigned DEFAULT NULL,
+  `converted_contact_id` int(10) unsigned DEFAULT NULL,
+  `converted_deal_id` int(10) unsigned DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`crm_lead_id`),
+  KEY `idx_crm_leads_owner_status` (`owner_id`,`status`),
+  KEY `idx_crm_leads_source` (`crm_source_id`),
+  KEY `idx_crm_leads_created` (`created_at`),
+  KEY `idx_crm_leads_campaign` (`crm_campaign_id`),
+  KEY `fk_crm_leads_conv_account` (`converted_account_id`),
+  KEY `fk_crm_leads_conv_contact` (`converted_contact_id`),
+  KEY `fk_crm_leads_conv_deal` (`converted_deal_id`),
+  CONSTRAINT `fk_crm_leads_campaign` FOREIGN KEY (`crm_campaign_id`) REFERENCES `crm_campaigns` (`crm_campaign_id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_crm_leads_conv_account` FOREIGN KEY (`converted_account_id`) REFERENCES `crm_accounts` (`crm_account_id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_crm_leads_conv_contact` FOREIGN KEY (`converted_contact_id`) REFERENCES `crm_contacts` (`crm_contact_id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_crm_leads_conv_deal` FOREIGN KEY (`converted_deal_id`) REFERENCES `crm_deals` (`crm_deal_id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_crm_leads_owner` FOREIGN KEY (`owner_id`) REFERENCES `users` (`user_id`),
+  CONSTRAINT `fk_crm_leads_source` FOREIGN KEY (`crm_source_id`) REFERENCES `crm_sources` (`crm_source_id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 20. crm_activities (lead log entries, done from the start, and planned tasks/meetings/calls) -----------
+CREATE TABLE `crm_activities` (
+  `crm_activity_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `crm_lead_id` int(10) unsigned DEFAULT NULL,
+  `crm_account_id` int(10) unsigned DEFAULT NULL,
+  `crm_contact_id` int(10) unsigned DEFAULT NULL,
+  `crm_deal_id` int(10) unsigned DEFAULT NULL,
+  `user_id` int(10) unsigned NOT NULL COMMENT 'who logged it (always the signed-in user)',
+  `kind` enum('call','email','meeting','note','task') NOT NULL,
+  `title` varchar(200) DEFAULT NULL,
+  `body` text DEFAULT NULL,
+  `due_at` datetime DEFAULT NULL COMMENT 'UTC; when planned work is due or starts',
+  `duration_minutes` smallint(5) unsigned DEFAULT NULL,
+  `status` enum('open','done','cancelled') NOT NULL DEFAULT 'done',
+  `outcome` enum('connected','no_answer','voicemail') DEFAULT NULL COMMENT 'calls',
+  `remind_minutes` smallint(5) unsigned DEFAULT NULL COMMENT 'remind this long before due_at; NULL = no reminder',
+  `reminded_at` datetime DEFAULT NULL COMMENT 'UTC; set once the reminder is claimed',
+  `occurred_at` datetime DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`crm_activity_id`),
+  KEY `idx_crm_activities_lead` (`crm_lead_id`,`occurred_at`),
+  KEY `idx_crm_activities_user` (`user_id`),
+  KEY `idx_crm_activities_plan` (`user_id`,`status`,`due_at`),
+  KEY `idx_crm_activities_remind` (`status`,`reminded_at`,`due_at`),
+  KEY `idx_crm_activities_kind` (`kind`,`status`,`due_at`),
+  KEY `idx_crm_activities_account` (`crm_account_id`),
+  KEY `idx_crm_activities_contact` (`crm_contact_id`),
+  KEY `idx_crm_activities_deal` (`crm_deal_id`),
+  CONSTRAINT `fk_crm_activities_account` FOREIGN KEY (`crm_account_id`) REFERENCES `crm_accounts` (`crm_account_id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_crm_activities_contact` FOREIGN KEY (`crm_contact_id`) REFERENCES `crm_contacts` (`crm_contact_id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_crm_activities_deal` FOREIGN KEY (`crm_deal_id`) REFERENCES `crm_deals` (`crm_deal_id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_crm_activities_lead` FOREIGN KEY (`crm_lead_id`) REFERENCES `crm_leads` (`crm_lead_id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_crm_activities_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 21. personal_access_tokens (API bearer tokens, Laravel Sanctum) --------------------------------
+CREATE TABLE personal_access_tokens (
+  id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  tokenable_type VARCHAR(255) NOT NULL,
+  tokenable_id   BIGINT UNSIGNED NOT NULL,
+  name           TEXT         NOT NULL,
+  token          VARCHAR(64)  NOT NULL COMMENT 'SHA-256 of the token; the plain token is shown once',
+  abilities      TEXT         NULL,
+  last_used_at   TIMESTAMP    NULL,
+  expires_at     TIMESTAMP    NULL,
+  created_at     TIMESTAMP    NULL,
+  updated_at     TIMESTAMP    NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY personal_access_tokens_token_unique (token),
+  KEY personal_access_tokens_tokenable_type_tokenable_id_index (tokenable_type, tokenable_id),
+  KEY personal_access_tokens_expires_at_index (expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 22. crm_accounts (CRM companies; separate from the support desk's companies) ---------------------------
+CREATE TABLE `crm_accounts` (
+  `crm_account_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(150) NOT NULL,
+  `industry` varchar(100) DEFAULT NULL,
+  `website` varchar(190) DEFAULT NULL,
+  `email` varchar(190) DEFAULT NULL,
+  `phone` varchar(30) DEFAULT NULL,
+  `city` varchar(80) DEFAULT NULL,
+  `country` varchar(80) DEFAULT NULL,
+  `owner_id` int(10) unsigned NOT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`crm_account_id`),
+  KEY `idx_crm_accounts_owner` (`owner_id`,`is_active`),
+  KEY `idx_crm_accounts_name` (`is_active`,`name`),
+  KEY `idx_crm_accounts_city` (`city`),
+  KEY `idx_crm_accounts_industry` (`industry`),
+  CONSTRAINT `fk_crm_accounts_owner` FOREIGN KEY (`owner_id`) REFERENCES `users` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 23. crm_contacts (people at CRM accounts; separate from the support desk's contacts) -------------------
+CREATE TABLE `crm_contacts` (
+  `crm_contact_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `crm_account_id` int(10) unsigned NOT NULL,
+  `name` varchar(120) NOT NULL,
+  `email` varchar(190) DEFAULT NULL,
+  `phone` varchar(30) DEFAULT NULL,
+  `whatsapp` varchar(30) DEFAULT NULL,
+  `designation` varchar(100) DEFAULT NULL,
+  `department` varchar(100) DEFAULT NULL,
+  `owner_id` int(10) unsigned NOT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `last_contacted_at` datetime DEFAULT NULL COMMENT 'UTC; set when a call or meeting with them is done',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`crm_contact_id`),
+  KEY `idx_crm_contacts_account` (`crm_account_id`,`is_active`),
+  KEY `idx_crm_contacts_owner` (`owner_id`,`is_active`),
+  KEY `idx_crm_contacts_name` (`is_active`,`name`),
+  CONSTRAINT `fk_crm_contacts_account` FOREIGN KEY (`crm_account_id`) REFERENCES `crm_accounts` (`crm_account_id`),
+  CONSTRAINT `fk_crm_contacts_owner` FOREIGN KEY (`owner_id`) REFERENCES `users` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 24. crm_deals (the pipeline; stages only move forward, won/lost are final) -----------------------------
+CREATE TABLE `crm_deals` (
+  `crm_deal_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(150) NOT NULL,
+  `crm_account_id` int(10) unsigned NOT NULL,
+  `crm_contact_id` int(10) unsigned DEFAULT NULL,
+  `crm_lead_id` int(10) unsigned DEFAULT NULL COMMENT 'the lead it was converted from',
+  `stage` enum('qualified','proposal','negotiation','won','lost') NOT NULL DEFAULT 'qualified',
+  `amount` decimal(14,2) NOT NULL DEFAULT 0.00 COMMENT 'INR',
+  `chance` tinyint(3) unsigned NOT NULL DEFAULT 20 COMMENT '0-100 %',
+  `expected_close` date DEFAULT NULL,
+  `owner_id` int(10) unsigned NOT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `closed_at` datetime DEFAULT NULL COMMENT 'UTC; set when won or lost',
+  `lost_reason` varchar(255) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`crm_deal_id`),
+  KEY `idx_crm_deals_owner_stage` (`owner_id`,`stage`),
+  KEY `idx_crm_deals_stage_close` (`is_active`,`stage`,`expected_close`),
+  KEY `idx_crm_deals_account` (`crm_account_id`),
+  KEY `idx_crm_deals_contact` (`crm_contact_id`),
+  KEY `idx_crm_deals_lead` (`crm_lead_id`),
+  CONSTRAINT `fk_crm_deals_account` FOREIGN KEY (`crm_account_id`) REFERENCES `crm_accounts` (`crm_account_id`),
+  CONSTRAINT `fk_crm_deals_contact` FOREIGN KEY (`crm_contact_id`) REFERENCES `crm_contacts` (`crm_contact_id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_crm_deals_lead` FOREIGN KEY (`crm_lead_id`) REFERENCES `crm_leads` (`crm_lead_id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_crm_deals_owner` FOREIGN KEY (`owner_id`) REFERENCES `users` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 25. crm_deal_stage_history (a row when a deal is created and one for every stage change) ---------------
+CREATE TABLE `crm_deal_stage_history` (
+  `crm_deal_stage_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `crm_deal_id` int(10) unsigned NOT NULL,
+  `from_stage` enum('qualified','proposal','negotiation','won','lost') DEFAULT NULL COMMENT 'NULL = created',
+  `to_stage` enum('qualified','proposal','negotiation','won','lost') NOT NULL,
+  `user_id` int(10) unsigned NOT NULL,
+  `changed_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`crm_deal_stage_id`),
+  KEY `idx_crm_dsh_deal` (`crm_deal_id`,`changed_at`),
+  KEY `fk_crm_dsh_user` (`user_id`),
+  CONSTRAINT `fk_crm_dsh_deal` FOREIGN KEY (`crm_deal_id`) REFERENCES `crm_deals` (`crm_deal_id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_crm_dsh_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 26. crm_campaigns (tracking only: nothing is sent from the app) ----------------------------------------
+CREATE TABLE `crm_campaigns` (
+  `crm_campaign_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(150) NOT NULL,
+  `channel` enum('email','whatsapp','sms','event','social','other') NOT NULL DEFAULT 'email',
+  `status` enum('planned','active','completed','cancelled') NOT NULL DEFAULT 'planned',
+  `starts_on` date DEFAULT NULL,
+  `ends_on` date DEFAULT NULL,
+  `budget` decimal(14,2) NOT NULL DEFAULT 0.00 COMMENT 'INR',
+  `owner_id` int(10) unsigned NOT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`crm_campaign_id`),
+  KEY `idx_crm_campaigns_owner` (`owner_id`,`status`),
+  KEY `idx_crm_campaigns_status` (`is_active`,`status`,`starts_on`),
+  CONSTRAINT `fk_crm_campaigns_owner` FOREIGN KEY (`owner_id`) REFERENCES `users` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 27. crm_campaign_members (a lead or a contact in a campaign, once each) --------------------------------
+CREATE TABLE `crm_campaign_members` (
+  `crm_campaign_member_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `crm_campaign_id` int(10) unsigned NOT NULL,
+  `crm_lead_id` int(10) unsigned DEFAULT NULL,
+  `crm_contact_id` int(10) unsigned DEFAULT NULL,
+  `status` enum('added','contacted','responded') NOT NULL DEFAULT 'added',
+  `responded_at` datetime DEFAULT NULL COMMENT 'UTC',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`crm_campaign_member_id`),
+  UNIQUE KEY `uq_crm_cm_lead` (`crm_campaign_id`,`crm_lead_id`),
+  UNIQUE KEY `uq_crm_cm_contact` (`crm_campaign_id`,`crm_contact_id`),
+  KEY `idx_crm_cm_status` (`crm_campaign_id`,`status`),
+  KEY `fk_crm_cm_lead` (`crm_lead_id`),
+  KEY `fk_crm_cm_contact` (`crm_contact_id`),
+  CONSTRAINT `fk_crm_cm_campaign` FOREIGN KEY (`crm_campaign_id`) REFERENCES `crm_campaigns` (`crm_campaign_id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_crm_cm_contact` FOREIGN KEY (`crm_contact_id`) REFERENCES `crm_contacts` (`crm_contact_id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_crm_cm_lead` FOREIGN KEY (`crm_lead_id`) REFERENCES `crm_leads` (`crm_lead_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+SET FOREIGN_KEY_CHECKS = 1;

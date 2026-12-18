@@ -2,7 +2,7 @@
 
 Separate from `implementation-plan.md` (the Support Desk). Do each milestone only after the previous one works.
 
-Status: not started. `sales-module-plan.md` covers much of the same ground (with quotations and orders); choose which
+Status: Milestones 1 to 7 are built (owner scope and sources, accounts, contacts, deals with stage history and a board, leads with conversion, tasks/meetings/calls, campaigns), plus the CRM's own calendar and notifications and the REST API; the dashboard (Milestone 8) still shows sample data. `sales-module-plan.md` covers much of the same ground (with quotations and orders); choose which
 plan to follow before Milestone 1.
 
 ## Ground rules (from the project's decisions)

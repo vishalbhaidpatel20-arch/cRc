@@ -88,6 +88,12 @@ Inputs and buttons in a row use `form="id"` pointing to a `<form id>` **outside*
 
 ### Key/value details tables
 
+**Exception (user's request, 2026-12-18):** the CRM task / meeting / call page (`crm.activities.show`) uses a detail
+*sheet* instead: status cards on top (`partials/status-cards`), a header with initials (`crm/_avatar`), key facts, tabs without
+JavaScript (`crm/_tabs`) and a two-column overview (`dl.crm-kv`). It follows the user's reference screenshot, not an
+exact copy. The **lead** page was first built this way and then rolled back at the user's request: it keeps the
+grid-based details table. The sidebar's separate Leads status group (All, New, Contacted...) was also removed at the user's request: the CRM card has one "Leads" link.
+
 A details table is a two-column grid too: a `Detail` / `Value` header, one row per field, `data-nosort` (see the ticket page). The grid keeps only the cell content, not the `<td>` class, so wrap an overdue date in `<span class="overdue">` to keep it red.
 
 ## Grid loading without a flash
@@ -111,7 +117,7 @@ Files: `public/js/pins.js`, `partials/pin-button`. Test: `PinTest` (markup only)
 
 - **Browser only**, at the user's request: `localStorage` per user (kind and id only). No table, route or server code. Do not move pins to the database.
 - Where: every data table with rows worth keeping on top (lists, dashboard, progress, company and agent page tables). **Not** the ticket's detail and assignment-history tables.
-- Limit: 3 per **kind**, shared between tables of that kind. Kinds: company, contact, interaction, ticket, user, deleted, template, module, notification.
+- Limit: 3 per **kind**, shared between tables of that kind. Kinds: company, contact, interaction, ticket, user, deleted, lead, account, crm_contact (CRM contacts), deal, campaign, template, module, notification.
 - New data table: include the button in its name cell and add any new kind to `NAMES` in `pins.js`.
 - There is **no pin column** (the user found it extra). The button sits at the right edge of the name cell (Conversations: the When cell). It shows on row hover, always on pinned rows, and faintly on touch screens.
 - `grid.jsx` keeps pinned rows on top after sorting.
