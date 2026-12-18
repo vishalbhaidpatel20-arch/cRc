@@ -66,3 +66,42 @@ test('a reminder for a CRM plan goes to the CRM bell and a support plan to the s
     expect(CrmNotifications::TYPES)->toContain(CrmPlanReminder::class);
 });
 
+test('bells and lists are coloured by module: blue for support, pink for CRM', function () {
+    $agent = User::factory()->agent()->create();
+    $agent->notify(new EventReminder(plannedFor($agent, 'support', 'Support one')));
+    $agent->notify(new CrmPlanReminder(plannedFor($agent, 'crm', 'CRM one')));
+    CalendarEvent::query()->update(['reminded_at' => now()]);   // the feeds must not send these reminders again
+    $this->actingAs($agent);
+
+    $this->get(route('notifications.index'))->assertOk()->assertSee('bell-tag mod-support', false)->assertSee('bell-item mod-crm unread', false);   // the bell shows both desks
+    $this->get(route('crm.notifications.index'))->assertOk()->assertSee('bell-tag mod-crm', false)->assertSee('CRM one');
+    $this->getJson(route('crm.notifications.feed'))->assertOk()->assertJsonPath('unread', 2)
+        ->assertSee('bell-item mod-crm unread', false)->assertSee('bell-item mod-support unread', false);
+
+    $url = CrmNotifications::url($agent->crmNotifications()->first());
+    expect($url)->toContain('/crm/calendar');
+});
+
+test('a new CRM notification pops up pink on a support page and a support one blue on a CRM page', function () {
+    $agent = User::factory()->agent()->create();
+    $agent->notify(new EventReminder(plannedFor($agent, 'support', 'Support one')));
+    $this->travel(5)->seconds();   // "newest" needs a later second
+    $agent->notify(new CrmPlanReminder(plannedFor($agent, 'crm', 'CRM one')));
+    CalendarEvent::query()->update(['reminded_at' => now()]);
+    $this->actingAs($agent);
+
+    // The newest unread one decides the pop-up and its colour, on whichever desk's page is open.
+    foreach (['notifications.feed', 'crm.notifications.feed'] as $feed) {
+        $this->getJson(route($feed))->assertOk()->assertJsonPath('unread', 2)
+            ->assertJsonPath('newest_unread_module', 'crm')->assertJsonPath('newest_unread_text', 'Reminder: plan "CRM one"');
+    }
+
+    $this->travel(5)->seconds();
+    $agent->notify(new EventReminder(plannedFor($agent, 'support', 'Newest support')));
+    $this->getJson(route('crm.notifications.feed'))->assertJsonPath('newest_unread_module', 'support');
+
+    // Each bell says which desk the page is (public/js/notifications.js falls back to it).
+    $this->get(route('calendar.index'))->assertOk()->assertSee('data-module="support" data-feed-url', false);
+    $this->get(route('crm.calendar.index'))->assertOk()->assertSee('data-module="crm" data-feed-url', false);
+});
+

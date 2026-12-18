@@ -391,9 +391,20 @@
         .bell-tag.completed{background:#cdeede;color:#0b5b3a}
         .bell-tag.reminder{background:#fff1d6;color:#8a5200}
         .bell-tag.profile{background:#ece9ff;color:#4a3fb0}
-        .bell-toast{position:fixed;right:1.5rem;bottom:1.5rem;max-width:360px;background:#1F1A5C;color:#fff;padding:.8rem 1.1rem;border-radius:10px;box-shadow:0 10px 30px #0004;font-size:.9rem;z-index:70;text-decoration:none;display:block}
-        .bell-toast:hover{background:#2a2380}
-        .bell-toast.reminder{background:#8a5200;border-left:5px solid #f0a23b}
+        /* Module colours (user's request): Support Desk notifications are blue, CRM notifications are pink. */
+        .bell-tag.mod-support{background:#dbe8ff;color:#1d4e9e}
+        .bell-tag.mod-crm{background:#fde4ee;color:#a61e4d}
+        .bell-item.mod-support:hover{background:#f1f6ff}
+        .bell-item.mod-support.unread{background:#eaf2ff;box-shadow:inset 3px 0 0 #1d6fc4}
+        .bell-item.mod-crm:hover{background:#fff6fa}
+        .bell-item.mod-crm.unread{background:#ffeef5;box-shadow:inset 3px 0 0 #c2255c}
+        .bell-toast{position:fixed;right:1.5rem;bottom:1.5rem;max-width:360px;background:#1d4e9e;color:#fff;padding:.8rem 1.1rem;border-radius:10px;box-shadow:0 10px 30px #0004;font-size:.9rem;z-index:70;text-decoration:none;display:block}
+        .bell-toast:hover{background:#1a4285}
+        .bell-toast.reminder{background:#1d4e9e;border-left:5px solid #f0a23b}
+        .bell-toast.mod-support,.bell-toast.mod-support.reminder{background:#1d4e9e}
+        .bell-toast.mod-support:hover{background:#1a4285}
+        .bell-toast.mod-crm,.bell-toast.mod-crm.reminder{background:#a61e4d}
+        .bell-toast.mod-crm:hover{background:#8f1a43}
         .bell-toast small{display:block;opacity:.8;margin-top:.15rem;font-size:.78rem}
         .bell-toast[hidden]{display:none}
         /* Dashboards: hero, stat cards, panels, breakdown bars (admin/dashboard, agent/dashboard) */

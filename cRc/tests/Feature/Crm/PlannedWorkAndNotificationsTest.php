@@ -98,27 +98,32 @@ test('a reminder is sent once when it comes due, and moving the item re-arms it'
     expect($task->fresh()->reminded_at)->toBeNull();
 });
 
-test('the crm bell is separate from the support desks bell', function () {
+test('one bell shows both desks, while the full lists stay per desk', function () {
     $agent = User::factory()->agent()->create();
     $agent->notifications()->create(['id' => Str::uuid(), 'type' => TicketAssigned::class, 'data' => ['ticket_no' => 'TKT-9', 'title' => 'Desk only']]);
-    $agent->notifications()->create(['id' => $crmId = (string) Str::uuid(), 'type' => CrmActivityReminder::class,
+    $agent->notifications()->create(['id' => $crmId = (string) Str::uuid(), 'type' => CrmActivityReminder::class, 'created_at' => now()->addMinute(),
         'data' => ['activity_id' => 1, 'kind' => 'task', 'title' => 'Crm only', 'due_at' => now()->toIso8601String()]]);
     $this->actingAs($agent);
 
-    $desk = $this->getJson(route('notifications.feed'))->assertOk()->json();
-    expect($desk['unread'])->toBe(1)->and($desk['html'])->toContain('TKT-9')->not->toContain('Crm only');
-
-    $crm = $this->getJson(route('crm.notifications.feed'))->assertOk()->json();
-    expect($crm['unread'])->toBe(1)->and($crm['html'])->toContain('Crm only')->not->toContain('TKT-9');
+    // Both feeds (support pages and CRM pages) carry both desks: count, list, and which colour each row is.
+    foreach (['notifications.feed', 'crm.notifications.feed'] as $feed) {
+        $bell = $this->getJson(route($feed))->assertOk()->json();
+        expect($bell['unread'])->toBe(2)->and($bell['html'])->toContain('TKT-9')->toContain('Crm only')
+            ->toContain('bell-item mod-support unread')->toContain('bell-item mod-crm unread')->and($bell['newest_unread_module'])->toBe('crm');
+    }
 
     // CRM pages carry the CRM bell and calendar; the desk's own pages keep theirs.
     $this->get(route('crm.leads.index'))->assertSee(route('crm.notifications.feed'), false)->assertSee(route('crm.calendar.index'), false);
-    $this->get(route('crm.notifications.index'))->assertOk()->assertSee('Crm only')->assertDontSee('TKT-9');
+    $this->get(route('crm.notifications.index'))->assertOk()->assertSee('Crm only');   // the list is the CRM's; the bell above it shows both
 
     $this->get(route('crm.notifications.open', $crmId))->assertRedirect();
     $this->post(route('crm.notifications.read'))->assertRedirect();
     expect($agent->crmNotifications()->whereNull('read_at')->count())->toBe(0)
         ->and($agent->deskNotifications()->whereNull('read_at')->count())->toBe(1);
+
+    // The bell's "Mark all as read" (?all=1) reads both desks.
+    $this->post(route('notifications.read', ['all' => 1]))->assertRedirect();
+    expect($agent->unreadNotifications()->count())->toBe(0);
 
     // Someone else's notification id is a 404.
     $other = User::factory()->agent()->create();

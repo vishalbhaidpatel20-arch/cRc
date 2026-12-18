@@ -21,6 +21,7 @@
     var toast = document.querySelector('[data-bell-toast]');
     var feedUrl = root.getAttribute('data-feed-url');
     var readUrl = root.getAttribute('data-read-url');
+    var module = root.getAttribute('data-module') || 'support';   // the page's desk; a toast takes the colour of its own notification (support blue, crm pink)
     var seenId;          // newest unread id already known (undefined until the first poll: no toast for old items)
     var toastTimer = null;
     var pollTimer = null;
@@ -39,10 +40,10 @@
     }
 
     // The pop-up. A calendar reminder is amber, stays longer and says "click to open"; clicking any toast opens what it is about.
-    function showToast(text, url, kind) {
+    function showToast(text, url, kind, mod) {
         if (!toast) { return; }
         var reminder = kind === 'reminder';
-        toast.className = 'bell-toast' + (reminder ? ' reminder' : '');
+        toast.className = 'bell-toast mod-' + (mod || module) + (reminder ? ' reminder' : '');
         toast.textContent = text;
         var hint = document.createElement('small');
         hint.textContent = reminder ? 'Calendar reminder · click to open' : 'Click to open';
@@ -83,7 +84,7 @@
         var firstPoll = seenId === undefined;
         var justDue = data.newest_unread_kind === 'reminder' && typeof data.newest_unread_age === 'number' && data.newest_unread_age <= 180;
         if (data.newest_unread_id && data.newest_unread_id !== seenId && n > 0 && (!firstPoll || justDue)) {
-            showToast(data.newest_unread_text || 'You have a new notification', data.newest_unread_url, data.newest_unread_kind);
+            showToast(data.newest_unread_text || 'You have a new notification', data.newest_unread_url, data.newest_unread_kind, data.newest_unread_module);
         }
         seenId = data.newest_unread_id || null;
     }

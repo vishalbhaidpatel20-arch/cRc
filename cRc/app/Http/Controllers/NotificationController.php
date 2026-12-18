@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\CalendarEvent;
+use App\Services\CrmReminders;
 use App\Services\EventReminders;
+use App\Support\Bell;
 use App\Support\NotificationPresenter;
 use App\Support\UserTime;
 use Illuminate\Http\JsonResponse;
@@ -26,28 +28,16 @@ class NotificationController extends Controller
     }
 
     /**
-     * Polled by public/js/notifications.js: the unread count and the bell's list, as ready-made HTML.
-     * It also sends this user's calendar reminders that have come due, so they pop up within one poll.
+     * Polled by public/js/notifications.js: the unread count and the bell's list (both desks, see App\Support\Bell).
+     * It also sends this user's reminders that have come due (calendar plans and CRM planned work), so they pop up within one poll.
      */
-    public function feed(Request $request, EventReminders $reminders): JsonResponse
+    public function feed(Request $request, EventReminders $plans, CrmReminders $crm): JsonResponse
     {
         $user = $request->user();
-        $reminders->sendDue($user);
+        $plans->sendDue($user);
+        $crm->sendDue($user);
 
-        $latest = $user->deskNotifications()->latest()->latest('id')->limit(8)->get();
-        $newestUnread = $user->deskNotifications()->whereNull('read_at')->latest()->latest('id')->first();
-        $visible = $newestUnread ? NotificationPresenter::visibleTicketIds([$newestUnread]) : [];
-        $present = $newestUnread ? NotificationPresenter::present($newestUnread, isset($visible[$newestUnread->data['ticket_id'] ?? 0])) : null;
-
-        return response()->json([
-            'unread' => $user->deskNotifications()->whereNull('read_at')->count(),
-            'newest_unread_id' => $newestUnread?->id,
-            'newest_unread_text' => $present['text'] ?? null,
-            'newest_unread_kind' => $present['kind'] ?? null,
-            'newest_unread_url' => $newestUnread ? route('notifications.open', $newestUnread->id) : null,
-            'newest_unread_age' => $newestUnread ? max(0, (int) $newestUnread->created_at->diffInSeconds(now(), true)) : null,
-            'html' => view('partials.notification-items', ['items' => $latest])->render(),
-        ])->header('Cache-Control', 'no-store');
+        return response()->json(Bell::payload($user))->header('Cache-Control', 'no-store');
     }
 
     /** Marks one notification read and goes to what it is about: the ticket, or the day on the calendar. */
@@ -88,7 +78,9 @@ class NotificationController extends Controller
     /** Marks only the current user's own notifications as read. */
     public function markAllRead(Request $request): RedirectResponse|JsonResponse
     {
-        $request->user()->deskNotifications()->whereNull('read_at')->update(['read_at' => now()]);
+        // The bell asks for everything (?all=1: both desks); the Support list's own button only its own.
+        $request->boolean('all') ? $request->user()->unreadNotifications()->update(['read_at' => now()])
+            : $request->user()->deskNotifications()->whereNull('read_at')->update(['read_at' => now()]);
 
         return $request->expectsJson() ? response()->json(['unread' => 0]) : back();
     }

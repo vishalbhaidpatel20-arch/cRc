@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Crm;
 
 use App\Http\Controllers\Controller;
 use App\Services\CrmReminders;
+use App\Services\EventReminders;
+use App\Support\Bell;
 use App\Support\CrmNotifications;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -23,25 +25,14 @@ class CrmNotificationController extends Controller
         ]);
     }
 
-    /** Polled by public/js/notifications.js on CRM pages; also sends this user's CRM reminders that came due. */
-    public function feed(Request $request, CrmReminders $reminders): JsonResponse
+    /** Polled by public/js/notifications.js on CRM pages: the same bell as on the support pages (both desks, App\Support\Bell). */
+    public function feed(Request $request, CrmReminders $crm, EventReminders $plans): JsonResponse
     {
         $user = $request->user();
-        $reminders->sendDue($user);
+        $crm->sendDue($user);
+        $plans->sendDue($user);   // personal plans tagged CRM: their reminder arrives in this bell
 
-        $latest = $user->crmNotifications()->latest()->latest('id')->limit(8)->get();
-        $newest = $latest->firstWhere('read_at', null) ?? $user->crmNotifications()->whereNull('read_at')->latest()->latest('id')->first();
-        $present = $newest ? CrmNotifications::present($newest) : null;
-
-        return response()->json([
-            'unread' => $user->crmNotifications()->whereNull('read_at')->count(),
-            'newest_unread_id' => $newest?->id,
-            'newest_unread_text' => $present['text'] ?? null,
-            'newest_unread_kind' => $present['kind'] ?? null,
-            'newest_unread_url' => $newest ? route('crm.notifications.open', $newest->id) : null,
-            'newest_unread_age' => $newest ? max(0, (int) $newest->created_at->diffInSeconds(now(), true)) : null,
-            'html' => view('crm.notifications._items', ['items' => $latest])->render(),
-        ])->header('Cache-Control', 'no-store');
+        return response()->json(Bell::payload($user))->header('Cache-Control', 'no-store');
     }
 
     public function open(Request $request, string $id): RedirectResponse
@@ -54,7 +45,9 @@ class CrmNotificationController extends Controller
 
     public function markAllRead(Request $request): RedirectResponse|JsonResponse
     {
-        $request->user()->crmNotifications()->whereNull('read_at')->update(['read_at' => now()]);
+        // The bell asks for everything (?all=1: both desks); the CRM list's own button only its own.
+        $request->boolean('all') ? $request->user()->unreadNotifications()->update(['read_at' => now()])
+            : $request->user()->crmNotifications()->whereNull('read_at')->update(['read_at' => now()]);
 
         return $request->expectsJson() ? response()->json(['unread' => 0]) : back();
     }
