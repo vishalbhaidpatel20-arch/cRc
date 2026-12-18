@@ -9,6 +9,13 @@
 
 @section('content')
 <div hidden data-no-footer></div>
+@include('partials.status-cards', ['cards' => [
+    ['label' => 'All tickets', 'count' => $counts['all'], 'tone' => 'all', 'url' => route('tickets.index', ['status' => 'all']), 'on' => $status === 'all'],
+    ['label' => 'Open', 'count' => $counts['open'], 'tone' => 'blue', 'url' => route('tickets.index'), 'on' => $status === 'open'],
+    ['label' => 'In progress', 'count' => $counts['in_progress'], 'tone' => 'violet', 'url' => route('tickets.index', ['status' => 'in_progress']), 'on' => $status === 'in_progress'],
+    ['label' => 'Waiting', 'count' => $counts['waiting'], 'tone' => 'amber', 'url' => route('tickets.index', ['status' => 'waiting']), 'on' => $status === 'waiting'],
+    ['label' => 'Resolved', 'count' => $counts['resolved'], 'tone' => 'green', 'url' => route('tickets.index', ['status' => 'resolved']), 'on' => $status === 'resolved'],
+]])
 <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center">
         <h2 style="margin:0">{{ $isAdmin ? 'Tickets' : 'My tickets' }}</h2>
@@ -17,14 +24,8 @@
     @include('partials.flash')
 
     <form method="GET" class="filters">
+        @if($status !== 'open')<input type="hidden" name="status" value="{{ $status }}">@endif
         <input name="q" value="{{ request('q') }}" placeholder="Search" title="Search ticket no, title, description" autocomplete="off">
-        <select name="status">
-            <option value="open" @selected($status === 'open')>All open</option>
-            @foreach(\App\Models\Ticket::STATUSES as $s)
-                <option value="{{ $s }}" @selected($status === $s)>{{ \App\Models\Ticket::statusLabel($s) }}</option>
-            @endforeach
-            <option value="all" @selected($status === 'all')>All</option>
-        </select>
         <select name="priority">
             <option value="">Any priority</option>
             @foreach(array_reverse(\App\Models\Ticket::PRIORITIES) as $p)

@@ -59,9 +59,30 @@ class TicketController extends Controller
             'contactsByCompany' => $this->contactsByCompany(),
             'tickets' => $tickets,
             'status' => $status,
+            'counts' => $this->statusCards(),
             'companies' => Company::orderBy('name')->get(['company_id', 'name']),
             'agents' => $user->isAdmin() ? $this->assignableAgents() : collect(),
         ]);
+    }
+
+    /**
+     * The numbers on the status cards above the list (scoped: an agent counts only their own tickets).
+     * "Open" matches the list it links to: every ticket not yet resolved.
+     *
+     * @return array{all: int, open: int, in_progress: int, waiting: int, resolved: int}
+     */
+    private function statusCards(): array
+    {
+        $by = $this->tickets->countByStatus();
+        $resolved = (int) ($by['resolved'] ?? 0);
+
+        return [
+            'all' => (int) $by->sum(),
+            'open' => (int) $by->sum() - $resolved,
+            'in_progress' => (int) ($by['in_progress'] ?? 0),
+            'waiting' => (int) ($by['waiting'] ?? 0),
+            'resolved' => $resolved,
+        ];
     }
 
     public function show(Request $request, Ticket $ticket, TemplateRenderer $renderer): View

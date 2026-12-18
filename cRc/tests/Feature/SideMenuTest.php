@@ -6,41 +6,28 @@ use App\Models\ProductModule;
 use App\Models\Ticket;
 use App\Models\User;
 
-const LINKS = [
-    'all' => 'All tickets',
-    'open' => 'Open tickets',
-    'in_progress' => 'In progress tickets',
-    'waiting' => 'Waiting tickets',
-    'resolved' => 'Resolved tickets',
-];
-
-test('every signed in page has the menu button and the status links', function () {
+test('every signed in page has the menu and one Tickets link, not the status links', function () {
     foreach ([User::factory()->admin()->create(), User::factory()->agent()->create()] as $user) {
         $this->app['auth']->forgetGuards();
-        $page = $this->actingAs($user)->get(route($user->homeRoute()))->assertOk()
+        $this->actingAs($user)->get(route($user->homeRoute()))->assertOk()
             ->assertSee('<aside id="side-menu"', false)
-            ->assertSee('js/sidebar.js" defer></script>', false);
-
-        foreach (LINKS as $status => $label) {
-            $page->assertSee('href="'.route('tickets.index', ['status' => $status]).'"', false)->assertSee($label);
-        }
+            ->assertSee('js/sidebar.js" defer></script>', false)
+            ->assertSee('<span class="side-label">Tickets</span>', false)
+            ->assertDontSee('data-side-status', false)
+            ->assertDontSee('<div class="side-fly-head" data-side-toggle="tickets">', false);
     }
 });
 
-test('the shown list is marked active and there are no counts', function () {
+test('the ticket list shows status cards with the callers own counts', function () {
     $alice = User::factory()->agent()->create();
     Ticket::factory()->count(2)->assignedTo($alice)->create(['status' => 'waiting']);
+    Ticket::factory()->assignedTo($alice)->create(['status' => 'resolved']);
+    Ticket::factory()->count(4)->create(['status' => 'waiting']);   // someone else's: not counted
 
     $this->actingAs($alice)->get(route('tickets.index', ['status' => 'waiting']))->assertOk()
-        ->assertSee('class="side-link st-waiting active"', false)
-        ->assertSee('aria-label="Waiting tickets"', false)
-        ->assertDontSee('side-count', false)
-        ->assertSee('data-sync', false);
-
-    $this->app['auth']->forgetGuards();
-    $this->actingAs(User::factory()->admin()->create())->get(route('admin.users.index'))
-        ->assertDontSee('side-link st-waiting active', false);
-    // not on the ticket list: nothing active
+        ->assertSeeInOrder(['All tickets', '03', 'Open', '02', 'In progress', '00', 'Waiting', '02', 'Resolved', '01'])
+        ->assertSee('class="crm-card t-amber on"', false)
+        ->assertSee('href="'.route('tickets.index', ['status' => 'resolved']).'"', false);
 });
 
 test('the sidebar has two main modules support and crm', function () {
@@ -68,14 +55,12 @@ test('the sidebar has two main modules support and crm', function () {
     }
 });
 
-test('support carries the ticket statuses and every module starts open', function () {
+test('every module starts open', function () {
     $html = $this->actingAs(User::factory()->admin()->create())->get(route('companies.index'))->assertOk()->getContent();
     $support = substr($html, strpos($html, 'data-fly-for="support"'));
     $support = substr($support, 0, strpos($support, 'data-item="crm"'));
 
-    foreach (array_keys(LINKS) as $status) {
-        $this->assertStringContainsString('data-side-status="'.$status.'"', $support);
-    }
+    $this->assertStringContainsString('<span class="side-label">Tickets</span>', $support);
     $this->assertStringContainsString('class="side-item open" data-item="support"', $html);
 
     // open on Companies
@@ -113,7 +98,7 @@ test('hovering the corner fold button does not widen the folded rail', function 
     $this->assertStringNotContainsString("menu.addEventListener('pointerenter'", $js);
 });
 
-test('crm is one main module with its eight components and no links', function () {
+test('crm is one main module with its eight components, each linked to its own crm page', function () {
     $html = $this->actingAs(User::factory()->admin()->create())->get('/admin')->assertOk()->getContent();
     $crm = substr($html, strpos($html, 'data-fly-for="crm"'));
     $crm = substr($crm, 0, strpos($crm, '</aside>'));
@@ -122,9 +107,11 @@ test('crm is one main module with its eight components and no links', function (
         $this->assertStringContainsString('<span class="side-label">'.$part.'</span>', $crm);
     }
 
-    // Nothing built yet: the only link is the CRM dashboard (sample data), never the support desk pages.
+    // Every component has its own CRM page; none points at the support desk's companies or contacts.
     preg_match_all('/href="([^"]+)"/', $crm, $links);
-    expect(array_values(array_unique($links[1])))->toBe([route('crm.dashboard')]);
+    expect(array_values(array_unique($links[1])))->toBe([route('crm.dashboard'), route('crm.leads.index'),
+        route('crm.contacts.index'), route('crm.accounts.index'), route('crm.deals.index'), route('crm.tasks.index'),
+        route('crm.meetings.index'), route('crm.calls.index'), route('crm.campaigns.index')]);
 });
 
 test('the sidebar has a fold button and remembers it before the first paint', function () {
