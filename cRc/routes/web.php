@@ -124,6 +124,7 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::resource('leads', CrmLeadController::class)->only(['index', 'create', 'store', 'show', 'edit', 'update'])->parameters(['leads' => 'lead']);
         Route::post('/leads/{lead}/activities', [CrmLeadController::class, 'storeActivity'])->name('leads.activities.store');   // append-only
         Route::patch('/leads/{lead}/active', [CrmLeadController::class, 'toggleActive'])->name('leads.active');
+        Route::post('/leads/{lead}/convert', [CrmLeadController::class, 'convert'])->name('leads.convert');
 
         // Accounts, contacts, deals and campaigns: the same shape (grid + pop-ups, detail page, deactivate, no delete).
         foreach (['accounts' => Crm\CrmAccountController::class, 'contacts' => Crm\CrmContactController::class,
