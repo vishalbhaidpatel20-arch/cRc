@@ -105,3 +105,17 @@ test('a new CRM notification pops up pink on a support page and a support one bl
     $this->get(route('crm.calendar.index'))->assertOk()->assertSee('data-module="crm" data-feed-url', false);
 });
 
+test('an agent adding a lead, converting one or completing work tells the admins in pink', function () {
+    $admin = User::factory()->admin()->create();
+    $agent = User::factory()->agent()->create();
+    $this->actingAs($agent);
+
+    $this->post(route('crm.leads.store'), ['name' => 'Fresh Lead', 'status' => 'new', 'score' => 10])->assertRedirect();
+    $task = CrmActivity::factory()->planned('task')->create(['user_id' => $agent->user_id, 'title' => 'Send the quote']);
+    $this->post(route('crm.activities.finish', $task), ['status' => 'done'])->assertRedirect();
+
+    $texts = $admin->crmNotifications()->get()->map(fn ($n) => CrmNotifications::present($n)['text'])->all();
+    expect($texts)->toContain($agent->full_name.' added the lead "Fresh Lead"')
+        ->toContain($agent->full_name.' completed the task "Send the quote"');
+    expect($agent->crmNotifications()->count())->toBe(0);   // never about your own action
+});

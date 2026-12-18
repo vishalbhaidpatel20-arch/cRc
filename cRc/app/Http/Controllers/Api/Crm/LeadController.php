@@ -10,6 +10,7 @@ use App\Http\Resources\Crm\LeadResource;
 use App\Models\CrmLead;
 use App\Repositories\Contracts\CrmLeadRepository;
 use App\Services\CrmLeadConversion;
+use App\Services\CrmNotifier;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,7 +25,7 @@ class LeadController extends Controller
 {
     use ApiResponse;
 
-    public function __construct(private readonly CrmLeadRepository $leads) {}
+    public function __construct(private readonly CrmLeadRepository $leads, private readonly CrmNotifier $notifier) {}
 
     /**
      * GET /api/crm/leads?search=&status=&source_id=&owner_id=&active=active|inactive|all&sort=created_at|name|score|status&direction=asc|desc&per_page=
@@ -51,6 +52,8 @@ class LeadController extends Controller
     public function store(LeadRequest $request): JsonResponse
     {
         $lead = $this->leads->create($request->leadData() + ['is_active' => true]);
+        $this->notifier->assigned('lead', $lead, $lead->owner_id, $request->user());
+        $this->notifier->teamActivity('lead_added', 'lead', $lead, $request->user());
 
         return $this->created(new LeadResource($lead->refresh()->load(['source', 'owner'])), 'Lead created.');
     }

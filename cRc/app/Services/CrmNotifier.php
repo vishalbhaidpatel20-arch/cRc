@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\User;
 use App\Notifications\Crm\CrmDealClosed;
 use App\Notifications\Crm\CrmRecordAssigned;
+use App\Notifications\Crm\CrmTeamActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Notification;
 
@@ -23,6 +24,22 @@ class CrmNotifier
             'id' => (int) $model->getKey(),
             'name' => (string) ($model->name ?? $model->title ?? ''),
             'by' => $by->full_name,
+        ]));
+    }
+
+    /**
+     * An agent added a lead, converted one, or completed a task, meeting or call: the admins hear about it.
+     *
+     * @param  'lead_added'|'lead_converted'|'work_done'  $event
+     */
+    public function teamActivity(string $event, string $record, Model $model, User $by): void
+    {
+        if ($by->isAdmin()) {
+            return;
+        }
+        Notification::send(User::query()->active()->where('role', 'admin')->get(), new CrmTeamActivity([
+            'event' => $event, 'record' => $record, 'id' => (int) $model->getKey(),
+            'name' => (string) ($model->name ?? $model->title ?? ''), 'by' => $by->full_name,
         ]));
     }
 

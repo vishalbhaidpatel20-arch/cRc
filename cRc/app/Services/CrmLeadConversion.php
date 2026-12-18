@@ -17,7 +17,7 @@ use Illuminate\Validation\ValidationException;
  */
 class CrmLeadConversion
 {
-    public function __construct(private readonly CrmDealStages $stages) {}
+    public function __construct(private readonly CrmDealStages $stages, private readonly CrmNotifier $notifier) {}
 
     /**
      * @param  array<string, mixed>  $input  validated ConvertLeadRequest input
@@ -25,7 +25,7 @@ class CrmLeadConversion
      */
     public function convert(CrmLead $lead, array $input, User $by): array
     {
-        return DB::transaction(function () use ($lead, $input, $by) {
+        $made = DB::transaction(function () use ($lead, $input, $by) {
             $locked = CrmLead::query()->whereKey($lead->crm_lead_id)->lockForUpdate()->firstOrFail();
             if (! $locked->canBeConverted()) {
                 throw ValidationException::withMessages(['lead' => 'This lead has already been converted or is not qualified.']);
@@ -71,5 +71,9 @@ class CrmLeadConversion
 
             return ['account' => $account, 'contact' => $contact, 'deal' => $deal];
         });
+
+        $this->notifier->teamActivity('lead_converted', 'lead', $lead, $by);   // after the commit: never for a conversion that rolled back
+
+        return $made;
     }
 }

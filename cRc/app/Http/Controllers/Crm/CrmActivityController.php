@@ -85,7 +85,7 @@ class CrmActivityController extends Controller
 
     public function finish(FinishActivityRequest $request, CrmActivity $activity): RedirectResponse
     {
-        $this->activities->finish($activity, $request->input('status'), $request->input('outcome'), $request->input('notes'));
+        $this->work->finish($request, $activity);
 
         return $this->back($request, $activity, ucfirst($activity->kind).($activity->status === 'done' ? ' marked done.' : ' cancelled.'));
     }

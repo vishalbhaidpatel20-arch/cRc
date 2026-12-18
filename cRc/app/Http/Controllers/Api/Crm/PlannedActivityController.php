@@ -72,7 +72,7 @@ class PlannedActivityController extends Controller
     /** POST /api/crm/activities/{activity}/finish {status: done|cancelled, outcome, notes} */
     public function finish(FinishActivityRequest $request, CrmActivity $activity): JsonResponse
     {
-        $this->activities->finish($activity, $request->input('status'), $request->input('outcome'), $request->input('notes'));
+        $this->work->finish($request, $activity);
 
         return $this->success(new ActivityResource($activity->load('user')), ucfirst($activity->kind).' '.($activity->status === 'done' ? 'done.' : 'cancelled.'));
     }

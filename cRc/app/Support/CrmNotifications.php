@@ -6,6 +6,7 @@ use App\Notifications\Crm\CrmActivityReminder;
 use App\Notifications\Crm\CrmDealClosed;
 use App\Notifications\Crm\CrmPlanReminder;
 use App\Notifications\Crm\CrmRecordAssigned;
+use App\Notifications\Crm\CrmTeamActivity;
 use Carbon\Carbon;
 use Illuminate\Notifications\DatabaseNotification;
 
@@ -16,7 +17,7 @@ use Illuminate\Notifications\DatabaseNotification;
 class CrmNotifications
 {
     /** Every CRM notification class. @var list<class-string> */
-    public const TYPES = [CrmRecordAssigned::class, CrmActivityReminder::class, CrmDealClosed::class, CrmPlanReminder::class];
+    public const TYPES = [CrmRecordAssigned::class, CrmActivityReminder::class, CrmDealClosed::class, CrmPlanReminder::class, CrmTeamActivity::class];
 
     /** Record kind => [label, route of its page]. */
     public const RECORDS = [
@@ -50,6 +51,18 @@ class CrmNotifications
                 'detail' => ! empty($d['start_at']) ? 'Starts '.Carbon::parse($d['start_at'])->diffForHumans() : null,
                 'tag' => 'Reminder', 'kind' => 'reminder', 'visible' => true,
             ],
+            CrmTeamActivity::class => [
+                'text' => ($d['by'] ?? 'An agent').match ($d['event'] ?? '') {
+                    'lead_added' => ' added the lead ',
+                    'lead_converted' => ' converted the lead ',
+                    default => ' completed the '.($d['record'] ?? 'task').' ',
+                }.'"'.($d['name'] ?? '').'"',
+                'detail' => null,
+                'tag' => match ($d['event'] ?? '') {
+                    'lead_added' => 'New lead', 'lead_converted' => 'Converted', default => 'Completed'
+                },
+                'kind' => ($d['event'] ?? '') === 'lead_added' ? 'assigned' : 'completed', 'visible' => true,
+            ],
             CrmDealClosed::class => [
                 'text' => ($d['by'] ?? 'An agent').' '.(($d['stage'] ?? '') === 'won' ? 'won' : 'lost').' the deal '.($d['name'] ?? ''),
                 'detail' => isset($d['amount']) ? 'Amount '.number_format((float) $d['amount'], 2) : null,
@@ -66,6 +79,7 @@ class CrmNotifications
 
         return match ($n->type) {
             CrmActivityReminder::class => route('crm.calendar.index', ['day' => Carbon::parse($d['due_at'] ?? 'now')->format('Y-m-d')]),
+            CrmTeamActivity::class => ($d['record'] ?? '') === 'lead' ? route('crm.leads.show', $d['id']) : route('crm.activities.show', $d['id']),
             CrmPlanReminder::class => route('crm.calendar.index', ['day' => Carbon::parse($d['start_at'] ?? 'now')->format('Y-m-d')]),
             CrmDealClosed::class => route('crm.deals.show', $d['deal_id']),
             CrmRecordAssigned::class => in_array($d['record'] ?? '', ['task', 'meeting', 'call'], true)

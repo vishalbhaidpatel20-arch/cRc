@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Http\Requests\Crm\FinishActivityRequest;
 use App\Http\Requests\Crm\PlannedActivityRequest;
 use App\Models\CrmActivity;
 use App\Repositories\Contracts\CrmActivityRepository;
@@ -21,6 +22,18 @@ class CrmPlannedWork
     {
         $activity = $this->activities->createPlanned($request->activityData());
         $this->notifier->assigned($activity->kind, $activity, $activity->user_id, $request->user());
+
+        return $activity;
+    }
+
+    /** Finish once (done or cancelled). An agent completing it tells the admins. */
+    public function finish(FinishActivityRequest $request, CrmActivity $activity): CrmActivity
+    {
+        $this->activities->finish($activity, $request->input('status'), $request->input('outcome'), $request->input('notes'));
+
+        if ($activity->status === 'done') {
+            $this->notifier->teamActivity('work_done', $activity->kind, $activity, $request->user());
+        }
 
         return $activity;
     }

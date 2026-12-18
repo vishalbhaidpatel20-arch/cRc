@@ -111,6 +111,7 @@ class CrmLeadController extends Controller
     {
         $lead = $this->leads->create($request->leadData() + ['is_active' => true]);
         $this->notifier->assigned('lead', $lead, $lead->owner_id, $request->user());
+        $this->notifier->teamActivity('lead_added', 'lead', $lead, $request->user());
 
         // Newest first, so the new lead is on the first page.
         return redirect()->route('crm.leads.index')
