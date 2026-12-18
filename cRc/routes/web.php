@@ -149,6 +149,14 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/activities/{activity}', [Crm\CrmActivityController::class, 'show'])->name('activities.show');
         Route::put('/activities/{activity}', [Crm\CrmActivityController::class, 'update'])->name('activities.update');
         Route::post('/activities/{activity}/finish', [Crm\CrmActivityController::class, 'finish'])->name('activities.finish');
+
+        // The CRM's own calendar and notifications (separate from the support desk's).
+        Route::get('/calendar', [Crm\CrmCalendarController::class, 'index'])->name('calendar.index');
+        Route::post('/calendar', [Crm\CrmActivityController::class, 'store'])->name('calendar.store');
+        Route::get('/notifications', [Crm\CrmNotificationController::class, 'index'])->name('notifications.index');
+        Route::get('/notifications/feed', [Crm\CrmNotificationController::class, 'feed'])->name('notifications.feed');
+        Route::get('/notifications/{id}/open', [Crm\CrmNotificationController::class, 'open'])->name('notifications.open');
+        Route::post('/notifications/read', [Crm\CrmNotificationController::class, 'markAllRead'])->name('notifications.read');
     });
 
     // Setup: the gear icon in the header; settings in cards (most are placeholders for now).

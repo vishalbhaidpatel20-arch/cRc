@@ -3,21 +3,25 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasActiveFlag;
+use App\Support\CrmNotifications;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
+use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable(['full_name', 'email', 'phone', 'whatsapp_no', 'designation', 'department', 'date_of_birth', 'photo_path', 'password_hash', 'role', 'all_companies', 'is_active', 'created_by'])]
 #[Hidden(['password_hash'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasActiveFlag, HasFactory, Notifiable, SoftDeletes;   // several traits on one class
+    use HasActiveFlag, HasApiTokens, HasFactory, Notifiable, SoftDeletes;   // several traits on one class; HasApiTokens: CRM API tokens (Sanctum)
 
     public const ROLE_ADMIN = 'admin';
 
@@ -58,6 +62,18 @@ class User extends Authenticatable
         return $this->belongsToMany(Company::class, 'user_companies', 'user_id', 'company_id');
     }
 
+    /** The support desk's notifications: everything except the CRM's own (App\Support\CrmNotifications). */
+    public function deskNotifications(): MorphMany
+    {
+        return $this->notifications()->whereNotIn('type', CrmNotifications::TYPES);
+    }
+
+    /** The CRM's own notifications, shown only in the CRM bell and on /crm/notifications. */
+    public function crmNotifications(): MorphMany
+    {
+        return $this->notifications()->whereIn('type', CrmNotifications::TYPES);
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === self::ROLE_ADMIN;
@@ -88,7 +104,7 @@ class User extends Authenticatable
     /** "5 Mar 1995", or null when not set. */
     public function birthday(): ?string
     {
-        return $this->date_of_birth ? \Illuminate\Support\Carbon::parse($this->date_of_birth)->format('j M Y') : null;
+        return $this->date_of_birth ? Carbon::parse($this->date_of_birth)->format('j M Y') : null;
     }
 
     public function initials(): string

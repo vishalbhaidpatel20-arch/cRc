@@ -19,7 +19,7 @@ class DashboardController extends Controller
             'overdueCount' => $this->tickets->overdueCount(),
             'byPriority' => $this->tickets->openByPriority(),
             'topTickets' => $this->tickets->topOpen(5),
-            'notifications' => $request->user()->unreadNotifications()->latest()->limit(10)->get(),
+            'notifications' => $request->user()->deskNotifications()->whereNull('read_at')->latest()->limit(10)->get(),
         ]);
     }
 }

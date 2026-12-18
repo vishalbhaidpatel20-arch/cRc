@@ -11,7 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** Every query goes through $request->user()->notifications(): a user can only ever reach their own. */
+/** Every query goes through $request->user()->deskNotifications(): a user can only ever reach their own. */
 class NotificationController extends Controller
 {
     /** Full history, newest first. */
@@ -20,7 +20,7 @@ class NotificationController extends Controller
         $reminders->sendDue($request->user());
 
         return view('notifications.index', [
-            'notifications' => $request->user()->notifications()->latest()->latest('id')
+            'notifications' => $request->user()->deskNotifications()->latest()->latest('id')
                 ->paginate(config('crc.per_page'))->withQueryString(),
         ]);
     }
@@ -34,13 +34,13 @@ class NotificationController extends Controller
         $user = $request->user();
         $reminders->sendDue($user);
 
-        $latest = $user->notifications()->latest()->latest('id')->limit(8)->get();
-        $newestUnread = $user->unreadNotifications()->latest()->latest('id')->first();
+        $latest = $user->deskNotifications()->latest()->latest('id')->limit(8)->get();
+        $newestUnread = $user->deskNotifications()->whereNull('read_at')->latest()->latest('id')->first();
         $visible = $newestUnread ? NotificationPresenter::visibleTicketIds([$newestUnread]) : [];
         $present = $newestUnread ? NotificationPresenter::present($newestUnread, isset($visible[$newestUnread->data['ticket_id'] ?? 0])) : null;
 
         return response()->json([
-            'unread' => $user->unreadNotifications()->count(),
+            'unread' => $user->deskNotifications()->whereNull('read_at')->count(),
             'newest_unread_id' => $newestUnread?->id,
             'newest_unread_text' => $present['text'] ?? null,
             'newest_unread_kind' => $present['kind'] ?? null,
@@ -53,7 +53,7 @@ class NotificationController extends Controller
     /** Marks one notification read and goes to what it is about: the ticket, or the day on the calendar. */
     public function open(Request $request, string $id): RedirectResponse
     {
-        $notification = $request->user()->notifications()->findOrFail($id);
+        $notification = $request->user()->deskNotifications()->findOrFail($id);
         $notification->markAsRead();
 
         // A calendar reminder: open that day in the user's own clock.
@@ -88,7 +88,7 @@ class NotificationController extends Controller
     /** Marks only the current user's own notifications as read. */
     public function markAllRead(Request $request): RedirectResponse|JsonResponse
     {
-        $request->user()->unreadNotifications->markAsRead();
+        $request->user()->deskNotifications()->whereNull('read_at')->update(['read_at' => now()]);
 
         return $request->expectsJson() ? response()->json(['unread' => 0]) : back();
     }
