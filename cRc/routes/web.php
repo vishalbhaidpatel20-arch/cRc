@@ -11,6 +11,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\Crm;
 use App\Http\Controllers\CrmDashboardController;
 use App\Http\Controllers\CrmLeadController;
 use App\Http\Controllers\InteractionController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\SetupController;
 use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 
 Route::get('/', function () {
     // Signed in: straight to the dashboard. Visitors see the public landing page (its navbar has the Log in button).
@@ -122,6 +124,20 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::resource('leads', CrmLeadController::class)->only(['index', 'create', 'store', 'show', 'edit', 'update'])->parameters(['leads' => 'lead']);
         Route::post('/leads/{lead}/activities', [CrmLeadController::class, 'storeActivity'])->name('leads.activities.store');   // append-only
         Route::patch('/leads/{lead}/active', [CrmLeadController::class, 'toggleActive'])->name('leads.active');
+
+        // Accounts, contacts, deals and campaigns: the same shape (grid + pop-ups, detail page, deactivate, no delete).
+        foreach (['accounts' => Crm\CrmAccountController::class, 'contacts' => Crm\CrmContactController::class,
+            'deals' => Crm\CrmDealController::class, 'campaigns' => Crm\CrmCampaignController::class] as $slug => $controller) {
+            $param = Str::singular($slug);
+            if ($slug === 'deals') {
+                Route::get('/deals/board', [$controller, 'board'])->name('deals.board');
+            }
+            Route::resource($slug, $controller)->only(['index', 'create', 'store', 'show', 'edit', 'update'])->parameters([$slug => $param]);
+            Route::patch("/{$slug}/{{$param}}/active", [$controller, 'toggleActive'])->name("{$slug}.active");
+        }
+        Route::post('/deals/{deal}/stage', [Crm\CrmDealController::class, 'moveStage'])->name('deals.stage');
+        Route::post('/campaigns/{campaign}/members', [Crm\CrmCampaignController::class, 'addMembers'])->name('campaigns.members.store');
+        Route::patch('/campaigns/{campaign}/members/{member}', [Crm\CrmCampaignController::class, 'memberStatus'])->name('campaigns.members.status');
     });
 
     // Setup: the gear icon in the header; settings in cards (most are placeholders for now).

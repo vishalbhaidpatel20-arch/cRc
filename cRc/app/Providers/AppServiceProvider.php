@@ -6,7 +6,11 @@ use App\Models\User;
 use App\Repositories\Contracts\CalendarEventRepository;
 use App\Repositories\Contracts\CompanyRepository;
 use App\Repositories\Contracts\ContactRepository;
+use App\Repositories\Contracts\CrmAccountRepository;
 use App\Repositories\Contracts\CrmActivityRepository;
+use App\Repositories\Contracts\CrmCampaignRepository;
+use App\Repositories\Contracts\CrmContactRepository;
+use App\Repositories\Contracts\CrmDealRepository;
 use App\Repositories\Contracts\CrmLeadRepository;
 use App\Repositories\Contracts\InteractionRepository;
 use App\Repositories\Contracts\MessageTemplateRepository;
@@ -16,7 +20,11 @@ use App\Repositories\Contracts\UserRepository;
 use App\Repositories\EloquentCalendarEventRepository;
 use App\Repositories\EloquentCompanyRepository;
 use App\Repositories\EloquentContactRepository;
+use App\Repositories\EloquentCrmAccountRepository;
 use App\Repositories\EloquentCrmActivityRepository;
+use App\Repositories\EloquentCrmCampaignRepository;
+use App\Repositories\EloquentCrmContactRepository;
+use App\Repositories\EloquentCrmDealRepository;
 use App\Repositories\EloquentCrmLeadRepository;
 use App\Repositories\EloquentInteractionRepository;
 use App\Repositories\EloquentMessageTemplateRepository;
@@ -46,6 +54,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(ProfileChangeRepository::class, EloquentProfileChangeRepository::class);
         $this->app->bind(CrmLeadRepository::class, EloquentCrmLeadRepository::class);
         $this->app->bind(CrmActivityRepository::class, EloquentCrmActivityRepository::class);
+        $this->app->bind(CrmAccountRepository::class, EloquentCrmAccountRepository::class);
+        $this->app->bind(CrmContactRepository::class, EloquentCrmContactRepository::class);
+        $this->app->bind(CrmDealRepository::class, EloquentCrmDealRepository::class);
+        $this->app->bind(CrmCampaignRepository::class, EloquentCrmCampaignRepository::class);
 
         // Telescope is a dev-only package (require-dev, not auto-discovered): load it on the dev PC only.
         if ($this->app->environment('local') && class_exists(\Laravel\Telescope\TelescopeServiceProvider::class)) {
