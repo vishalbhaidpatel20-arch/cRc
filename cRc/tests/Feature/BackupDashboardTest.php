@@ -3,11 +3,11 @@
 namespace Tests\Feature\BackupDashboardTest;
 
 use App\Models\User;
+use DbBackup\Jobs\RunBackup;
+use DbBackup\Models\BackupRun;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Queue;
-use VishalPatel\DbBackup\Jobs\RunBackup;
-use VishalPatel\DbBackup\Models\BackupRun;
 
 beforeEach(function () {
     $this->dir = storage_path('framework/testing/backups-'.uniqid());

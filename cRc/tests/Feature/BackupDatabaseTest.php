@@ -2,11 +2,11 @@
 
 namespace Tests\Feature\BackupDatabaseTest;
 
+use DbBackup\Models\BackupRun;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
-use VishalPatel\DbBackup\Models\BackupRun;
 
 beforeEach(function () {
     $this->dir = storage_path('framework/testing/backups-'.uniqid());

@@ -1,4 +1,4 @@
- <?php
+<?php
 
 /*
  | Settings of the db-backup package (repository laravel-db-backup): `php artisan db:backup` and the /db-backup dashboard.
