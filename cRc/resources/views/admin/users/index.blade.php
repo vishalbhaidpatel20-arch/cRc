@@ -33,18 +33,19 @@
     @endforeach
     <x-grid-skeleton :total="$users->count()" />
     <table class="list" data-grid>
-        <tr><th>Name</th><th>Email</th><th>Role</th><th>Companies</th><th>Status</th><th data-nosort>Actions</th></tr>
+        <tr><th>Name</th><th>Email</th><th>Role</th><th>Company</th><th>Clients</th><th>Status</th><th data-nosort>Actions</th></tr>
         @forelse($users as $u)
             <tr @class(['row-new' => $highlight === $u->user_id]) id="user-{{ $u->user_id }}">
                 <td>@if($u->isAgent())<a href="{{ route('admin.users.show', $u) }}">{{ $u->full_name }}</a>@else {{ $u->full_name }} @endif @if($highlight === $u->user_id) <span class="pill green">New</span>@endif @include('partials.pin-button', ['type' => 'user', 'id' => $u->user_id])</td>
                 <td>{{ $u->email }}</td>
                 <td><span class="pill {{ $u->isAdmin() ? 'customization' : 'query' }}">{{ ucfirst($u->role) }}</span></td>
+                <td>{{ $u->companyName() }}</td>
                 <td>{{ $u->all_companies ? 'All' : 'Selected' }}</td>
                 <td><span class="pill {{ $u->is_active ? 'green' : 'late' }}">{{ $u->is_active ? 'Active' : 'Inactive' }}</span></td>
                 <td>@if($u->isAgent())<button class="btn" type="submit" form="delete-user-{{ $u->user_id }}" style="background:#b42318;padding:.3rem .7rem">Delete</button>@endif</td>
             </tr>
         @empty
-            <tr><td colspan="6" class="muted">No users found.</td></tr>
+            <tr><td colspan="7" class="muted">No users found.</td></tr>
         @endforelse
     </table>
     {{ $users->links('partials.pager') }}

@@ -38,6 +38,7 @@
 
             <div class="prof-body">
                 <dl class="kv">
+                    <dt>Company</dt><dd>{{ $agent->companyName() }}</dd>
                     <dt>Department</dt><dd>{{ $agent->department ?: '-' }}</dd>
                     <dt>Phone</dt><dd>{{ $agent->phone ?: '-' }}</dd>
                     <dt>WhatsApp</dt><dd>{{ $agent->whatsapp_no ? ($agent->whatsapp_no === $agent->phone ? 'Same as phone' : $agent->whatsapp_no) : '-' }}</dd>

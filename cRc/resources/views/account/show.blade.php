@@ -11,6 +11,7 @@
                 @include('partials.user-avatar', ['class' => 'avatar xl'])
                 <div class="prof-name">{{ $user->full_name }}</div>
                 <div class="muted">{{ $user->designation ?: ($user->isAdmin() ? 'Administrator' : 'Support agent') }}</div>
+                <div class="muted" data-region="company">{{ $user->companyName() }}</div>
                 <div class="hist-tags" style="justify-content:center"><span class="pill query">{{ ucfirst($user->role) }}</span></div>
             </div>
             <div class="prof-body">

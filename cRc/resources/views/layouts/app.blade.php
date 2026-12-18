@@ -921,7 +921,7 @@
             @include('partials.logo', ['class' => 'f-logo', 'decorative' => true])
             <div class="f-text">
                 <div class="f-tag">Every client, ticket and conversation in one place.</div>
-                <span class="f-copy">&copy; {{ date('Y') }} Client Support Desk. All rights reserved.</span>
+                <span class="f-copy">&copy; {{ date('Y') }} {{ config('crc.company_name') }}. All rights reserved.</span>
             </div>
         </div>
     </div>

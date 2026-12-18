@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * A CRM record with an `owner_id`: the ONE place that attaches the owner rule (App\Support\CrmAccess) to a model.
  * A signed-in agent only sees the rows they own (global scope `crm_owner_visibility`, anything else is a 404); admins
+ * 
  * and code with nobody signed in are unfiltered.
  *
  * Also gives owner() and a free-text search over the model's $crmSearch columns.

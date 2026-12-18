@@ -8,4 +8,10 @@ return [
      */
     'per_page' => (int) env('CRC_PER_PAGE', 200),
 
+    /*
+     | The company the admins and agents work for (not a client company of the support desk). Shown on My profile, the
+     | Users pages and the footer. Change it with CRC_COMPANY_NAME in .env.
+     */
+    'company_name' => env('CRC_COMPANY_NAME', 'Enjay IT Solutions Limited'),
+
 ];
