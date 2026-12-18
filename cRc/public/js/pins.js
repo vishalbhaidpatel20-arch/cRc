@@ -6,7 +6,7 @@
 (function () {
     var LIMIT = 3;   // per kind of row
     var NAMES = { company: 'companies', contact: 'contacts', interaction: 'conversations', ticket: 'tickets', user: 'users',
-        deleted: 'deleted agents', template: 'templates', module: 'modules', notification: 'notifications' };
+        deleted: 'deleted agents', lead: 'leads', account: 'accounts', crm_contact: 'CRM contacts', deal: 'deals', campaign: 'campaigns', template: 'templates', module: 'modules', notification: 'notifications' };
 
     function key() {
         var panel = document.getElementById('recent-panel');

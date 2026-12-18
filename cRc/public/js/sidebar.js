@@ -1,26 +1,11 @@
 /*
  * Left sidebar (resources/views/partials/sidebar.blade.php). It sits outside <main>, so it survives in-place
- * navigation (partial.js); this marks the link of the ticket list being shown, after every navigation, and
- * closes the narrow-screen header menu once a link in it is followed.
+ * navigation (partial.js); this closes the narrow-screen header menu once a link in it is followed.
  * "Modules" is a <details> group that stays open until clicked again (remembered for this tab).
  * A module's child items show under it on hover; a click on the module OR on one of its child items pins them open until
  * the module itself is clicked again.
  */
 (function () {
-    function markActive() {
-        var menu = document.getElementById('side-menu');
-        if (!menu) { return; }
-        var onTickets = /^\/tickets\/?$/.test(location.pathname);
-        var status = new URLSearchParams(location.search).get('status') || 'open';   // the list's default filter
-        var toggle = menu.querySelector('[data-side-toggle="tickets"]');
-        if (toggle) { toggle.classList.toggle('active', onTickets); }
-        menu.querySelectorAll('[data-side-status]').forEach(function (a) {
-            var active = onTickets && a.getAttribute('data-side-status') === status;
-            a.classList.toggle('active', active);
-            if (active) { a.setAttribute('aria-current', 'page'); } else { a.removeAttribute('aria-current'); }
-        });
-    }
-
     document.addEventListener('click', function (e) {
         var link = e.target.closest ? e.target.closest('.nav-links a') : null;
         var panel = link && link.closest('[popover]');   // the header menu is only a popover on narrow screens
@@ -293,7 +278,6 @@
 
     document.addEventListener('partial:updated', function () { restoreGroups(); restoreFly(); });
     window.addEventListener('popstate', function () { setTimeout(function () { restoreGroups(); restoreFly(); }, 300); });
-    document.addEventListener('partial:updated', markActive);
     // Module colours (CRM Desk pink, Support Desk blue): follow the #module-theme marker after an in-place page change.
     function setTheme(name) {
         if (name === 'crm' || name === 'support') { document.documentElement.setAttribute('data-module', name); }
@@ -313,9 +297,8 @@
         if (link.closest('header a.brand')) { setTheme('support'); }
     }, true);
     window.addEventListener('popstate', function () { setTimeout(syncTheme, 300); });
-    window.addEventListener('popstate', function () { setTimeout(markActive, 0); });
     document.documentElement.classList.add('side-js');
     restoreGroups();
     restoreFly();
-    if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', function () { markActive(); restoreGroups(); restoreFly(); }); } else { markActive(); }
+    if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', function () { restoreGroups(); restoreFly(); }); }
 })();

@@ -21,6 +21,29 @@
     $users = $to('Users', auth()->user()->isAdmin() ? route('admin.users.index') : null);
     $status = in_array(request()->query('status'), \App\Models\Ticket::STATUSES, true) ? \App\Models\Ticket::statusLabel(request()->query('status')) : (request()->query('status') === 'all' ? 'All' : null);
 
+    // CRM modules built the same way: CRM › Accounts › Acme › Edit (and Deals › Pipeline board, Tasks, Calendar...).
+    $crm = $to('CRM', route('crm.dashboard'));
+    $crmTrail = null;
+    $crmNames = ['accounts' => 'Accounts', 'contacts' => 'Contacts', 'deals' => 'Deals', 'campaigns' => 'Campaigns',
+        'tasks' => 'Tasks', 'meetings' => 'Meetings', 'calls' => 'Calls', 'calendar' => 'Calendar', 'notifications' => 'Notifications'];
+    if ($name && preg_match('/^crm\.(accounts|contacts|deals|campaigns|tasks|meetings|calls|calendar|notifications)\.(index|create|show|edit|board)$/', $name, $m)) {
+        $list = $to($crmNames[$m[1]], $m[2] === 'index' ? null : route('crm.'.$m[1].'.index'));
+        $record = $route->parameter(\Illuminate\Support\Str::singular($m[1]));
+        $crmTrail = match ($m[2]) {
+            'index' => [$crm, $list],
+            'create' => [$crm, $list, $to('New '.\Illuminate\Support\Str::singular(strtolower($crmNames[$m[1]])))],
+            'board' => [$crm, $list, $to('Pipeline board')],
+            'show' => [$crm, $list, $to($record->name)],
+            'edit' => [$crm, $list, $to($record->name, route('crm.'.$m[1].'.show', $record)), $to('Edit')],
+        };
+    }
+
+    if ($name === 'crm.activities.show') {
+        $activity = $route->parameter('activity');
+        $slug = array_search($activity->kind, \App\Models\CrmActivity::PLANNED_KINDS, true) ?: 'tasks';
+        $crmTrail = [$crm, $to($crmNames[$slug], route('crm.'.$slug.'.index')), $to($activity->title)];
+    }
+
     $trail = match ($name) {
         'companies.index' => [$companies],
         'companies.show' => [$companies, $companyStep($company)],
@@ -48,9 +71,14 @@
         'admin.progress' => [$to('Team progress')],
         'admin.modules.index' => [$to('Modules')],
         'crm.dashboard' => [$to('CRM')],
+        'crm.leads.index' => [$to('CRM', route('crm.dashboard')), $to('Leads')],
+        'crm.leads.create' => [$to('CRM', route('crm.dashboard')), $to('Leads', route('crm.leads.index')), $to('New lead')],
+        'crm.leads.show' => [$to('CRM', route('crm.dashboard')), $to('Leads', route('crm.leads.index')), $to($route->parameter('lead')->name)],
+        'crm.reports.owners' => [$to('CRM', route('crm.dashboard')), $to('Leads', route('crm.leads.index')), $to('Owner report')],
+        'crm.leads.edit' => [$to('CRM', route('crm.dashboard')), $to('Leads', route('crm.leads.index')), $to($route->parameter('lead')->name, route('crm.leads.show', $route->parameter('lead'))), $to('Edit')],
         'search' => [$to('Search')],
         'setup' => [$to('Setup')],
-        default => [],   // the dashboard itself, and anything unlisted: no path
+        default => $crmTrail ?? [],   // the CRM modules above; the dashboard itself and anything unlisted: no path
     };
 @endphp
 {{-- Always present (empty on the dashboard), so an in-place update can fill or clear it. --}}

@@ -7,39 +7,20 @@
   marks the active tile. $sideModules comes from AppServiceProvider.
 --}}
 @php
-    $sideActive = request()->routeIs('tickets.index') ? request()->query('status', 'open') : null;
-    $sideModulesActive = request()->routeIs('admin.modules.*');
-    $sideLinks = [
-        // list
-        ['status' => 'all', 'short' => 'All', 'label' => 'All tickets',
-         'icon' => '<path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>'],
-        // ticket stub
-        ['status' => 'open', 'short' => 'Open', 'label' => 'Open tickets',
-         'icon' => '<path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/>'],
-        // turning arrows
-        ['status' => 'in_progress', 'short' => 'In progress', 'label' => 'In progress tickets',
-         'icon' => '<path d="M20 12a8 8 0 0 1-14 5.3"/><path d="M4 12a8 8 0 0 1 14-5.3"/><path d="M18 3v4h-4"/><path d="M6 21v-4h4"/>'],
-        // clock
-        ['status' => 'waiting', 'short' => 'Waiting', 'label' => 'Waiting tickets',
-         'icon' => '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'],
-        // check in a circle
-        ['status' => 'resolved', 'short' => 'Resolved', 'label' => 'Resolved tickets',
-         'icon' => '<circle cx="12" cy="12" r="8.5"/><path d="m8.3 12.3 2.6 2.6 4.8-5"/>'],
-    ];
     $ticketIcon = '<path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/>';
     // Components a module opens beside it: first word match on the module name wins. "url" is null while a component has
-    // no page yet (it shows as a faded "coming soon" tile). CRM is a separate module with its own companies and contacts
-    // (user's request): for now NONE of its components has a page, and none links to the support desk's pages.
+    // no page yet (it shows as a faded "coming soon" tile). CRM is a separate module with its own accounts and contacts
+    // (user's request): every component has its own page, and none links to the support desk's pages.
     $sideComponentSets = [
         '\bcrm\b' => [
-            ['label' => 'Leads', 'url' => null, 'c' => '#d9480f', 'bg' => '#ffe8d9', 'icon' => '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'],
-            ['label' => 'Contacts', 'url' => null, 'c' => '#1d6fc4', 'bg' => '#e1efff', 'icon' => '<circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>'],
-            ['label' => 'Accounts', 'url' => null, 'c' => '#5B4BDB', 'bg' => '#ece9ff', 'icon' => '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 21v-4h6v4"/><path d="M8 7h.01"/><path d="M12 7h.01"/><path d="M16 7h.01"/><path d="M8 11h.01"/><path d="M12 11h.01"/><path d="M16 11h.01"/>'],
-            ['label' => 'Deals', 'url' => null, 'c' => '#0b7a4b', 'bg' => '#e1f5ea', 'icon' => '<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>'],
-            ['label' => 'Tasks', 'url' => null, 'c' => '#b26b00', 'bg' => '#fff1d6', 'icon' => '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8.5 12 2.5 2.5 4.5-5"/>'],
-            ['label' => 'Meetings', 'url' => null, 'c' => '#0b7285', 'bg' => '#dff4f7', 'icon' => '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/>'],
-            ['label' => 'Calls', 'url' => null, 'c' => '#2f9e44', 'bg' => '#e3f6e7', 'icon' => '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>'],
-            ['label' => 'Campaigns', 'url' => null, 'c' => '#c2255c', 'bg' => '#fde4ee', 'icon' => '<path d="M3 11v3l14 5V6z"/><path d="M17 9a4 4 0 0 1 0 6"/><path d="M6 15v4"/>'],
+            ['label' => 'Leads', 'url' => route('crm.leads.index'), 'on' => request()->routeIs('crm.leads.*'), 'c' => '#d9480f', 'bg' => '#ffe8d9', 'icon' => '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'],
+            ['label' => 'Contacts', 'url' => route('crm.contacts.index'), 'on' => request()->routeIs('crm.contacts.*'), 'c' => '#1d6fc4', 'bg' => '#e1efff', 'icon' => '<circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>'],
+            ['label' => 'Accounts', 'url' => route('crm.accounts.index'), 'on' => request()->routeIs('crm.accounts.*'), 'c' => '#5B4BDB', 'bg' => '#ece9ff', 'icon' => '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 21v-4h6v4"/><path d="M8 7h.01"/><path d="M12 7h.01"/><path d="M16 7h.01"/><path d="M8 11h.01"/><path d="M12 11h.01"/><path d="M16 11h.01"/>'],
+            ['label' => 'Deals', 'url' => route('crm.deals.index'), 'on' => request()->routeIs('crm.deals.*'), 'c' => '#0b7a4b', 'bg' => '#e1f5ea', 'icon' => '<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>'],
+            ['label' => 'Tasks', 'url' => route('crm.tasks.index'), 'on' => request()->routeIs('crm.tasks.*'), 'c' => '#b26b00', 'bg' => '#fff1d6', 'icon' => '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8.5 12 2.5 2.5 4.5-5"/>'],
+            ['label' => 'Meetings', 'url' => route('crm.meetings.index'), 'on' => request()->routeIs('crm.meetings.*'), 'c' => '#0b7285', 'bg' => '#dff4f7', 'icon' => '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/>'],
+            ['label' => 'Calls', 'url' => route('crm.calls.index'), 'on' => request()->routeIs('crm.calls.*'), 'c' => '#2f9e44', 'bg' => '#e3f6e7', 'icon' => '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>'],
+            ['label' => 'Campaigns', 'url' => route('crm.campaigns.index'), 'on' => request()->routeIs('crm.campaigns.*'), 'c' => '#c2255c', 'bg' => '#fde4ee', 'icon' => '<path d="M3 11v3l14 5V6z"/><path d="M17 9a4 4 0 0 1 0 6"/><path d="M6 15v4"/>'],
         ],
     ];
     $sideParts = function (string $name) use ($sideComponentSets) {
@@ -50,6 +31,7 @@
     };
     $isAdminUser = auth()->user()->isAdmin();
     $supportPages = array_values(array_filter([
+        ['label' => 'Tickets', 'url' => route('tickets.index'), 'on' => request()->routeIs('tickets.*'), 'c' => '#2f80ed', 'bg' => '#e1efff', 'icon' => $ticketIcon],
         ['label' => 'Companies', 'url' => route('companies.index'), 'on' => request()->routeIs('companies.*'), 'c' => '#5B4BDB', 'bg' => '#ece9ff',
          'icon' => '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 21v-4h6v4"/><path d="M8 7h.01"/><path d="M12 7h.01"/><path d="M16 7h.01"/><path d="M8 11h.01"/><path d="M12 11h.01"/><path d="M16 11h.01"/>'],
         ['label' => 'Contacts', 'url' => route('contacts.index'), 'on' => request()->routeIs('contacts.*'), 'c' => '#1d6fc4', 'bg' => '#e1efff',
@@ -60,7 +42,7 @@
          'icon' => '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/><path d="M16 8h3v3"/>'] : null,
     ]));
     // The Support module starts open on its own pages (ticket lists, companies, contacts, users, team progress).
-    $supportActive = $sideActive !== null || request()->routeIs('admin.dashboard', 'agent.dashboard') || collect($supportPages)->contains('on', true);
+    $supportActive = request()->routeIs('tickets.*', 'admin.dashboard', 'agent.dashboard') || collect($supportPages)->contains('on', true);
     $crmActive = request()->routeIs('crm.*');
 @endphp
 <aside id="side-menu" class="side-menu" aria-label="Modules" data-sync>
@@ -101,15 +83,6 @@
                 <div class="side-fly" data-fly-for="support">
                     {{-- Phones: a tap on the module opens this card, so the dashboard link is repeated here. --}}
                     <a class="side-row side-dash" href="{{ route(auth()->user()->homeRoute()) }}" title="Support dashboard"><span class="side-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></span><span class="side-label">Dashboard</span></a>
-                    <div class="side-fly-head" data-side-toggle="tickets">Tickets</div>
-                    @foreach($sideLinks as $link)
-                        <a @class(['side-link', 'st-'.$link['status'], 'active' => $sideActive === $link['status']])
-                           href="{{ route('tickets.index', ['status' => $link['status']]) }}" data-side-status="{{ $link['status'] }}" data-swap-main
-                           aria-label="{{ $link['label'] }}" title="{{ $link['label'] }}" @if($sideActive === $link['status']) aria-current="page" @endif>
-                            <span class="side-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $link['icon'] !!}</svg></span>
-                            <span class="side-label">{{ $link['short'] }}</span>
-                        </a>
-                    @endforeach
                     <div class="side-fly-head">Pages</div>
                     @foreach($supportPages as $pg)
                         <a @class(['side-row', 'active' => $pg['on']]) @if($pg['on']) aria-current="true" @endif href="{{ $pg['url'] }}" title="{{ $pg['label'] }}" style="--c:{{ $pg['c'] }};--bg:{{ $pg['bg'] }}"><span class="side-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $pg['icon'] !!}</svg></span><span class="side-label">{{ $pg['label'] }}</span></a>
@@ -124,11 +97,19 @@
                 </a>
                 <div class="side-fly" data-fly-for="crm">
                     <a class="side-row side-dash" href="{{ route('crm.dashboard') }}" title="CRM dashboard"><span class="side-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></span><span class="side-label">Dashboard</span></a>
+                    <div class="side-fly-head">Pages</div>
                     @foreach($sideComponentSets['\bcrm\b'] as $p)
+                        @if($p['url'])
+                            <a @class(['side-link', 'active' => $p['on'] ?? false]) href="{{ $p['url'] }}" style="--c:{{ $p['c'] }};--bg:{{ $p['bg'] }}" title="{{ $p['label'] }}" @if($p['on'] ?? false) aria-current="page" @endif>
+                                <span class="side-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $p['icon'] !!}</svg></span>
+                                <span class="side-label">{{ $p['label'] }}</span>
+                            </a>
+                        @else
                         <span class="side-link side-soon" style="--c:{{ $p['c'] }};--bg:{{ $p['bg'] }}" title="{{ $p['label'] }} is coming soon">
                             <span class="side-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $p['icon'] !!}</svg></span>
                             <span class="side-label">{{ $p['label'] }}</span>
                         </span>
+                        @endif
                     @endforeach
                 </div>
             </div>
