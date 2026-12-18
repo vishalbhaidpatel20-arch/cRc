@@ -6,6 +6,8 @@ use App\Models\User;
 use App\Repositories\Contracts\CalendarEventRepository;
 use App\Repositories\Contracts\CompanyRepository;
 use App\Repositories\Contracts\ContactRepository;
+use App\Repositories\Contracts\CrmActivityRepository;
+use App\Repositories\Contracts\CrmLeadRepository;
 use App\Repositories\Contracts\InteractionRepository;
 use App\Repositories\Contracts\MessageTemplateRepository;
 use App\Repositories\Contracts\ProfileChangeRepository;
@@ -14,11 +16,14 @@ use App\Repositories\Contracts\UserRepository;
 use App\Repositories\EloquentCalendarEventRepository;
 use App\Repositories\EloquentCompanyRepository;
 use App\Repositories\EloquentContactRepository;
+use App\Repositories\EloquentCrmActivityRepository;
+use App\Repositories\EloquentCrmLeadRepository;
 use App\Repositories\EloquentInteractionRepository;
 use App\Repositories\EloquentMessageTemplateRepository;
 use App\Repositories\EloquentProfileChangeRepository;
 use App\Repositories\EloquentTicketRepository;
 use App\Repositories\EloquentUserRepository;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -39,6 +44,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(InteractionRepository::class, EloquentInteractionRepository::class);
         $this->app->bind(TicketRepository::class, EloquentTicketRepository::class);
         $this->app->bind(ProfileChangeRepository::class, EloquentProfileChangeRepository::class);
+        $this->app->bind(CrmLeadRepository::class, EloquentCrmLeadRepository::class);
+        $this->app->bind(CrmActivityRepository::class, EloquentCrmActivityRepository::class);
 
         // Telescope is a dev-only package (require-dev, not auto-discovered): load it on the dev PC only.
         if ($this->app->environment('local') && class_exists(\Laravel\Telescope\TelescopeServiceProvider::class)) {
@@ -52,6 +59,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Outside production a lazy-loaded relation (an N+1 query) throws, so tests catch it before it ships.
+        Model::preventLazyLoading(! $this->app->isProduction());
+
         // The backup dashboard (/db-backup, package db-backup) holds all the data: active admins only.
         Gate::define('viewDbBackup', fn (User $user) => $user->isAdmin() && $user->isActive());
 

@@ -12,6 +12,7 @@ use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\CrmDashboardController;
+use App\Http\Controllers\CrmLeadController;
 use App\Http\Controllers\InteractionController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\SearchController;
@@ -114,6 +115,14 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     // CRM module dashboard: a preview with SAMPLE data only (the CRM has no tables yet; never the support desk's companies/contacts).
     Route::get('/crm', CrmDashboardController::class)->name('crm.dashboard');
+
+    // CRM leads. Everyone signed in; an agent only reaches the leads they own (App\Support\CrmAccess), else 404.
+    Route::prefix('crm')->name('crm.')->group(function () {
+        Route::get('/reports/owners', [CrmLeadController::class, 'report'])->name('reports.owners');
+        Route::resource('leads', CrmLeadController::class)->only(['index', 'create', 'store', 'show', 'edit', 'update'])->parameters(['leads' => 'lead']);
+        Route::post('/leads/{lead}/activities', [CrmLeadController::class, 'storeActivity'])->name('leads.activities.store');   // append-only
+        Route::patch('/leads/{lead}/active', [CrmLeadController::class, 'toggleActive'])->name('leads.active');
+    });
 
     // Setup: the gear icon in the header; settings in cards (most are placeholders for now).
     Route::get('/setup', SetupController::class)->name('setup');
