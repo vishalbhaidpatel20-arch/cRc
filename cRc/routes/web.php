@@ -20,6 +20,7 @@ use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\TicketController;
+use App\Models\CrmActivity;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 
@@ -139,6 +140,15 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::post('/deals/{deal}/stage', [Crm\CrmDealController::class, 'moveStage'])->name('deals.stage');
         Route::post('/campaigns/{campaign}/members', [Crm\CrmCampaignController::class, 'addMembers'])->name('campaigns.members.store');
         Route::patch('/campaigns/{campaign}/members/{member}', [Crm\CrmCampaignController::class, 'memberStatus'])->name('campaigns.members.status');
+
+        // Tasks, meetings and calls: planned work in crm_activities, one controller (the kind is a route default).
+        foreach (CrmActivity::PLANNED_KINDS as $slug => $kind) {
+            Route::get("/{$slug}", [Crm\CrmActivityController::class, 'index'])->defaults('kind', $kind)->name("{$slug}.index");
+            Route::post("/{$slug}", [Crm\CrmActivityController::class, 'store'])->defaults('kind', $kind)->name("{$slug}.store");
+        }
+        Route::get('/activities/{activity}', [Crm\CrmActivityController::class, 'show'])->name('activities.show');
+        Route::put('/activities/{activity}', [Crm\CrmActivityController::class, 'update'])->name('activities.update');
+        Route::post('/activities/{activity}/finish', [Crm\CrmActivityController::class, 'finish'])->name('activities.finish');
     });
 
     // Setup: the gear icon in the header; settings in cards (most are placeholders for now).
