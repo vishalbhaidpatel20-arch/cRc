@@ -12,8 +12,9 @@
     var SIZES = [6, 10, 20];       // what the pager's "Page Size" dropdown offers; 6 until the user picks another
     var KEY = 'crc-page-size';     // remembered in this browser, for every grid
     var ROW_HEIGHT = 56;  // row height (two lines of text; longer text is clipped)
+    var MORE_ROW = 48;    // row height when 10 or 20 rows are chosen: a little smaller, text stays normal size
     var MIN_ROW = 36;     // compressed row: still two lines of smaller text
-    var BOTTOM = 36;      // card padding and page margin below a list page's grid
+    var BOTTOM = 26;      // card padding and page margin below a list page's grid
     var CHROME = 93;      // column header (49px) + AG Grid pager bar (42px) + borders (2px)
 
     document.documentElement.classList.add('js');
@@ -35,14 +36,20 @@
     window.crcGridLayout = function (total, el) {
         var size = pageSize();
         var rows = Math.max(1, Math.min(total, size));
-        var rowHeight = size > SIZES[0] ? 40 : ROW_HEIGHT;
+        var more = size > SIZES[0];                    // 10 or 20 rows chosen
+        var rowHeight = more ? MORE_ROW : ROW_HEIGHT;
         var height = rows * rowHeight + CHROME;
 
         if (el && window.innerWidth > 860 && document.querySelector('main [data-no-footer]')) {
             var room = window.innerHeight - (el.getBoundingClientRect().top + window.pageYOffset) - BOTTOM - CHROME;
             room = Math.max(room, 4 * MIN_ROW);   // a very short window still shows a few rows
-            rowHeight = Math.max(MIN_ROW, Math.min(ROW_HEIGHT, Math.floor(room / rows)));
-            height = Math.min(rows * rowHeight, room) + CHROME;
+            if (more) {
+                // Rows keep a readable size; what does not fit under the filters scrolls inside the grid.
+                height = Math.min(rows * rowHeight, room) + CHROME;
+            } else {
+                rowHeight = Math.max(MIN_ROW, Math.min(ROW_HEIGHT, Math.floor(room / rows)));
+                height = Math.min(rows * rowHeight, room) + CHROME;
+            }
         }
 
         return { pageSize: size, rowHeight: rowHeight, height: height };

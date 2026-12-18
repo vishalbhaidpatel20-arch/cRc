@@ -163,6 +163,10 @@
         table.list td{border-bottom:1px solid #edf1f8;padding:.65rem .8rem}
         table.list tr:last-child td{border-bottom:0}
         table.list td[colspan].muted{text-align:center;padding:1.6rem .8rem;font-style:italic}
+        /* Page headings, a little smaller everywhere (user's request 2026-12-18). The dashboard hero keeps its own size. */
+        h1{font-size:1.5rem}
+        h2{font-size:1.2rem}
+        h3{font-size:1rem}
         .card{background:#fff;border-radius:10px;padding:1.5rem;box-shadow:0 1px 3px #0001}
         .error{color:#b42318;font-size:.85rem;margin-top:.3rem}
         nav a{color:#fff;margin-left:1.2rem;text-decoration:none;font-weight:500;padding:.35rem .7rem;border-radius:8px;transition:background .15s,color .15s,box-shadow .15s}
@@ -253,6 +257,10 @@
         /* Compressed grid (more rows chosen, or a short screen): smaller type and tighter lines, so a cell still has its TWO
            lines. Nothing is hidden or forced onto one line: names, tags and second lines must stay readable. */
         main:has([data-no-footer]){margin-bottom:.5rem}
+        /* One-table list pages: less blank space around the title, filters and grid. */
+        main:has([data-no-footer]) > .card{padding:.85rem 1rem}
+        main:has([data-no-footer]) > .card .filters{margin-top:.55rem}
+        main:has([data-no-footer]) > .card .grid-host,main:has([data-no-footer]) > .card .grid-skeleton{margin-top:.55rem}
         .one-line{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .grid-compact{--ag-font-size:12.5px}
         .grid-compact .ag-cell span[title]{line-height:1.2!important}
@@ -410,7 +418,7 @@
         /* Dashboards: hero, stat cards, panels, breakdown bars (admin/dashboard, agent/dashboard) */
         .dash-hero{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem 2rem;flex-wrap:wrap;margin:.2rem 0 1.4rem}
         .dash-eyebrow{font-size:.78rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:#7b8794;min-height:1em}
-        .dash-hero h2{margin:.25rem 0 .1rem;font-size:1.75rem;letter-spacing:-.015em;color:#1F1A5C}
+        .dash-hero h2{margin:.25rem 0 .1rem;font-size:1.45rem;letter-spacing:-.015em;color:#1F1A5C}
         .dash-sub{margin:0;color:#52606d}
         .dash-actions{display:flex;gap:.5rem;flex-wrap:wrap}
         .dash-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem}
@@ -453,7 +461,7 @@
         /* The header stays in normal colours (user: the gradient banner looked ugly): a white card, dark text, the usual buttons. */
         .dash-hero[data-banner]{align-items:center;margin:.5rem 0 .9rem;padding:.8rem 1.2rem;border-radius:14px;background:#fff;border:1px solid #eceef5;box-shadow:0 1px 3px #1f1a5c0d,0 12px 28px -20px #1f1a5c40}
         .dash-hero[data-banner] .btn{border-radius:10px;font-weight:600;padding:.42rem .9rem;font-size:.86rem}
-        .dash-hero[data-banner] h2{font-size:1.4rem;margin:.1rem 0 0}
+        .dash-hero[data-banner] h2{font-size:1.25rem;margin:.1rem 0 0}
         .dash-hero[data-banner] .dash-sub{font-size:.88rem}
         .dash-hero[data-banner] .dash-eyebrow{font-size:.7rem}
         main:has(.dash-hero[data-banner]) .dash-stats{gap:.75rem}
@@ -778,7 +786,7 @@
             main,main:has(.grid-skeleton),main:has(.grid-host),main:has(.dash-hero),main:has(.contact-grid){padding:0 .75rem}
             .panel,.log-panel{padding:1rem .9rem}
             .card{padding:1.1rem}
-            .dash-hero h2{font-size:1.4rem}
+            .dash-hero h2{font-size:1.25rem}
             .dash-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
             .dstat{flex-direction:column;align-items:flex-start;gap:.5rem;padding:.8rem}
             .dstat-ico{flex:none;width:38px;height:38px}

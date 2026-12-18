@@ -41,10 +41,9 @@ Paging and filtering stay **server-side**.
 
 ### Fitting the window
 
-The user does **not** want the page to scroll because more rows were chosen.
+User's request (2026-12-18): table rows and text are **never compressed** to fit the window. Rows keep 56px and the normal type size (`.grid-compact` is no longer applied); if the rows do not fit, the page scrolls.
 
-- On one-table list pages above 860px, rows are compressed to fit the window (down to 36px) and the rest scrolls inside the grid.
-- `.grid-compact` keeps **two** lines per cell in smaller type. Never hide or force cell content onto one line (the user saw "Primary" cut to "Pri...").
+- Never hide or force cell content onto one line (the user saw "Primary" cut to "Pri...").
 - Long text is clipped to 2 lines with a hover tip.
 
 ### Theme

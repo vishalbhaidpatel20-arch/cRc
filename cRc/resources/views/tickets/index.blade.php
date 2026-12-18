@@ -17,10 +17,7 @@
     ['label' => 'Resolved', 'count' => $counts['resolved'], 'tone' => 'green', 'url' => route('tickets.index', ['status' => 'resolved']), 'on' => $status === 'resolved'],
 ]])
 <div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-        <h2 style="margin:0">{{ $isAdmin ? 'Tickets' : 'My tickets' }}</h2>
-        <a class="btn" id="new-ticket-link" data-modal="ticket-modal" href="{{ route('tickets.create') }}">+ New ticket</a>
-    </div>
+    <h2 style="margin:0">{{ $isAdmin ? 'Tickets' : 'My tickets' }}</h2>
     @include('partials.flash')
 
     <form method="GET" class="filters">
@@ -49,6 +46,7 @@
         @endif
         <label style="align-self:center"><input type="checkbox" name="overdue" value="1" @checked(request()->boolean('overdue'))> Overdue only</label>
         <noscript><button class="btn" type="submit">Filter</button></noscript>
+        <a class="btn" id="new-ticket-link" data-modal="ticket-modal" href="{{ route('tickets.create') }}" style="margin-left:auto;align-self:center">+ New ticket</a>
     </form>
 
 <div data-region="results">

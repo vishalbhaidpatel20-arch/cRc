@@ -155,7 +155,7 @@ function render(host) {
     const g = grids.get(host);
     const l = window.crcGridLayout(g.rows.length, host);
     host.style.height = l.height + 'px';
-    host.classList.toggle('grid-compact', l.rowHeight < 50); // one line per cell (CSS in layouts/app)
+    host.classList.toggle('grid-compact', l.rowHeight < 44); // one line per cell (CSS in layouts/app)
     g.root.render(<Grid key={l.pageSize + '-' + l.rowHeight} columns={g.columns} heads={g.heads} flex={g.flex} rows={g.rows} pageSize={l.pageSize} rowHeight={l.rowHeight} />);
 }
 
