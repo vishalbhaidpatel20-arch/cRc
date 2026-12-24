@@ -8,6 +8,11 @@
 --}}
 @php
     $ticketIcon = '<path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/>';
+    $isAdminUser = auth()->user()->isAdmin();
+    $isTenantContext = tenancy()->initialized;
+    $tenantPlan = $isTenantContext ? (tenant('plan') ?: 'complete') : 'complete';
+    $showSupportModule = ! $isTenantContext || in_array($tenantPlan, ['support', 'complete'], true);
+    $showCrmModule = ! $isTenantContext || in_array($tenantPlan, ['crm', 'complete'], true);
     // Components a module opens beside it: first word match on the module name wins. "url" is null while a component has
     // no page yet (it shows as a faded "coming soon" tile). CRM is a separate module with its own accounts and contacts
     // (user's request): every component has its own page, and none links to the support desk's pages.
@@ -23,13 +28,22 @@
             ['label' => 'Campaigns', 'url' => route('crm.campaigns.index'), 'on' => request()->routeIs('crm.campaigns.*'), 'c' => '#c2255c', 'bg' => '#fde4ee', 'icon' => '<path d="M3 11v3l14 5V6z"/><path d="M17 9a4 4 0 0 1 0 6"/><path d="M6 15v4"/>'],
         ],
     ];
+    if ($isAdminUser && $isTenantContext && $tenantPlan === 'crm') {
+        array_unshift($sideComponentSets['\bcrm\b'], [
+            'label' => 'Users',
+            'url' => route('admin.users.index'),
+            'on' => request()->routeIs('admin.users.*', 'admin.profile-requests.*'),
+            'c' => '#c2255c',
+            'bg' => '#fde4ee',
+            'icon' => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
+        ]);
+    }
     $sideParts = function (string $name) use ($sideComponentSets) {
         foreach ($sideComponentSets as $pattern => $set) {
             if (preg_match('/'.$pattern.'/i', $name)) { return $set; }
         }
         return [];
     };
-    $isAdminUser = auth()->user()->isAdmin();
     $supportPages = array_values(array_filter([
         ['label' => 'Tickets', 'url' => route('tickets.index'), 'on' => request()->routeIs('tickets.*'), 'c' => '#2f80ed', 'bg' => '#e1efff', 'icon' => $ticketIcon],
         ['label' => 'Companies', 'url' => route('companies.index'), 'on' => request()->routeIs('companies.*'), 'c' => '#5B4BDB', 'bg' => '#ece9ff',
@@ -67,6 +81,7 @@
     <div class="side-section side-modules-sec">
         <div class="side-sec-title">Modules</div>
         <div class="side-list">
+            @if($showSupportModule)
             <div class="side-item open" data-item="support">
                 <a href="{{ route(auth()->user()->homeRoute()) }}" @class(['side-entry', 'on' => $supportActive]) data-fly="support" aria-expanded="true" title="Support Desk dashboard" @if(request()->routeIs('admin.dashboard', 'agent.dashboard')) aria-current="page" @endif>
                     {{-- Animated headset (user's request, like the cRm badge): a "listening" tilt every few seconds with sound
@@ -89,7 +104,8 @@
                     @endforeach
                 </div>
             </div>
-
+            @endif
+            @if($showCrmModule)
             <div class="side-item open" data-item="crm">
                 <a href="{{ route('crm.dashboard') }}" @class(['side-entry', 'on' => $crmActive]) data-fly="crm" aria-expanded="true" title="CRM Desk dashboard" @if($crmActive) aria-current="page" @endif>
                     @include('partials.crm-logo')
@@ -112,6 +128,7 @@
                         @endif
                     @endforeach
                 </div>
+                @endif
             </div>
         </div>
     </div>

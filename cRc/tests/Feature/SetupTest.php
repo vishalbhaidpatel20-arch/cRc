@@ -17,6 +17,7 @@ test('the header has a setup gear that opens the setup page', function () {
 test('existing pages are linked and the rest are placeholders', function () {
     $this->actingAs(User::factory()->admin()->create())->get(route('setup'))->assertOk()
         ->assertSee('<a href="'.route('admin.users.index').'">Users</a>', false)
+        ->assertSee('<a href="'.route('admin.tenants.index').'">Tenants</a>', false)
         ->assertSee('<a href="'.route('admin.modules.index').'">Modules and Fields</a>', false)
         ->assertSee('<a href="'.route('templates.index').'">Templates</a>', false)
         ->assertSee('<a href="'.route('account.show').'">Personal Settings</a>', false)

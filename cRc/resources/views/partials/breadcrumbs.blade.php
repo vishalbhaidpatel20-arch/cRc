@@ -70,6 +70,9 @@
         'admin.users.show' => [$users, $to($user->full_name)],
         'admin.progress' => [$to('Team progress')],
         'admin.modules.index' => [$to('Modules')],
+        'admin.tenants.index' => [$to('Tenants')],
+        'admin.tenants.create' => [$to('Tenants', route('admin.tenants.index')), $to('New tenant')],
+        'admin.tenants.domain.edit' => [$to('Tenants', route('admin.tenants.index')), $to($route->parameter('tenant')->name), $to('Domain')],
         'crm.dashboard' => [$to('CRM')],
         'crm.leads.index' => [$to('CRM', route('crm.dashboard')), $to('Leads')],
         'crm.leads.create' => [$to('CRM', route('crm.dashboard')), $to('Leads', route('crm.leads.index')), $to('New lead')],
@@ -78,6 +81,7 @@
         'crm.leads.edit' => [$to('CRM', route('crm.dashboard')), $to('Leads', route('crm.leads.index')), $to($route->parameter('lead')->name, route('crm.leads.show', $route->parameter('lead'))), $to('Edit')],
         'search' => [$to('Search')],
         'setup' => [$to('Setup')],
+        'setup.import.index' => [$to('Setup', route('setup')), $to('Import')],
         default => $crmTrail ?? [],   // the CRM modules above; the dashboard itself and anything unlisted: no path
     };
 @endphp

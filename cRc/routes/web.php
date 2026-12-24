@@ -19,6 +19,8 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\TemplateController;
+use App\Http\Controllers\TenantController;
+use App\Http\Controllers\TenantImportController;
 use App\Http\Controllers\TicketController;
 use App\Models\CrmActivity;
 use Illuminate\Support\Facades\Route;
@@ -58,6 +60,14 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/', AdminDashboardController::class)->name('dashboard');
         Route::get('/progress', ProgressController::class)->name('progress');   // daily check of every agent
+
+        Route::middleware('central')->group(function () {
+            Route::get('/tenants', [TenantController::class, 'index'])->name('tenants.index');
+            Route::get('/tenants/create', [TenantController::class, 'create'])->name('tenants.create');
+            Route::post('/tenants', [TenantController::class, 'store'])->name('tenants.store');
+            Route::get('/tenants/{tenant}/domain', [TenantController::class, 'editDomain'])->name('tenants.domain.edit');
+            Route::put('/tenants/{tenant}/domain', [TenantController::class, 'updateDomain'])->name('tenants.domain.update');
+        });
 
         // Only admins can create agent accounts. There is no public /register route.
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
@@ -161,6 +171,14 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     // Setup: the gear icon in the header; settings in cards (most are placeholders for now).
     Route::get('/setup', SetupController::class)->name('setup');
+    Route::middleware(['role:admin', 'tenant'])->prefix('setup/import')->name('setup.import.')->group(function () {
+        Route::get('/', [TenantImportController::class, 'index'])->name('index');
+        Route::post('/analyze', [TenantImportController::class, 'analyze'])->name('analyze');
+        Route::post('/preview', [TenantImportController::class, 'previewMapping'])->name('preview');
+        Route::post('/cancel', [TenantImportController::class, 'cancelReview'])->name('cancel');
+        Route::post('/confirm', [TenantImportController::class, 'confirm'])->name('confirm');
+        Route::get('/template/{entity}', [TenantImportController::class, 'template'])->name('template');
+    });
 
     // Global search in the header: only the module being used (?module=support|crm); agent visibility applies.
     Route::get('/search', SearchController::class)->name('search');

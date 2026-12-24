@@ -122,6 +122,10 @@ class User extends Authenticatable
     /** Where this user lands after login. */
     public function homeRoute(): string
     {
+        if (tenancy()->initialized && tenant('plan') === 'crm') {
+            return 'crm.dashboard';
+        }
+
         return $this->isAdmin() ? 'admin.dashboard' : 'agent.dashboard';
     }
 }
