@@ -51,7 +51,9 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
      */
     protected function gate(): void
     {
-        Gate::define('viewTelescope', fn ($user = null) => $user?->isAdmin() === true && $user->is_active);
+        Gate::define('viewTelescope', fn ($user = null) => ! tenancy()->initialized
+            && $user?->isAdmin() === true
+            && $user->isActive());
     }
 
     /**

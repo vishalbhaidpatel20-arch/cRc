@@ -75,7 +75,9 @@ class AppServiceProvider extends ServiceProvider
         Model::preventLazyLoading(! $this->app->isProduction());
 
         // The backup dashboard (/db-backup, package db-backup) holds all the data: active admins only.
-        Gate::define('viewDbBackup', fn (User $user) => $user->isAdmin() && $user->isActive());
+        Gate::define('viewDbBackup', fn (User $user) => ! tenancy()->initialized
+            && $user->isAdmin()
+            && $user->isActive());
 
         // The sidebar's "Modules" panel lists every product module on each signed-in page.
         View::composer('partials.sidebar', fn ($view) => $view->with('sideModules', app(ContactRepository::class)->modules()));

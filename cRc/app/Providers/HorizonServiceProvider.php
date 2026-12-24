@@ -28,6 +28,8 @@ class HorizonServiceProvider extends HorizonApplicationServiceProvider
      */
     protected function gate(): void
     {
-        Gate::define('viewHorizon', fn ($user = null) => $user?->isAdmin() === true && $user->is_active);
+        Gate::define('viewHorizon', fn ($user = null) => ! tenancy()->initialized
+            && $user?->isAdmin() === true
+            && $user->isActive());
     }
 }

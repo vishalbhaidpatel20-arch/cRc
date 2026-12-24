@@ -1,8 +1,12 @@
 <?php
 
 use App\Http\Middleware\EnsureApiUserIsActive;
+use App\Http\Middleware\EnsureCentralContext;
+use App\Http\Middleware\EnsureTenantContext;
+use App\Http\Middleware\EnsureTenantModuleAccess;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\InitializeTenancyForRegisteredDomain;
 use App\Support\ApiResponse;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -23,6 +27,16 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => EnsureUserHasRole::class,
             'active' => EnsureUserIsActive::class,
             'api.active' => EnsureApiUserIsActive::class,
+            'central' => EnsureCentralContext::class,
+            'tenant' => EnsureTenantContext::class,
+        ]);
+        $middleware->prependToGroup('web', [
+            InitializeTenancyForRegisteredDomain::class,
+            EnsureTenantModuleAccess::class,
+        ]);
+        $middleware->prependToGroup('api', [
+            InitializeTenancyForRegisteredDomain::class,
+            EnsureTenantModuleAccess::class,
         ]);
 
         // The browser's timezone, written by public/js/notifications.js (plain text, so it is not an encrypted cookie).
