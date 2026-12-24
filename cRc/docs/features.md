@@ -255,6 +255,8 @@ On a tie, people come first: Users, Contacts, Leads, Companies, then tickets.
 - Everything else is a placeholder ("soon", no link; user: "data is just dummy, add later").
 - Admin-only pages are **left out** for agents.
 - **New setting page:** give its item a `url` in the controller.
+- Tenant admins get a plan-filtered CSV importer here; it creates rows only, reports duplicates and row errors, and never runs on the central domain. Downloadable templates show each exact header set and defaults. Support company codes are generated; Support contacts/tickets resolve by Support company name, while CRM records resolve only through CRM accounts/contacts. Optional `is_active` values accept `true`/`false`, `1`/`0`, and `yes`/`no` (default `true`) for entities with that column; tickets do not have `is_active`.
+- CSV imports require an AI review and explicit confirmation. Configure `GEMINI_API_KEY` and optionally `GEMINI_MODEL` in the ignored `.env`; the default model is `gemini-3.5-flash-lite`. Never put credentials in `.env.example`, source control, the UI or chat. Analysis is local and only sanitized headers plus aggregate column counts go to Gemini, never CSV row values. Review files are stored privately under tenant/admin-scoped random tokens for up to one hour and removed after confirmation. Missing configuration or provider failures stop the flow without importing.
 
 ## Telescope
 
