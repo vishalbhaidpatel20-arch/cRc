@@ -14,7 +14,16 @@
     .import-limits{display:flex;flex-wrap:wrap;gap:.45rem;margin:1rem 0 0}
     .import-limits span{padding:.34rem .68rem;border:1px solid #e5e6f1;border-radius:999px;background:#fff;color:#505a6b;font-size:.78rem;line-height:1.2}
     .import-form{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;align-items:end;margin:1rem 0}
-    .import-upload-form{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) auto;margin:0}
+    .import-upload-form{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) auto;margin:0;align-items:start}
+    .import-upload-form label{line-height:1.25rem}
+    .import-upload-form .btn{margin-top:1.7rem}
+    .import-upload-form input[type=file],.import-upload-form select{height:46px;padding-block:.3rem}
+    .import-upload-form [aria-invalid=true]{border-color:#c43229;background:#fffafa}
+    .import-upload-form .error{margin:0;font-weight:500;overflow-wrap:anywhere}
+    .import-alert{display:flex;align-items:flex-start;gap:.75rem;padding:.9rem 1rem;margin:0 0 1rem;border:1px solid #f5c7c2;border-radius:10px;background:#fff6f5;color:#83251e;line-height:1.5;overflow-wrap:anywhere}
+    .import-alert svg{flex:none;margin-top:.12rem;color:#b42318}
+    .import-alert p{margin:.2rem 0 0;font-size:.9rem;color:#743c36}
+    @media(max-width:760px){.import-upload-form .btn{margin-top:0}}
     .import-form label{display:grid;gap:.45rem;min-width:0;font-size:.9rem;font-weight:650;color:#293244}
     .import-form select,.import-form input[type=file]{width:100%;min-width:0;min-height:46px;padding:.65rem .75rem;border:1px solid #d8dbe7;border-radius:9px;background:#fff;color:#252b3a;font:inherit;transition:border-color .15s,box-shadow .15s}
     .import-form select:focus,.import-form input[type=file]:focus{outline:none;border-color:#7164d8;box-shadow:0 0 0 3px #5b4bdb1c}
@@ -152,10 +161,13 @@ document.addEventListener('DOMContentLoaded', function () {
             @endif
         @endif
 
-        @if($errors->any())
+        @php
+            $otherErrors = collect($errors->messages())->except(['entity', 'file', 'review'])->flatten()->unique();
+        @endphp
+        @if($otherErrors->isNotEmpty())
             <section class="import-errors" role="alert">
                 <strong>The file was not imported.</strong>
-                <ul>@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul>
+                <ul>@foreach($otherErrors as $message)<li>{{ $message }}</li>@endforeach</ul>
             </section>
         @endif
         @if($reviewMappingError && !$review)
@@ -273,20 +285,33 @@ document.addEventListener('DOMContentLoaded', function () {
 
         <section class="import-upload-panel" aria-labelledby="upload-heading">
             <h3 id="upload-heading">Choose data and upload your file</h3>
+            @error('review')
+                <div class="import-alert" role="alert" tabindex="-1" autofocus>
+                    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/>
+                    </svg>
+                    <div>
+                        <strong>CSV review unavailable</strong>
+                        <p>{{ $message }}</p>
+                    </div>
+                </div>
+            @enderror
             <form method="POST" action="{{ route('setup.import.analyze') }}" enctype="multipart/form-data" class="import-form import-upload-form">
                 @csrf
                 <label for="import-entity">Data type
-                    <select id="import-entity" name="entity" required>
+                    <select id="import-entity" name="entity" required
+                            @error('entity') aria-invalid="true" aria-describedby="import-entity-error" autofocus @enderror>
                         <option value="">Choose a data type</option>
                         @foreach($entities as $key => $definition)
                             <option value="{{ $key }}" @selected($selectedEntityKey === $key)>{{ $definition['label'] }}</option>
                         @endforeach
                     </select>
-                    @error('entity')<span class="error">{{ $message }}</span>@enderror
+                    @error('entity')<span class="error" id="import-entity-error">{{ $message }}</span>@enderror
                 </label>
                 <label for="import-file">CSV file
-                    <input id="import-file" type="file" name="file" accept=".csv,text/csv" required>
-                    @error('file')<span class="error">{{ $message }}</span>@enderror
+                    <input id="import-file" type="file" name="file" accept=".csv,text/csv" required
+                           @error('file') aria-invalid="true" aria-describedby="import-file-error" @if(!$errors->has('entity')) autofocus @endif @enderror>
+                    @error('file')<span class="error" id="import-file-error">{{ $message }}</span>@enderror
                 </label>
                 <button type="submit" class="btn">Analyze CSV</button>
             </form>

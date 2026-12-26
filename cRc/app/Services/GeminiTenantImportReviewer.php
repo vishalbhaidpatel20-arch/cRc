@@ -87,7 +87,7 @@ class GeminiTenantImportReviewer
                     ],
                 ]);
         } catch (ConnectionException) {
-            throw new TenantImportReviewException('AI review could not reach Gemini. No import was run; check the server connection and retry.');
+            throw new TenantImportReviewException('We couldn’t reach Gemini. No records were imported. Select your CSV again and retry in a moment. If this continues, ask your administrator to check the server connection.');
         } catch (JsonException) {
             throw new TenantImportReviewException('AI review could not prepare sanitized CSV metadata. No import was run.');
         }

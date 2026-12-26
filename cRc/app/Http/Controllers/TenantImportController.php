@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\TenantCsvImportConfirmRequest;
 use App\Http\Requests\TenantCsvImportCancelRequest;
+use App\Http\Requests\TenantCsvImportConfirmRequest;
 use App\Http\Requests\TenantCsvImportMappingRequest;
 use App\Http\Requests\TenantCsvImportRequest;
 use App\Models\User;
@@ -89,6 +89,13 @@ class TenantImportController extends Controller
 
         try {
             $metadata = $analyzer->analyze($file);
+        } catch (TenantImportReviewException $exception) {
+            return redirect()->route('setup.import.index')
+                ->withInput(['entity' => $entity])
+                ->withErrors(['file' => $exception->getMessage()]);
+        }
+
+        try {
             $analysis = $reviewer->review($metadata, $catalog->forPlan(tenant('plan') ?: 'complete'));
             $definition = $catalog->get($analysis['entity_key']);
             $mapping = $analysis['mapping'];
@@ -105,7 +112,7 @@ class TenantImportController extends Controller
         } catch (TenantImportReviewException $exception) {
             return redirect()->route('setup.import.index')
                 ->withInput(['entity' => $entity])
-                ->withErrors(['file' => $exception->getMessage()]);
+                ->withErrors(['review' => $exception->getMessage()]);
         }
 
         $review = [

@@ -42,6 +42,9 @@ test('the login error is shown inside the form with the field marked invalid', f
 test('root shows the landing page to guests with a login link', function () {
     $this->get('/')->assertOk()
         ->assertSee('Every client conversation', false)
+        ->assertSeeText(['Support Desk', 'Resolved', 'CRM Desk', 'Won or lost'])
+        ->assertSee('desk-messenger', false)
+        ->assertSee('travelTo', false)
         ->assertSee('href="'.route('login').'"', false)
         ->assertDontSee('/register');
 });

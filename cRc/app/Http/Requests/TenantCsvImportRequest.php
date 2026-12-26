@@ -20,4 +20,16 @@ class TenantCsvImportRequest extends FormRequest
             'file' => ['required', 'file', 'mimes:csv,txt', 'extensions:csv', 'max:5120'],
         ];
     }
+
+    public function messages(): array
+    {
+        return [
+            'entity.required' => 'Choose a data type.',
+            'entity.in' => 'Choose an available data type.',
+            'file.required' => 'Choose a CSV file to analyze.',
+            'file.mimes' => 'Choose a CSV file saved as plain text.',
+            'file.extensions' => 'Choose a file with the .csv extension.',
+            'file.max' => 'Choose a CSV file no larger than 5 MB.',
+        ];
+    }
 }

@@ -293,12 +293,15 @@ test('selected type and expected headers persist and mismatched campaign CSV is 
             'file' => UploadedFile::fake()->createWithContent('companies.txt', "name\nExample\n"),
         ])->assertRedirect()->assertSessionHasErrors('file');
 
-        test()->get(route('setup.import.index'))
+        $page = test()->withCookie(config('session.cookie'), session()->getId())->get(route('setup.import.index'))
             ->assertOk()
+            ->assertSee('aria-describedby="import-file-error"', false)
+            ->assertDontSee('The file was not imported.')
             ->assertSee('Selected data type: Support companies')
             ->assertSee('Expected CSV headers:')
             ->assertSee($headers)
             ->assertSee('<option value="support_companies" selected>', false);
+        expect(substr_count($page->getContent(), 'Choose a file with the .csv extension.'))->toBe(1);
 
         config(['services.gemini.api_key' => 'fake-test-key']);
         Http::fake([
@@ -565,6 +568,26 @@ test('AI review sends aggregate metadata only and import waits for explicit conf
     });
 });
 
+test('a Gemini connection failure appears once above the upload fields', function () {
+    $admin = User::factory()->admin()->create();
+
+    withTenantContext('support', function () use ($admin) {
+        config(['services.gemini.api_key' => 'fake-test-key']);
+        Http::fake(['*' => Http::failedConnection()]);
+        test()->actingAs($admin)->post(route('setup.import.analyze'), [
+            'entity' => 'support_tickets',
+            'file' => UploadedFile::fake()->createWithContent('tickets.csv', "subject\nExample\n"),
+        ])->assertRedirect()->assertSessionHasErrors('review')->assertSessionMissing('import_review');
+
+        $page = test()->withCookie(config('session.cookie'), session()->getId())->get(route('setup.import.index'))
+            ->assertOk()
+            ->assertSeeInOrder(['CSV review unavailable', 'Select your CSV again', 'id="import-file"'], false)
+            ->assertDontSee('import-file-error')
+            ->assertDontSee('The file was not imported.');
+        expect(substr_count($page->getContent(), 'reach Gemini'))->toBe(1);
+    });
+});
+
 test('AI review errors are actionable and never fall back to importing', function () {
     $admin = User::factory()->admin()->create();
 
@@ -575,17 +598,18 @@ test('AI review errors are actionable and never fall back to importing', functio
             'entity' => 'support_companies',
             'file' => UploadedFile::fake()->createWithContent('companies.csv', "name\nNo import\n"),
         ])->assertRedirect()->assertSessionHasErrors([
-            'file' => 'AI review is unavailable because GEMINI_API_KEY is missing. Add your Gemini API key to the project .env file, then run php artisan config:clear and retry. GEMINI_MODEL is optional and defaults to gemini-3.5-flash-lite. No records were imported.',
+            'review' => 'AI review is unavailable because GEMINI_API_KEY is missing. Add your Gemini API key to the project .env file, then run php artisan config:clear and retry. GEMINI_MODEL is optional and defaults to gemini-3.5-flash-lite. No records were imported.',
         ]);
         Http::assertSentCount(0);
         expect(Company::query()->count())->toBe(0);
 
         config(['services.gemini.api_key' => 'fake-test-key']);
+        Http::swap(new Factory);
         Http::fake(['generativelanguage.googleapis.com/v1beta/models/*:generateContent' => Http::response([], 503)]);
         test()->actingAs($admin)->post(route('setup.import.analyze'), [
             'entity' => 'support_companies',
             'file' => UploadedFile::fake()->createWithContent('companies.csv', "name\nNo import either\n"),
-        ])->assertRedirect()->assertSessionHasErrors('file', 'Gemini review failed with HTTP 503. No import was run; retry later or check the Gemini API configuration.');
+        ])->assertRedirect()->assertSessionHasErrors(['review' => 'Gemini review failed with HTTP 503. No import was run; retry later or check the Gemini API configuration.']);
         expect(Company::query()->count())->toBe(0);
 
         Http::swap(new Factory);
@@ -597,7 +621,7 @@ test('AI review errors are actionable and never fall back to importing', functio
         test()->actingAs($admin)->post(route('setup.import.analyze'), [
             'entity' => 'support_companies',
             'file' => UploadedFile::fake()->createWithContent('companies.csv', "name\nNo quota import\n"),
-        ])->assertRedirect()->assertSessionHasErrors('file', 'Gemini API rate limit or quota reached. Check your Gemini API quotas and billing, then retry. Wait briefly before retrying. No import was run.');
+        ])->assertRedirect()->assertSessionHasErrors(['review' => 'Gemini API rate limit or quota reached. Check your Gemini API quotas and billing, then retry. Wait briefly before retrying. No import was run.']);
         expect(Company::query()->count())->toBe(0);
 
         Http::swap(new Factory);
@@ -609,7 +633,7 @@ test('AI review errors are actionable and never fall back to importing', functio
         test()->actingAs($admin)->post(route('setup.import.analyze'), [
             'entity' => 'support_companies',
             'file' => UploadedFile::fake()->createWithContent('companies.csv', "name\nNo rate-limited import\n"),
-        ])->assertRedirect()->assertSessionHasErrors('file', 'Gemini API rate limit or quota reached. Check your Gemini API quotas and billing, then retry. Wait 30 seconds before retrying. No import was run.');
+        ])->assertRedirect()->assertSessionHasErrors(['review' => 'Gemini API rate limit or quota reached. Check your Gemini API quotas and billing, then retry. Wait 30 seconds before retrying. No import was run.']);
         expect(Company::query()->count())->toBe(0);
 
         Http::swap(new Factory);
@@ -624,7 +648,7 @@ test('AI review errors are actionable and never fall back to importing', functio
         test()->actingAs($admin)->post(route('setup.import.analyze'), [
             'entity' => 'support_companies',
             'file' => UploadedFile::fake()->createWithContent('companies.csv', "name\nNo arbitrary fields\n"),
-        ])->assertRedirect()->assertSessionHasErrors('file', 'Gemini returned an invalid source-to-target mapping. No import was run; retry the analysis.');
+        ])->assertRedirect()->assertSessionHasErrors(['review' => 'Gemini returned an invalid source-to-target mapping. No import was run; retry the analysis.']);
         expect(Company::query()->count())->toBe(0);
     });
 });
