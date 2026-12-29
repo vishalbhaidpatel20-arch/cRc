@@ -32,7 +32,7 @@ defineProps({ model: { type: Object, required: true } });
                 <div class="panel-head">
                     <div>
                         <h3 class="panel-title">Next up</h3>
-                        <div class="panel-sub">Your most urgent open tickets</div>
+                        <div class="panel-sub">Start with your highest-priority open tickets</div>
                     </div>
                     <a :href="model.ticketsIndexUrl3" style="font-size:.85rem">View all</a>
                 </div>
@@ -58,7 +58,7 @@ defineProps({ model: { type: Object, required: true } });
                 <div class="panel-head">
                     <div>
                         <h3 class="panel-title">New assignments</h3>
-                        <div class="panel-sub">Tickets an admin handed to you</div>
+                        <div class="panel-sub">Recently assigned to you</div>
                     </div>
                     <template v-if="model.showIsNotEmpty"><span class="count-chip info">{{ model.count }} new</span></template>
                 </div>

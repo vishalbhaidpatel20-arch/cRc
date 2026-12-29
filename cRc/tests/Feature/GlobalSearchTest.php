@@ -2,6 +2,8 @@
 
 use App\Models\Company;
 use App\Models\Contact;
+use App\Models\CrmDeal;
+use App\Models\CrmLead;
 use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Testing\TestResponse;
@@ -51,14 +53,16 @@ test('agents only find what they may open', function () {
 
 test('crm search looks only in the crm desk', function () {
     $company = Company::factory()->create(['name' => 'Example Foods Support Copy']);
+    CrmLead::factory()->create(['name' => 'Purchasing contact', 'company_name' => 'Example Foods']);
+    CrmDeal::factory()->create(['name' => 'Example Foods renewal']);
 
     $this->actingAs(User::factory()->admin()->create())
         ->get(route('search', ['q' => 'example foods', 'module' => 'crm']))->assertOk()
-        ->assertSeeText('Search CRM Desk')->assertSeeText('Sample Lead One')->assertSeeText('Annual licence renewal')
+        ->assertSeeText('Search CRM Desk')->assertSeeText('Purchasing contact')->assertSeeText('Example Foods renewal')
         ->assertDontSeeText($company->name);
 
     $this->get(route('search', ['q' => 'example foods', 'module' => 'support']))->assertOk()
-        ->assertSeeText($company->name)->assertDontSeeText('Sample Lead One');
+        ->assertSeeText($company->name)->assertDontSeeText('Purchasing contact');
 });
 
 test('the preview is only the dropdown list', function () {
@@ -69,6 +73,7 @@ test('the preview is only the dropdown list', function () {
 
         return VueRenderer::partial('Search/Results', $data);
     };
+    CrmLead::factory()->create(['name' => 'Demo enquiry']);
     expect($preview('demo', 'crm'))->not->toContain('<html')->toContain('class="gs-results"', 'See all results in CRM Desk');
     expect($preview('x'))->toContain('Type at least 2 letters');
     expect($preview('nothing-like-this'))->toContain('Nothing in Support Desk matches');

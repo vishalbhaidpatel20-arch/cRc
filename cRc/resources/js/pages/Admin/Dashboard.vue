@@ -16,7 +16,7 @@ defineProps({ model: { type: Object, required: true } });
             <div class="dash-eyebrow" data-greeting>Dashboard</div>
 
             <h2>{{ model.before }}'s dashboard</h2>
-            <p class="dash-sub">Welcome, {{ model.full_name }}. Assign the queue and keep the team's load balanced.</p>
+            <p class="dash-sub">Welcome, {{ model.full_name }}. <template v-if="model.queueTotal2"><strong>{{ model.queueTotal2 }} {{ model.queueTotal3 }}</strong> {{ model.queueTotal2 === 1 ? 'needs' : 'need' }} an owner.</template><template v-else>The assignment queue is clear.</template></p>
         </div>
         <div class="dash-actions">
             <a class="btn" :href="model.ticketsIndexUrl">All tickets</a>
@@ -69,7 +69,7 @@ defineProps({ model: { type: Object, required: true } });
             <div class="panel-head">
                 <div>
                     <h3 class="panel-title">Team today</h3>
-                    <div class="panel-sub">Who is doing well</div>
+                    <div class="panel-sub">Daily activity and overdue work</div>
                 </div>
                 <a :href="model.adminProgressUrl2" style="font-size:.85rem">Team progress</a>
             </div>
@@ -146,7 +146,7 @@ defineProps({ model: { type: Object, required: true } });
                 <div class="panel-head">
                     <div>
                         <h3 class="panel-title">Open tickets by status</h3>
-                        <div class="panel-sub">Where the work is right now</div>
+                        <div class="panel-sub">Open tickets grouped by their current status</div>
                     </div>
                 </div>
                 <PartialsDashBars :model="model.dashBars2" />

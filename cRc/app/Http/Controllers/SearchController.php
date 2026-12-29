@@ -2,12 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CrmActivity;
 use App\Models\Ticket;
 use App\Repositories\Contracts\CompanyRepository;
 use App\Repositories\Contracts\ContactRepository;
+use App\Repositories\Contracts\CrmAccountRepository;
+use App\Repositories\Contracts\CrmActivityRepository;
+use App\Repositories\Contracts\CrmCampaignRepository;
+use App\Repositories\Contracts\CrmContactRepository;
+use App\Repositories\Contracts\CrmDealRepository;
+use App\Repositories\Contracts\CrmLeadRepository;
 use App\Repositories\Contracts\TicketRepository;
 use App\Repositories\Contracts\UserRepository;
 use App\Support\DeskPage;
+use App\Support\UserTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -15,8 +23,7 @@ use Inertia\Response;
 
 /**
  * Global search in the header (GET /search?q=&module=support|crm). It searches ONLY the module the user is in (user's
- * request): "support" = the support desk (tickets, companies, contacts, and users for admins), "crm" = the CRM Desk, which
- * has no tables yet, so it searches the CRM sample data. Support results go through the usual repositories, so the agent
+ * request): "support" = the support desk (tickets, companies, contacts, and users for admins), "crm" = the CRM Desk, including its records and planned activities. Support results go through the usual repositories, so the agent
  * visibility scopes apply: an agent only finds what they could open anyway. ?preview=1 returns just the dropdown list.
  */
 class SearchController extends Controller
@@ -111,25 +118,31 @@ class SearchController extends Controller
         return $groups;
     }
 
-    /** The CRM Desk has no data of its own yet: search its sample (see CrmDashboardController::sample()). */
     private function crm(string $q, int $limit): array
     {
-        $s = CrmDashboardController::sample();
-        $has = fn (string ...$fields) => collect($fields)->contains(fn ($f) => mb_stripos($f, $q) !== false);
-        $url = route('crm.dashboard');
-        $group = function (string $label, Collection $items) use ($limit) {
-            return ['label' => $label, 'more' => null, 'total' => $items->count(), 'items' => $items->take($limit)->values()];
-        };
-
-        return [
-            $group('Leads', collect($s['leads'])->filter(fn ($l) => $has($l['name'], $l['company'], $l['source'], $l['status']))
-                ->map(fn ($l) => ['title' => $l['name'], 'sub' => $l['company'].' · '.$l['status'], 'url' => $url, 'icon' => 'contact'])),
-            $group('Deals', collect($s['deals'])->filter(fn ($d) => $has($d['name'], $d['company'], $d['stage']))
-                ->map(fn ($d) => ['title' => $d['name'], 'sub' => $d['company'].' · '.$d['stage'], 'url' => $url, 'icon' => 'deal'])),
-            $group('Tasks, meetings and calls', collect($s['agenda'])->filter(fn ($a) => $has($a['title'], $a['note'], $a['kind']))
-                ->map(fn ($a) => ['title' => $a['title'], 'sub' => $a['kind'].' · '.$a['note'], 'url' => $url, 'icon' => 'task'])),
-            $group('Campaigns', collect($s['campaigns'])->filter(fn ($c) => $has($c['name'], $c['channel']))
-                ->map(fn ($c) => ['title' => $c['name'], 'sub' => $c['channel'].' campaign', 'url' => $url, 'icon' => 'campaign'])),
+        $filters = ['q' => $q];
+        $records = [
+            'leads' => app(CrmLeadRepository::class)->listing($q, null, null, null, 'active', $limit),
+            'accounts' => app(CrmAccountRepository::class)->listing($filters, $limit),
+            'contacts' => app(CrmContactRepository::class)->listing($filters, $limit),
+            'deals' => app(CrmDealRepository::class)->listing($filters, $limit),
+            'campaigns' => app(CrmCampaignRepository::class)->listing($filters, $limit),
         ];
+        $icons = ['leads' => 'contact', 'accounts' => 'company', 'contacts' => 'contact', 'deals' => 'deal', 'campaigns' => 'campaign'];
+        $groups = [];
+        foreach ($records as $slug => $page) {
+            $groups[] = ['label' => ucfirst($slug), 'more' => route("crm.$slug.index", $filters), 'total' => $page->total(),
+                'items' => $page->getCollection()->map(fn ($row) => ['title' => $row->name, 'sub' => $row->owner?->full_name ?? '',
+                    'url' => route("crm.$slug.show", $row), 'icon' => $icons[$slug]])];
+        }
+
+        foreach (CrmActivity::PLANNED_KINDS as $slug => $kind) {
+            $page = app(CrmActivityRepository::class)->planned($kind, $filters + ['status' => 'all'], UserTime::zone(), $limit);
+            $groups[] = ['label' => ucfirst($slug), 'more' => route("crm.$slug.index", $filters + ['status' => 'all']), 'total' => $page->total(),
+                'items' => $page->getCollection()->map(fn ($row) => ['title' => $row->title, 'sub' => $row->relatedName() ?? '',
+                    'url' => route('crm.activities.show', $row), 'icon' => 'task'])];
+        }
+
+        return $groups;
     }
 }

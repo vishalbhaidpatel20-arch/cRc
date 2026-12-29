@@ -88,6 +88,47 @@ async function verify() {
     find('.ag-paging-button[aria-label="Next Page"]').click();
     const last = await wait('.ag-row[row-index="6"] [col-id="c1"] a');
     if (last.textContent !== 'Browser Fixture') throw new Error('Wrong company on page two');
+    const sizePicker = find('.ag-paging-page-size .ag-picker-field-wrapper');
+    sizePicker.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const scrollBefore = window.scrollY;
+    async function chooseSize(size) {
+        sizePicker.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        await wait('.ag-list-item');
+        const option = [...document.querySelectorAll('.ag-list-item')].find(item => item.textContent.trim() === size);
+        option.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    }
+    await chooseSize('10');
+    await wait('.ag-row[row-index="10"]');
+    if (!find(header + '[aria-sort="descending"]')) throw new Error('Changing page size cleared the sort');
+    if (window.scrollY !== scrollBefore) throw new Error('Changing page size scrolled the page');
+    // Leave the same space below the filters as a zoomed desktop with status cards.
+    const grid = find('.grid-host');
+    const card = grid.closest('.card');
+    const topOnPage = grid.getBoundingClientRect().top + scrollY;
+    card.style.paddingTop = Math.max(0, parseFloat(getComputedStyle(card).paddingTop) + innerHeight - 465 - topOnPage) + 'px';
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    window.dispatchEvent(new Event('resize'));
+    find('.ag-paging-button[aria-label="Previous Page"]').click();
+    const tenthRow = await wait('.ag-row[row-index="9"]');
+    const pager = find('.ag-paging-panel');
+    if (tenthRow.getBoundingClientRect().bottom > pager.getBoundingClientRect().top + 1) throw new Error('Ten rows require vertical scrolling');
+    for (let i = 0; i < 100 && pager.getBoundingClientRect().bottom > innerHeight; i++) {
+        await new Promise(resolve => setTimeout(resolve, 20));
+    }
+    if (pager.getBoundingClientRect().bottom > innerHeight) throw new Error('Ten-row pager below screen: grid top ' + grid.getBoundingClientRect().top + ', row ' + tenthRow.offsetHeight + ', pager bottom ' + pager.getBoundingClientRect().bottom + ', viewport ' + innerHeight);
+    const compactHeight = tenthRow.offsetHeight;
+    if (compactHeight >= 56) throw new Error('Ten-row pages should use compact rows');
+    await chooseSize('20');
+    const eleventhRow = await wait('.ag-row[row-index="10"]');
+    if (eleventhRow.offsetHeight !== compactHeight) throw new Error('Twenty-row pages changed row density');
+    const viewport = await wait('.ag-grid-viewport.ag-layout-normal');
+    for (let i = 0; i < 100 && viewport.scrollHeight <= viewport.clientHeight; i++) {
+        await new Promise(resolve => setTimeout(resolve, 20));
+    }
+    viewport.scrollTop = viewport.scrollHeight;
+    if (!viewport.scrollTop) throw new Error('Cannot scroll to additional rows on a twenty-row page');
+    if (pager.getBoundingClientRect().bottom > innerHeight) throw new Error('Twenty-row pager is below the screen');
+    card.style.paddingTop = '';
     find('#new-company-link').click();
     const name = await wait('#company-modal[open] input[name="name"]');
     name.value = 'Browser Save';

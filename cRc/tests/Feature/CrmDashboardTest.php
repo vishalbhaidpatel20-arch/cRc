@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\CrmLead;
 use App\Models\Ticket;
 use App\Models\User;
 
@@ -18,14 +19,18 @@ test('the sidebar module logos open their dashboards and the navbar has no page 
     }
 });
 
-test('everyone signed in sees the crm dashboard with sample data', function () {
-    foreach ([User::factory()->admin()->create(), User::factory()->agent()->create()] as $user) {
+test('the crm dashboard shows current records with owner visibility', function () {
+    $agent = User::factory()->agent()->create();
+    CrmLead::factory()->ownedBy($agent)->create(['name' => 'My live enquiry']);
+    CrmLead::factory()->create(['name' => 'Separate enquiry']);
+    foreach ([User::factory()->admin()->create(), $agent] as $user) {
         $this->app['auth']->forgetGuards();
-        $this->actingAs($user)->get(route('crm.dashboard'))->assertOk()
-            ->assertSee('CRM dashboard')->assertSee('Sample data')
+        $response = $this->actingAs($user)->get(route('crm.dashboard'))->assertOk()
+            ->assertSee('CRM dashboard')->assertSee('My live enquiry')->assertDontSee('Sample data')
             ->assertSeeInOrder(['Leads', 'Open deals', 'Pipeline value', 'Win rate', 'Sales pipeline', 'Leads by source', 'The latest ones', 'Biggest open deals', "Today's agenda", 'Meetings', 'Calls', 'Tasks', 'Campaigns'], false)
             ->assertSee('class="side-entry on" data-fly="crm"', false)          // the CRM logo is marked
             ->assertSee('class="side-item open" data-item="crm"', false);       // and its components are shown
+        $user->isAdmin() ? $response->assertSee('Separate enquiry') : $response->assertDontSee('Separate enquiry');
     }
 
     $this->app['auth']->forgetGuards();

@@ -264,7 +264,7 @@ onBeforeUnmount(() => {
 
         <section class="final">
             <div class="wrap">
-                <h2 lang="hi-Latn">Kal ki baat yaad rahe,<br><em>toh aaj ki baat ban jaaye.</em></h2>
+                <h2>Track tickets to resolution.<br><em>Follow deals from proposal to close.</em></h2>
                 <p>Log in with the team account your admin created for you.</p>
                 <a class="btn solid" :href="model.loginUrl3">Log in</a>
             </div>

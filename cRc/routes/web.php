@@ -127,7 +127,6 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/contacts/{contact}/email', [InteractionController::class, 'sendEmail'])
         ->middleware('throttle:20,1')->name('contacts.email.send');
 
-    // CRM module dashboard: a preview with SAMPLE data only (the CRM has no tables yet; never the support desk's companies/contacts).
     Route::get('/crm', CrmDashboardController::class)->name('crm.dashboard');
 
     // CRM leads. Everyone signed in; an agent only reaches the leads they own (App\Support\CrmAccess), else 404.

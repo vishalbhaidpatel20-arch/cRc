@@ -6,7 +6,7 @@ defineProps({ model: { type: Object, required: true } });
     <div class="dash-hero" data-banner="crm">
         <div>
             <div class="dash-eyebrow">CRM Desk</div>
-            <h2>{{ model.before }}'s dashboard <span class="crm-badge" title="The CRM Desk is not built yet: these numbers are examples"><i></i>Sample data &middot; coming soon</span></h2>
+            <h2>{{ model.before }}'s dashboard</h2>
             <p class="dash-sub">Welcome, {{ model.full_name }}. Leads, deals and the day's sales work at a glance.</p>
         </div>
     </div>
@@ -15,22 +15,19 @@ defineProps({ model: { type: Object, required: true } });
         <template v-for="(item1, index1) in model.kpisRows" :key="index1">
             <div class="kpi" :style="'--k:' + (item1.tone ?? '')">
                 <div class="kpi-top">
-                    <span class="kpi-ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="item1.icon"></svg></span>
-                    <div class="kpi-main"><div class="kpi-n">{{ item1.value }}</div><div class="kpi-l">{{ item1.label }}</div></div>
-                    <span :class="item1.classes" title="Compared with last month">{{ item1.trend }} {{ item1.trend2 }}%</span>
+
+                    <div class="kpi-main"><div class="kpi-l">{{ item1.label }}</div><div class="kpi-n">{{ item1.value }}</div></div>
+
                 </div>
                 <div class="kpi-h">{{ item1.hint }}</div>
-                <svg class="spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
-                    <path :d="(item1.spark ?? '') + ' L100 32 L0 32 Z'" :fill="item1.tone2" opacity=".09"/>
-                    <path :d="item1.spark2" fill="none" :stroke="item1.tone3" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>
-                </svg>
+
             </div>
         </template>
     </div>
 
     <div class="crm-grid">
         <div class="panel">
-            <div class="panel-head"><div><h3 class="panel-title">Sales pipeline</h3><div class="panel-sub">From lead to won, with the value at each stage</div></div></div>
+            <div class="panel-head"><div><h3 class="panel-title">Sales pipeline</h3><div class="panel-sub">Open deals and their total value at each stage</div></div></div>
             <div class="funnel">
                 <template v-for="(item1, index1) in model.funnelRows" :key="index1">
                     <div class="f-row">
@@ -40,7 +37,7 @@ defineProps({ model: { type: Object, required: true } });
                     </div>
                 </template>
             </div>
-            <p class="f-conv">{{ model.funnelMax }}% of leads become won deals.</p>
+
         </div>
         <div class="panel">
             <div class="panel-head"><div><h3 class="panel-title">Leads by source</h3><div class="panel-sub">Where the leads come from</div></div></div>
@@ -58,18 +55,19 @@ defineProps({ model: { type: Object, required: true } });
     <div class="crm-grid">
         <div class="crm-col">
             <div class="panel">
-                <div class="panel-head"><div><h3 class="panel-title">Leads</h3><div class="panel-sub">The latest ones, with their score</div></div></div>
+                <div class="panel-head"><div><h3 class="panel-title">Leads</h3><div class="panel-sub">The latest ones, ordered by date added</div></div></div>
                 <div style="overflow-x:auto">
                     <table class="lead-table">
                         <thead><tr><th>Lead</th><th class="hide-s">Source</th><th>Status</th><th>Score</th><th class="hide-s">Added</th></tr></thead>
                         <tbody>
+                            <tr v-if="!model.leadsRows.length"><td colspan="5" class="muted">Your latest leads will appear here.</td></tr>
                             <template v-for="(item1, index1) in model.leadsRows" :key="index1">
 
                                 <tr>
-                                    <td><span class="who"><span class="av" :style="'--a1:' + (item1.pal ?? '') + ';--a2:' + (item1.pal2 ?? '')">{{ item1.name }}</span><span><b>{{ item1.name2 }}</b><small>{{ item1.company }}</small></span></span></td>
+                                    <td><span class="who"><span class="av" >{{ item1.name }}</span><span><b>{{ item1.name2 }}</b><small>{{ item1.company }}</small></span></span></td>
                                     <td class="hide-s">{{ item1.source }}</td>
                                     <td><span :class="'pill-s ' + (item1.status ?? '')">{{ item1.status2 }}</span></td>
-                                    <td><span class="score"><i><em :style="'width:' + (item1.score ?? '') + '%;background:' + (item1.score2 ?? '')"></em></i><b>{{ item1.score3 }}</b></span></td>
+                                    <td><span class="score"><i><em :style="'width:' + (item1.score ?? '') + '%;background:#5b4bdb'"></em></i><b>{{ item1.score }}</b></span></td>
                                     <td class="hide-s" style="color:#7b8794;white-space:nowrap">{{ item1.added }}</td>
                                 </tr>
                             </template>
@@ -78,37 +76,39 @@ defineProps({ model: { type: Object, required: true } });
                 </div>
             </div>
             <div class="panel">
-                <div class="panel-head"><div><h3 class="panel-title">Deals</h3><div class="panel-sub">Biggest open deals and their chance to close</div></div></div>
+                <div class="panel-head"><div><h3 class="panel-title">Deals</h3><div class="panel-sub">Biggest open deals by value</div></div></div>
+                <p v-if="!model.dealsRows.length" class="muted">No open deals in the pipeline.</p>
                 <template v-for="(item1, index1) in model.dealsRows" :key="index1">
                     <div class="deal">
                         <div class="deal-top"><b>{{ item1.name3 }}</b><strong>{{ item1.amount2 }}</strong></div>
-                        <small>{{ item1.company2 }} &middot; {{ item1.stage }} &middot; closes {{ item1.close }}</small>
-                        <div class="chance"><i><em :style="'width:' + (item1.chance ?? '') + '%'"></em></i>{{ item1.chance2 }}%</div>
+                        <small><template v-if="item1.company2">{{ item1.company2 }} &middot; </template>{{ item1.stage }}<template v-if="item1.close"> &middot; Expected {{ item1.close }}</template></small>
+                        <div class="chance"><i><em :style="'width:' + (item1.chance ?? '') + '%'"></em></i>{{ item1.chance }}%</div>
                     </div>
                 </template>
             </div>
         </div>
         <div class="crm-col">
             <div class="panel">
-                <div class="panel-head"><div><h3 class="panel-title">Today's agenda</h3><div class="panel-sub">Meetings, calls and tasks</div></div></div>
+                <div class="panel-head"><div><h3 class="panel-title">Today's agenda</h3><div class="panel-sub">Your remaining meetings, calls and tasks</div></div></div>
                 <div class="act-row">
                     <div><strong>{{ model.meetings }}</strong><span>Meetings</span></div>
                     <div><strong>{{ model.calls }}</strong><span>Calls</span></div>
                     <div><strong>{{ model.tasks }}</strong><span>Tasks</span></div>
                 </div>
-                <ul class="timeline">
+                <p v-if="!model.agendaRows.length" class="muted">Your agenda is clear for today.</p>
+                <ul v-else class="timeline">
                     <template v-for="(item1, index1) in model.agendaRows" :key="index1">
                         <li :style="'--c:' + (item1.color3 ?? '')"><time>{{ item1.time }}</time><div><span class="t-k">{{ item1.kind }}</span><b>{{ item1.title }}</b><small>{{ item1.note }}</small></div></li>
                     </template>
                 </ul>
             </div>
             <div class="panel">
-                <div class="panel-head"><div><h3 class="panel-title">Campaigns</h3><div class="panel-sub">Opened and replied</div></div></div>
+                <div class="panel-head"><div><h3 class="panel-title">Campaigns</h3><div class="panel-sub">Audience and responses for recent campaigns</div></div></div>
+                <p v-if="!model.campaignsRows.length" class="muted">Campaign results will appear here once you add a campaign.</p>
                 <template v-for="(item1, index1) in model.campaignsRows" :key="index1">
 
                     <div class="camp">
-                        <span class="ring" :style="'--c:' + (item1.color4 ?? '') + ';--p:' + (item1.open ?? '')" :title="(item1.open2 ?? '') + '% opened'"><span>{{ item1.open3 }}%</span></span>
-                        <div><b>{{ item1.name4 }}</b><small>{{ item1.channel }} &middot; {{ item1.sent }} sent &middot; {{ item1.replies }} replies ({{ item1.sent2 }}%)</small></div>
+                        <div><b>{{ item1.name }}</b><small>{{ item1.channel }} &middot; {{ item1.members }} {{ item1.members === 1 ? 'member' : 'members' }} &middot; {{ item1.responses }} {{ item1.responses === 1 ? 'response' : 'responses' }}</small></div>
                     </div>
                 </template>
             </div>
@@ -121,7 +121,7 @@ defineProps({ model: { type: Object, required: true } });
     .crm-badge{display:inline-flex;align-items:center;gap:.4rem;margin-left:.5rem;vertical-align:middle;padding:.2rem .6rem;letter-spacing:0;border-radius:999px;background:#fff1d6;border:1px solid #f5dfa8;color:#9a5b00;font-size:.78rem;font-weight:700}
     .crm-badge i{width:8px;height:8px;border-radius:50%;background:#f0a23b}
     .crm-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:.75rem}
-    .kpi{position:relative;overflow:hidden;background:#fff;border:1px solid #eceef5;border-radius:14px;padding:.7rem .9rem .5rem;box-shadow:0 1px 3px #1f1a5c0d,0 10px 24px -16px #1f1a5c33;transition:transform .15s,box-shadow .15s}
+    .kpi{position:relative;overflow:hidden;background:#fff;border:1px solid #eceef5;border-radius:14px;padding:1rem 1.1rem;box-shadow:0 1px 3px #1f1a5c0d,0 10px 24px -16px #1f1a5c33;transition:transform .15s,box-shadow .15s}
     .kpi:hover{transform:translateY(-2px);box-shadow:0 14px 30px -16px #1f1a5c55}
     .kpi::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--k)}
     .kpi-top{display:flex;align-items:center;gap:.65rem}
@@ -130,7 +130,7 @@ defineProps({ model: { type: Object, required: true } });
     .kpi-ic{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--k);background:color-mix(in srgb,var(--k) 12%,#fff)}
     .kpi-trend{padding:.15rem .5rem;border-radius:999px;font-size:.75rem;font-weight:700;background:#e1f5ea;color:#0b7a4b}
     .kpi-trend.down{background:#fde8e8;color:#c92a2a}
-    .kpi-n{font-size:1.35rem;font-weight:800;color:#1F1A5C;letter-spacing:-.02em;line-height:1.1}
+    .kpi-n{margin:.3rem 0;font-size:clamp(1.35rem,2vw,1.8rem);overflow-wrap:anywhere;font-weight:800;color:#1F1A5C;letter-spacing:-.02em;line-height:1.1}
     .kpi-l{font-size:.8rem;font-weight:600;color:#3e4c59}
     .kpi-h{font-size:.76rem;color:#7b8794}
     .kpi svg.spark{display:block;width:100%;height:22px;margin-top:.35rem}
@@ -163,7 +163,7 @@ defineProps({ model: { type: Object, required: true } });
     .lead-table tbody tr{transition:background .12s}
     .lead-table tbody tr:hover{background:#f8f7ff}
     .who{display:flex;align-items:center;gap:.6rem;min-width:0}
-    .av{flex:0 0 30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:.76rem;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--a1),var(--a2))}
+    .av{flex:0 0 30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:.76rem;font-weight:700;color:#fff;background:linear-gradient(135deg,#5043b7,#7062d1)}
     .who b{display:block;color:#1f2933}
     .who small{color:#7b8794}
     .pill-s{display:inline-block;padding:.15rem .6rem;border-radius:999px;font-size:.74rem;font-weight:700;background:#eef0f3;color:#52606d;white-space:nowrap}

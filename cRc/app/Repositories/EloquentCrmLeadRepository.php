@@ -55,6 +55,14 @@ class EloquentCrmLeadRepository extends EloquentRepository implements CrmLeadRep
         return array_map('intval', (array) $row);
     }
 
+    public function sourceCounts(): Collection
+    {
+        return $this->query()->active()
+            ->leftJoin('crm_sources', 'crm_sources.crm_source_id', '=', 'crm_leads.crm_source_id')
+            ->groupBy('crm_sources.name')->orderByDesc('total')->orderBy('crm_sources.name')
+            ->selectRaw('crm_sources.name, COUNT(*) AS total')->toBase()->get();
+    }
+
     public function pickList(): Collection
     {
         return $this->query()->active()->whereNull('converted_at')->orderBy('name')->limit(500)->get(['crm_lead_id', 'name']);

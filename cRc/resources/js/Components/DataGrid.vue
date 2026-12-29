@@ -1,5 +1,5 @@
 <script>
-import { computed, onMounted, ref, shallowRef, useAttrs, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useAttrs, watch } from 'vue';
 import { AgGridVue } from 'ag-grid-vue3';
 import {
     CellStyleModule,
@@ -61,16 +61,36 @@ const crcTheme = themeQuartz.withParams({
 const { pins, has } = usePins();
 const attrs = useAttrs();
 const table = ref();
+const host = ref();
+const availableHeight = ref(Infinity);
+let layoutObserver;
+let measureFrame;
+function measureAvailableHeight() {
+    const pageTop = host.value.getBoundingClientRect().top + window.scrollY;
+    availableHeight.value = Math.floor(window.innerHeight - pageTop - 16);
+}
 const api = shallowRef();
 const columnDefs = shallowRef([]);
 const records = shallowRef([]);
 const embeddedSize = computed(() => Number(attrs['data-page-size']) || 0);
+const initialPageSize = preferredSize.value;
+let lastSize = initialPageSize;
+let lastPage = 0;
 const layout = computed(() => {
     if (!records.value.length) return null;
-    const pageSize = embeddedSize.value || preferredSize.value;
-    const rowHeight = 56;
+    const compact = !embeddedSize.value && preferredSize.value >= 10;
+    const visibleRows = embeddedSize.value || Math.min(preferredSize.value, 10);
+    const rowCount = Math.min(records.value.length, visibleRows);
+    // Reserve room for the header, pager and a horizontal scrollbar on narrow lists.
+    const fittingRowHeight = Math.floor((availableHeight.value - 112) / rowCount);
+    const rowHeight = compact ? Math.max(32, Math.min(40, fittingRowHeight)) : 56;
+    const autoHeight = compact && (preferredSize.value === 10 || records.value.length <= 10);
     // The column header, pager and borders take 93px in the Quartz theme.
-    return { pageSize, rowHeight, height: Math.min(records.value.length, pageSize) * rowHeight + 93 };
+    const naturalHeight = rowCount * rowHeight + 93;
+    const height = compact && !autoHeight
+        ? Math.max(112 + rowHeight, Math.min(naturalHeight, availableHeight.value))
+        : naturalHeight;
+    return { compact, autoHeight, rowHeight, height };
 });
 
 // Pixel width a column needs so that none of its cells has to break inside a word, pill or `.nw` (no-wrap) span.
@@ -147,9 +167,24 @@ function refreshPins() {
 
 watch(pins, refreshPins);
 
+watch(preferredSize, size => {
+    if (!embeddedSize.value && api.value && api.value.paginationGetPageSize() !== size) {
+        api.value.setGridOption('paginationPageSize', size);
+    }
+});
+
 function paginationChanged(event) {
+    if (embeddedSize.value) return;
     const size = event.api.paginationGetPageSize();
-    if (!event.newPageSize || embeddedSize.value || !pageSizes.includes(size) || size === preferredSize.value) return;
+    if (size === lastSize) {
+        lastPage = event.api.paginationGetCurrentPage();
+        return;
+    }
+    // AG Grid resets to page one before announcing the new size.
+    if (!event.newPageSize || !pageSizes.includes(size)) return;
+    lastSize = size;
+    lastPage = Math.min(lastPage, Math.max(0, event.api.paginationGetTotalPages() - 1));
+    event.api.paginationGoToPage(lastPage);
     preferredSize.value = size;
     try { localStorage.setItem('crc-page-size', String(size)); } catch { /* Keep the in-memory choice. */ }
 }
@@ -178,18 +213,33 @@ onMounted(() => {
         });
     }
     if (!rows.length) return;
+    if (!embeddedSize.value) {
+        measureAvailableHeight();
+        layoutObserver = new ResizeObserver(() => {
+            cancelAnimationFrame(measureFrame);
+            measureFrame = requestAnimationFrame(measureAvailableHeight);
+        });
+        layoutObserver.observe(host.value.closest('main') || host.value.parentElement);
+        window.addEventListener('resize', measureAvailableHeight);
+    }
     records.value = rows;
     columnDefs.value = definitions(heads, rows);
+});
+onBeforeUnmount(() => {
+    layoutObserver?.disconnect();
+    cancelAnimationFrame(measureFrame);
+    window.removeEventListener('resize', measureAvailableHeight);
 });
 </script>
 
 <template>
-    <div :class="{ 'grid-host': layout }"
-        :style="layout && { height: layout.height + 'px' }">
+    <div ref="host" :class="{ 'grid-host': layout, 'grid-compact': layout?.compact }"
+        :style="layout && { [layout.autoHeight ? 'minHeight' : 'height']: layout.height + 'px' }">
         <table v-if="!layout" ref="table" class="list" data-grid><slot /></table>
-        <AgGridVue v-else style="height:100%;width:100%" :key="layout.pageSize + '-' + layout.rowHeight"
+        <AgGridVue v-else style="width:100%" :style="{ height: layout.autoHeight ? 'auto' : '100%' }"
+            :dom-layout="layout.autoHeight ? 'autoHeight' : 'normal'"
             :theme="crcTheme" :column-defs="columnDefs" :row-data="records" :row-height="layout.rowHeight"
-            :pagination="true" :pagination-page-size="layout.pageSize" :pagination-page-size-selector="embeddedSize ? false : pageSizes"
+            :pagination="true" :pagination-page-size="embeddedSize || initialPageSize" :pagination-page-size-selector="embeddedSize ? false : pageSizes"
             :get-row-id="p => p.data.id" :get-row-class="p => p.data.cls + (isPinned(p.data) ? ' row-pinned' : '')"
             :post-sort-rows="pinFirst" :suppress-cell-focus="true" :animate-rows="false"
             @grid-ready="api = $event.api" @first-data-rendered="showNew" @pagination-changed="paginationChanged" />

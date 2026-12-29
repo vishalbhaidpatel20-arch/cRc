@@ -32,6 +32,8 @@ interface CrmLeadRepository extends Repository
      */
     public function statusCounts(): array;
 
+    public function sourceCounts(): Collection;
+
     /** Active, not yet converted leads (id, name) for pickers (campaign members, planned work), by name. */
     public function pickList(): Collection;
 
