@@ -40,7 +40,7 @@ function follow(event) {
     if (/\/(db-backup|telescope|horizon)(\/|$)|\/setup\/import\/template\//.test(url.pathname)) return;
     event.preventDefault();
     router.visit(url.href);
-}+
+}
 
 function submit(event) {
     const form = event.target;

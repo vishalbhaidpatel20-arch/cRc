@@ -1,11 +1,31 @@
 <script>
 import { computed, onMounted, ref, shallowRef, useAttrs, watch } from 'vue';
 import { AgGridVue } from 'ag-grid-vue3';
-import { AllCommunityModule, ModuleRegistry, themeQuartz } from 'ag-grid-community';
+import {
+    CellStyleModule,
+    ClientSideRowModelApiModule,
+    ClientSideRowModelModule,
+    ModuleRegistry,
+    PaginationModule,
+    RowApiModule,
+    RowStyleModule,
+    ScrollApiModule,
+    TooltipModule,
+    themeQuartz,
+} from 'ag-grid-community';
 import PinnedCell from './PinnedCell.vue';
 import { usePins } from './pins';
 
-ModuleRegistry.registerModules([AllCommunityModule]);
+ModuleRegistry.registerModules([
+    CellStyleModule,
+    ClientSideRowModelApiModule,
+    ClientSideRowModelModule,
+    PaginationModule,
+    RowApiModule,
+    RowStyleModule,
+    ScrollApiModule,
+    TooltipModule,
+]);
 
 const pageSizes = [6, 10, 20];
 const preferredSize = ref(pageSizes[0]);

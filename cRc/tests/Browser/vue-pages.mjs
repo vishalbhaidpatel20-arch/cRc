@@ -78,6 +78,16 @@ async function verify() {
     }
     find(pin).click();
     await wait(pin + '[aria-pressed=false]');
+    const header = '.ag-header-cell[col-id="c1"]';
+    find(header + ' .ag-header-cell-label').click();
+    await wait(header + '[aria-sort="ascending"]');
+    find(header + ' .ag-header-cell-label').click();
+    await wait(header + '[aria-sort="descending"]');
+    const first = await wait('.ag-row[row-index="0"] [col-id="c1"] a');
+    if (first.textContent !== 'Paging Fixture 6') throw new Error('Company sort failed');
+    find('.ag-paging-button[aria-label="Next Page"]').click();
+    const last = await wait('.ag-row[row-index="6"] [col-id="c1"] a');
+    if (last.textContent !== 'Browser Fixture') throw new Error('Wrong company on page two');
     find('#new-company-link').click();
     const name = await wait('#company-modal[open] input[name="name"]');
     name.value = 'Browser Save';

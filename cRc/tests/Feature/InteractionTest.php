@@ -274,16 +274,21 @@ test('guests cannot log or read', function () {
 
 test('picking a template fills the message for the ticket and contact', function () {
     $ticket = Ticket::factory()->assignedTo($this->alice)->create(['title' => 'Printer jam']);
+    $ticket->company->update(['name' => "O'Reilly LLC"]);
     $ticket->contact->update(['full_name' => 'Carla Client']);
     $tpl = MessageTemplate::factory()->create([
         'name' => 'Status update', 'subject' => 'Update on {{ticket_no}}',
         'body' => 'Hi {{name}} from {{company}}, {{agent_name}} here about {{ticket_title}}.',
     ]);
 
-    $this->actingAs($this->alice)->get(route('tickets.show', ['ticket' => $ticket, 'template' => $tpl->template_id]))
+    $response = $this->actingAs($this->alice)->get(route('tickets.show', ['ticket' => $ticket, 'template' => $tpl->template_id]))
         ->assertOk()
-        ->assertSee('Hi Carla Client from '.e($ticket->company->name).', Alice Agent here about Printer jam.', false)
         ->assertSee('Update on '.$ticket->ticket_no);
+
+    $document = new \DOMDocument;
+    $document->loadHTML($response->getContent(), LIBXML_NOERROR | LIBXML_NONET);
+    $message = (new \DOMXPath($document))->evaluate('string(//textarea[@name="summary"])');
+    expect($message)->toBe("Hi Carla Client from O'Reilly LLC, Alice Agent here about Printer jam.");
 });
 
 test('template on the contact page leaves ticket placeholders visible', function () {

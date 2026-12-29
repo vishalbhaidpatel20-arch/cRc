@@ -17,11 +17,11 @@ createInertiaApp({
     async resolve(name) {
         const load = screens['./pages/' + name + '.vue'];
         if (!load) throw new Error('Unknown page ' + name);
-        const { default: screen } = await load();
         const guest = name === 'Landing' || name === 'Auth/Login';
-        const { default: layout } = guest
-            ? await import('./Layouts/GuestLayout.vue')
-            : await import('./Layouts/AppLayout.vue');
+        const [{ default: screen }, { default: layout }] = await Promise.all([
+            load(),
+            guest ? import('./Layouts/GuestLayout.vue') : import('./Layouts/AppLayout.vue'),
+        ]);
 
         screen.inheritAttrs = false;
         screen.layout = (render, page) => render(layout, {

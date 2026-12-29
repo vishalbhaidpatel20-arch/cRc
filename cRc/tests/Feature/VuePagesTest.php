@@ -114,6 +114,9 @@ test('Chrome mounts the company grid, opens the Vue form and navigates between d
     // Serve the compiled assets from the fixture server even when the developer has Vite running.
     app(Vite::class)->useHotFile(storage_path('framework/testing/vue-browser.hot'));
     Company::factory()->create(['name' => 'Browser Fixture']);
+    foreach (range(1, 6) as $number) {
+        Company::factory()->create(['name' => "Paging Fixture $number"]);
+    }
     User::factory()->agent()->create();
     $this->actingAs(User::factory()->admin()->create());
     $response = $this->get('/companies')->assertOk();
