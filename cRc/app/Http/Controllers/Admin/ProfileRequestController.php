@@ -6,18 +6,18 @@ use App\Http\Controllers\Controller;
 use App\Models\ProfileChangeRequest;
 use App\Repositories\Contracts\ProfileChangeRepository;
 use App\Services\ProfileChanges;
+use App\Support\DeskPage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
 /** Admins approve or reject what agents want changed in their profiles (routes are behind role:admin). */
 class ProfileRequestController extends Controller
 {
-    public function index(ProfileChangeRepository $requests): View
+    public function index(ProfileChangeRepository $requests): \Inertia\Response
     {
-        return view('admin.profile-requests', ['requests' => $requests->allPending()]);
+        return DeskPage::render('admin.profile-requests', ['requests' => $requests->allPending()]);
     }
 
     /** The photo an agent is asking for, so it can be seen before approving. */

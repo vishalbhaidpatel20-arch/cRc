@@ -4,14 +4,15 @@ use App\Http\Controllers\SetupController;
 use App\Http\Middleware\InitializeTenancyForRegisteredDomain;
 use App\Models\Tenant;
 use App\Models\User;
-use App\Repositories\Contracts\ContactRepository;
 use App\Services\TenantAccountProvisioner;
+use App\Support\DeskPage;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Stancl\Tenancy\Database\Models\Domain;
 use Stancl\Tenancy\Events\TenantCreated;
+use Tests\VueRenderer;
 
 test('guests are sent to login', function () {
     $this->get(route('admin.tenants.index'))->assertRedirect(route('login'));
@@ -204,13 +205,10 @@ test('tenant sidebar only displays modules included in its plan', function () {
     ]);
 
     $this->actingAs($admin);
-    $contacts = Mockery::mock(ContactRepository::class);
-    $contacts->shouldReceive('modules')->once()->andReturn(collect());
-    $this->app->instance(ContactRepository::class, $contacts);
     tenancy()->initialize($tenant);
 
     try {
-        $sidebar = view('partials.sidebar')->render();
+        $sidebar = VueRenderer::partial('Sidebar', DeskPage::data('partials.sidebar', []));
 
         expect($sidebar)
             ->toContain('CRM Desk')
@@ -236,7 +234,7 @@ test('tenant setup only shows settings relevant to its modules', function () {
     try {
         $request = Request::create('/setup');
         $request->setUserResolver(fn () => $admin);
-        $groups = app(SetupController::class)($request)->getData()['groups'];
+        $groups = app(SetupController::class)($request)->toResponse($request)->original->getData()['context']['groups'];
         $groupTitles = collect($groups)->pluck('title')->all();
         $itemLabels = collect($groups)->flatMap(fn (array $group) => collect($group['items'])->pluck('label'))->all();
 

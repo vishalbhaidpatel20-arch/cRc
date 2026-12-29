@@ -105,7 +105,7 @@ class TenantCsvImporter
                 $headers = $sourceHeaders;
             } else {
                 try {
-                    $mapping = $this->columnMapper->validate($mapping, count($sourceHeaders), $entityDefinition);
+                    $mapping = $this->columnMapper->validateMapping($mapping, count($sourceHeaders), $entityDefinition);
                 } catch (TenantImportReviewException $exception) {
                     $result['errors'] = 1;
                     $result['row_errors'][] = 'Header row: '.$exception->getMessage();

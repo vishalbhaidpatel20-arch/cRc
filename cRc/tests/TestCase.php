@@ -7,9 +7,31 @@ use App\Models\Contact;
 use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\View\View;
 
 abstract class TestCase extends BaseTestCase
 {
+    protected bool $renderVue = true;
+
+    /** Exercise Vue markup in HTML assertions. Browser tests use the untouched Inertia document. */
+    protected function createTestResponse($response, $request)
+    {
+        $result = parent::createTestResponse($response, $request);
+        $view = $response->original ?? null;
+        if ($this->renderVue && $view instanceof View && $view->name() === 'app') {
+            $page = $view->getData()['page'];
+            $html = VueRenderer::render($page);
+            $document = $response->getContent();
+            // Replace the initial JSON and mount point, retaining the document assets.
+            $start = strpos($document, '<body>') + strlen('<body>');
+            $end = strpos($document, '</div>', strpos($document, 'id="app"')) + strlen('</div>');
+            $response->setContent(substr_replace($document, $html, $start, $end - $start));
+            $response->original = $view;
+        }
+
+        return $result;
+    }
+
     protected function setUp(): void
     {
         parent::setUp();

@@ -8,11 +8,11 @@ use App\Models\User;
 use App\Repositories\Contracts\ProfileChangeRepository;
 use App\Services\AccountRemoval;
 use App\Services\ProfileChanges;
+use App\Support\DeskPage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -24,9 +24,14 @@ class AccountController extends Controller
 {
     public function __construct(private readonly ProfileChangeRepository $requests) {}
 
-    public function show(): View
+    public function show(): \Inertia\Response|Response
     {
-        return view('account.show', $this->profile(auth()->user()));
+        $context = $this->profile(auth()->user());
+        if (request()->header('X-Desk-Profile')) {
+            return response()->json(DeskPage::data('account.show', $context))->header('Cache-Control', 'no-store');
+        }
+
+        return DeskPage::render('account.show', $context);
     }
 
     public function update(UpdateProfileRequest $request, ProfileChanges $changes): RedirectResponse

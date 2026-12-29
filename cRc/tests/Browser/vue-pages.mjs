@@ -1,0 +1,183 @@
+// The Laravel test provides the document and real X-Inertia responses. Only test assets are served.
+import { execFile } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
+
+const fixtures = JSON.parse(readFileSync(0, 'utf8'));
+const profile = mkdtempSync(join(tmpdir(), 'crc-vue-'));
+let result;
+const requests = [];
+
+async function verify() {
+    const find = selector => document.querySelector(selector);
+    async function wait(selector) {
+        for (let i = 0; i < 250; i++) {
+            const element = find(selector);
+            if (element) return element;
+            await new Promise(resolve => setTimeout(resolve, 20));
+        }
+        const grid = find('.grid-host') || find('table');
+        throw new Error('Missing ' + selector + ' on ' + location.pathname + ' ' + grid?.innerText.slice(0, 240));
+    }
+    const sidebar = await wait('#side-menu');
+    await wait('.grid-host .desk-cell a[href*="/companies/"]');
+    if (!document.body.innerText.includes('Browser Fixture')) throw new Error('Missing company cell');
+    if (document.querySelector('script[src*="/js/"]')) throw new Error('Standalone script loaded');
+    const support = find('[data-fly="support"]');
+    if (innerWidth <= 860) {
+        const toggle = find('button.side-open');
+        toggle.click();
+        await wait('html.side-drawer-open .side-open[aria-expanded=true]');
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        await wait('html:not(.side-drawer-open) .side-open[aria-expanded=false]');
+        toggle.click();
+        await wait('html.side-drawer-open');
+        find('[data-side-close]').click();
+        await wait('html:not(.side-drawer-open)');
+        return 'PASS';
+    }
+    if (!parseFloat(sidebar.style.maxHeight)) throw new Error('Sidebar does not fit above the footer');
+    const fold = find('[data-side-fold]');
+    fold.click();
+    await wait('html.side-collapsed .side-fold[aria-expanded=false]');
+    if (localStorage.getItem('crc-side-collapsed') !== '1') throw new Error('Fold preference missing');
+    sidebar.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
+    fold.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+    await Promise.resolve();
+    if (sidebar.classList.contains('side-hot')) throw new Error('The fold button expanded the rail');
+    support.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+    await wait('#side-menu.side-hot');
+    fold.click();
+    await wait('html:not(.side-collapsed)');
+    support.click();
+    support.click();
+    await wait('[data-fly="support"][aria-expanded=false]');
+    if (!JSON.parse(sessionStorage.getItem('crc-fly-closed')).includes('support')) throw new Error('Module setting missing');
+    support.click();
+    support.click();
+    await wait('[data-fly="support"][aria-expanded=true]');
+    const search = find('[data-side-find]');
+    search.value = 'unmatched xyz';
+    search.dispatchEvent(new Event('input'));
+    await wait('[data-side-none]:not([hidden])');
+    search.value = 'leads';
+    search.dispatchEvent(new Event('input'));
+    await wait('.side-searching a[href$="/crm/leads"]');
+    if (find('[data-item="support"]')) throw new Error('Unmatched desk still shown');
+    search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await wait('#side-menu:not(.side-searching) [data-item="support"]');
+    const pin = '.grid-host [data-pin="company"]';
+    (await wait(pin)).click();
+    await wait('.grid-host .row-pinned [data-pin="company"][aria-pressed=true]');
+    const user = find('#recent-panel').dataset.user;
+    if (!JSON.parse(localStorage.getItem('crc-pins-' + user)).company.includes(find(pin).dataset.id)) {
+        throw new Error('Pin preference missing');
+    }
+    find(pin).click();
+    await wait(pin + '[aria-pressed=false]');
+    find('#new-company-link').click();
+    const name = await wait('#company-modal[open] input[name="name"]');
+    name.value = 'Browser Save';
+    const form = name.form;
+    form.noValidate = true;
+    form.requestSubmit();
+    await wait('main .flash');
+    if (document.querySelector('#company-modal[open]')) throw new Error('Form remained open after save');
+    find('#side-menu a[href$="/admin/progress"]').click();
+    const free = await wait('[data-pg-filter="free"]');
+    free.click();
+    await wait('[data-pg-filter="free"][aria-pressed=true]');
+    if (!find('[data-pg-group="free"]:not([hidden])')) throw new Error('Missing filtered group');
+    free.click();
+    await wait('[data-pg-filter="free"][aria-pressed=false]');
+    const earlier = find('.pg-nav a[title="Earlier"]');
+    const date = new URL(earlier.href).searchParams.get('date');
+    earlier.click();
+    await wait('.pg-nav input[type=date][value="' + date + '"]');
+    find('[data-pg-filter="free"]').click();
+    await wait('[data-pg-filter="free"][aria-pressed=true]');
+    find('#side-menu a[href$="/crm/leads"]').click();
+    await wait('html[data-module=crm] main .crm-cards');
+    if (sidebar !== find('#side-menu')) throw new Error('The shared layout was replaced');
+    find('header .brand').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    await wait('#recent-panel:popover-open [data-recent-tab="crm"][aria-pressed=true]');
+    if (find('[data-recent-list] a[href="/companies"]')) throw new Error('Wrong desk history');
+    find('[data-recent-tab="support"]').click();
+    await wait('[data-recent-list] a[href="/companies"]');
+    find('#recent-panel').hidePopover();
+    history.back();
+    await wait('html[data-module=support] main .pg-summary');
+    const logout = find('.um-out');
+    logout.addEventListener('submit', event => event.preventDefault(), { once: true });
+    logout.requestSubmit();
+    if (sessionStorage.getItem('crc-recent-' + user)) throw new Error('Recent history was kept after logout');
+    return 'PASS';
+}
+
+const server = createServer((req, res) => {
+    const { pathname } = new URL(req.url, 'http://localhost');
+    const origin = 'http://127.0.0.1:' + server.address().port;
+    if (pathname === '/result') {
+        const message = new URL(req.url, origin).searchParams.get('value');
+        if (!result) result = message;
+        res.end();
+        return;
+    }
+    requests.push(pathname);
+    if (/^\/build\/assets\/[\w.-]+\.(css|js)$/.test(pathname) && existsSync('public' + pathname)) {
+        res.setHeader('Content-Type', pathname.endsWith('.js') ? 'text/javascript' : 'text/css');
+        res.end(readFileSync('public' + pathname));
+        return;
+    }
+    if (pathname === '/notifications/feed' || pathname === '/crm/notifications/feed') {
+        res.end(JSON.stringify({ unread: 0, items: { itemsRows: [] } }));
+        return;
+    }
+    if (req.headers['x-inertia'] && fixtures[pathname]) {
+        res.setHeader('X-Inertia', 'true');
+        res.setHeader('Content-Type', 'application/json');
+        const page = structuredClone(fixtures[req.url] ?? fixtures[pathname]);
+        if (req.method === 'POST') {
+            let body = '';
+            req.on('data', chunk => body += chunk);
+            req.on('end', () => {
+                if (!body.includes('Browser Save') || !body.includes('_token')) result = 'Missing submitted form fields';
+                page.props.model.flash = { showStatus: true, status: 'Saved' };
+                res.end(JSON.stringify(page).replaceAll(fixtures.origin, origin));
+            });
+            return;
+        }
+        res.end(JSON.stringify(page).replaceAll(fixtures.origin, origin));
+        return;
+    }
+    if (pathname === '/companies') {
+        const script = '<script>const report = value => fetch("/result?value="+encodeURIComponent(value));' +
+            'window.onerror = message => report(message); window.onunhandledrejection = e => report(String(e.reason));' +
+            'window.onload = () => (' + verify + ')().then(report, error => report(error.message));</script>';
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.end(fixtures.html.replaceAll(fixtures.origin, origin)
+            .replaceAll(fixtures.origin.replaceAll('/', '\\/'), origin)
+            .replace('<head>', '<head>' + script));
+        return;
+    }
+    res.writeHead(404).end();
+});
+
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+try {
+    for (const size of ['1366,900', '360,800']) {
+        result = undefined;
+        await promisify(execFile)(process.argv[2], [
+            '--headless', '--disable-gpu', '--no-first-run', '--user-data-dir=' + profile,
+            '--window-size=' + size, '--virtual-time-budget=18000', '--dump-dom',
+            'http://127.0.0.1:' + server.address().port + '/companies',
+        ], { timeout: 30000, maxBuffer: 2000000 });
+        if (result !== 'PASS') throw new Error(size + ' ' + (result || 'No result') + ' requests ' + requests.slice(-12));
+    }
+} finally {
+    server.close();
+    rmSync(profile, { recursive: true, force: true, maxRetries: 3 });
+}

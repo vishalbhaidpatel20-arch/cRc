@@ -39,6 +39,61 @@ const MODELS = ['accounts' => CrmAccount::class, 'contacts' => CrmContact::class
 
 dataset('modules', ['accounts', 'contacts', 'deals', 'campaigns']);
 
+test('CRM record lists load edit forms only when requested', function (string $slug) {
+    $admin = User::factory()->admin()->create();
+    $record = records($admin)[$slug];
+    $this->actingAs($admin);
+
+    $index = $this->get(route("crm.{$slug}.index"))->assertOk();
+    $model = $index->viewData('page')['props']['model'];
+    expect($model['editModal'])->toBeNull();
+    $this->assertArrayNotHasKey('recordsRows2', $model);
+
+    $headers = ['X-Inertia' => 'true'];
+    if ($index->viewData('page')['version']) {
+        $headers['X-Inertia-Version'] = $index->viewData('page')['version'];
+    }
+    $this->get(route("crm.{$slug}.edit", $record), $headers)
+        ->assertOk()
+        ->assertHeader('X-Inertia', 'true')
+        ->assertJsonPath('props.model.formType', $slug)
+        ->assertJsonPath('props.model.modal.action', route("crm.{$slug}.update", $record));
+})->with('modules');
+
+test('a validation error reopens one CRM edit popup with the submitted values', function (string $slug) {
+    $admin = User::factory()->admin()->create();
+    $record = records($admin)[$slug];
+    $singular = match ($slug) {
+        'accounts' => 'account',
+        'campaigns' => 'campaign',
+        'contacts' => 'contact',
+        'deals' => 'deal',
+    };
+    $marker = $singular.'-edit-'.$record->getKey();
+    $data = payload($slug, $admin);
+    $data['name'] = '';
+
+    $this->actingAs($admin)->from(route("crm.{$slug}.index"))
+        ->put(route("crm.{$slug}.update", $record), $data + ['_modal' => $marker])
+        ->assertRedirect(route("crm.{$slug}.index"))
+        ->assertSessionHasErrors('name');
+
+    expect(session('_old_input._modal'))->toBe($marker);
+    expect(old('_modal'))->toBe($marker)->and(session('errors')->any())->toBeTrue();
+
+    $model = $this->withCookie(config('session.cookie'), session()->getId())
+        ->get(route("crm.{$slug}.index"))->assertOk()
+        ->viewData('page')['props']['model'];
+    expect($model['editModal'])->not->toBeNull();
+    $fields = $model['editModal']['fields']['form']['fieldsRows'];
+    $nameField = collect($fields)->first(fn ($field) => ($field['name3'] ?? null) === 'name');
+
+    expect($model['editModal']['modal']['marker'])->toBe($marker)
+        ->and($model['editModal']['modal']['shouldOpen'])->toBe('data-open')
+        ->and($nameField['showName'])->toBeTrue()
+        ->and($nameField['value2'])->toBe('');
+})->with('modules');
+
 test('guests are sent to login from every page of the module', function (string $slug) {
     $record = records(User::factory()->agent()->create())[$slug];
 

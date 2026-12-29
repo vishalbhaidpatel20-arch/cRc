@@ -8,10 +8,11 @@ use App\Repositories\Contracts\ContactRepository;
 use App\Repositories\Contracts\InteractionRepository;
 use App\Repositories\Contracts\TicketRepository;
 use App\Services\TemplateRenderer;
+use App\Support\DeskPage;
 use App\Support\UserTime;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Inertia\Response;
 
 /**
  * index/show: any logged-in user (agents may view every contact).
@@ -33,7 +34,7 @@ class ContactController extends Controller
         private readonly TicketRepository $tickets,
     ) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): Response
     {
         $status = $request->query('status', 'active');
 
@@ -48,7 +49,7 @@ class ContactController extends Controller
         // Blank contact for the "New contact" pop-up; ?new=1&company_id=3 pre-selects the company.
         $newContact = new Contact(['is_active' => true, 'company_id' => $request->boolean('new') ? $request->query('company_id') : null]);
 
-        return view('contacts.index', [
+        return DeskPage::render('contacts.index', [
             'contacts' => $contacts,
             'companies' => $this->contacts->filterCompanies(),   // for the filter
             'status' => $status,
@@ -71,13 +72,13 @@ class ContactController extends Controller
         };
     }
 
-    public function show(Request $request, Contact $contact, TemplateRenderer $renderer): View
+    public function show(Request $request, Contact $contact, TemplateRenderer $renderer): Response
     {
         $contact->load(['company', 'profile', 'modules']);
 
         $editData = $request->user()->isAdmin() ? $this->formData($contact) : [];   // for the "Edit contact" pop-up
 
-        return view('contacts.show', $editData + $renderer->panelData($request, $contact, null) + [
+        return DeskPage::render('contacts.show', $editData + $renderer->panelData($request, $contact, null) + [
             'contact' => $contact,
             'interactionCount' => $this->interactions->countForContact($contact->contact_id),
             'interactions' => $this->interactions->latestForContact($contact->contact_id, 15),
@@ -86,11 +87,11 @@ class ContactController extends Controller
         ]);
     }
 
-    public function create(Request $request): View
+    public function create(Request $request): Response
     {
         $contact = new Contact(['is_active' => true, 'company_id' => $request->query('company_id')]);
 
-        return view('contacts.form', ['contact' => $contact] + $this->formData($contact));
+        return DeskPage::render('contacts.form', ['contact' => $contact] + $this->formData($contact));
     }
 
     public function store(ContactRequest $request): RedirectResponse
@@ -107,11 +108,11 @@ class ContactController extends Controller
             ->with('highlight', $contact->contact_id);
     }
 
-    public function edit(Contact $contact): View
+    public function edit(Contact $contact): Response
     {
         $contact->load(['profile', 'modules']);
 
-        return view('contacts.form', ['contact' => $contact] + $this->formData($contact));
+        return DeskPage::render('contacts.form', ['contact' => $contact] + $this->formData($contact));
     }
 
     public function update(ContactRequest $request, Contact $contact): RedirectResponse

@@ -9,8 +9,8 @@ test('signed in pages have the recent panel and the logo still links home', func
         $this->actingAs($user)->get(route($user->homeRoute()))->assertOk()
             ->assertSee('<div id="recent-panel" class="side-panel" popover data-user="'.$user->user_id.'">', false)
             ->assertSee('class="recent-item recent-home" href="'.route($user->homeRoute()).'"', false)
-            ->assertSee('<a class="brand" href="'.route($user->homeRoute()).'"', false)   // no-JavaScript fallback
-            ->assertSee('js/recent.js" defer></script>', false);
+            ->assertSee('<a class="brand" href="'.route($user->homeRoute()).'"', false);
+        expect(file_get_contents(resource_path('js/inertia.js')))->not->toContain('recent.js');
     }
 });
 
@@ -22,13 +22,8 @@ test('guests do not get it', function () {
 
 test('the history is kept per module', function () {
     $this->actingAs(User::factory()->admin()->create())->get(route('crm.dashboard'))->assertOk()
-        ->assertSee('<button type="button" data-recent-tab="support">Support Desk</button>', false)
-        ->assertSee('<button type="button" data-recent-tab="crm">CRM Desk</button>', false)
-        ->assertSee('href="'.route('crm.dashboard').'" data-recent-home="crm" hidden>CRM dashboard</a>', false);
-
-    $js = file_get_contents(public_path('js/recent.js'));
-    $this->assertStringContainsString('module: moduleNow()', $js);
-    // each visit remembers its module
-    $this->assertStringContainsString("(item.module || 'support') === mod", $js);
-    // and the panel shows one module
+        ->assertSee('data-recent-tab="support" class="" aria-pressed="false">Support Desk</button>', false)
+        ->assertSee('data-recent-tab="crm" class="on" aria-pressed="true">CRM Desk</button>', false)
+        ->assertSee('data-recent-home="support" hidden>Dashboard</a>', false)
+        ->assertSee('href="'.route('crm.dashboard').'" data-recent-home="crm">CRM dashboard</a>', false);
 });

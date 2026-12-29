@@ -10,6 +10,7 @@ use App\Notifications\Crm\CrmPlanReminder;
 use App\Notifications\EventReminder;
 use App\Support\CrmNotifications;
 use Illuminate\Support\Facades\Notification;
+use Tests\VueRenderer;
 
 function plannedFor(User $user, string $module, string $title): CalendarEvent
 {
@@ -75,8 +76,8 @@ test('bells and lists are coloured by module: blue for support, pink for CRM', f
 
     $this->get(route('notifications.index'))->assertOk()->assertSee('bell-tag mod-support', false)->assertSee('bell-item mod-crm unread', false);   // the bell shows both desks
     $this->get(route('crm.notifications.index'))->assertOk()->assertSee('bell-tag mod-crm', false)->assertSee('CRM one');
-    $this->getJson(route('crm.notifications.feed'))->assertOk()->assertJsonPath('unread', 2)
-        ->assertSee('bell-item mod-crm unread', false)->assertSee('bell-item mod-support unread', false);
+    $items = $this->getJson(route('crm.notifications.feed'))->assertOk()->assertJsonPath('unread', 2)->json('items');
+    expect(VueRenderer::partial('NotificationItems', $items))->toContain('bell-item mod-crm unread', 'bell-item mod-support unread');
 
     $url = CrmNotifications::url($agent->crmNotifications()->first());
     expect($url)->toContain('/crm/calendar');
@@ -100,7 +101,7 @@ test('a new CRM notification pops up pink on a support page and a support one bl
     $agent->notify(new EventReminder(plannedFor($agent, 'support', 'Newest support')));
     $this->getJson(route('crm.notifications.feed'))->assertJsonPath('newest_unread_module', 'support');
 
-    // Each bell says which desk the page is (public/js/notifications.js falls back to it).
+    // Each bell says which desk the page is (NotificationBell.vue falls back to it).
     $this->get(route('calendar.index'))->assertOk()->assertSee('data-module="support" data-feed-url', false);
     $this->get(route('crm.calendar.index'))->assertOk()->assertSee('data-module="crm" data-feed-url', false);
 });

@@ -13,10 +13,11 @@ use App\Repositories\Contracts\CrmCampaignRepository;
 use App\Repositories\Contracts\CrmLeadRepository;
 use App\Services\CrmLeadConversion;
 use App\Services\CrmNotifier;
+use App\Support\DeskPage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\View\View;
+use Inertia\Response;
 
 /**
  * CRM Desk leads. Everyone signed in may use them; an agent only reaches the leads they own (`crm_owner_visibility`
@@ -32,7 +33,7 @@ class CrmLeadController extends Controller
         private readonly CrmNotifier $notifier,
     ) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): Response
     {
         $user = $request->user();
         $text = fn (string $key) => is_string($request->query($key)) ? trim($request->query($key)) : '';
@@ -51,7 +52,7 @@ class CrmLeadController extends Controller
 
         $newLead = new CrmLead(['is_active' => true, 'status' => 'new', 'score' => 0, 'owner_id' => $user->user_id]);
 
-        return view('crm.leads.index', [
+        return DeskPage::render('crm.leads.index', [
             'leads' => $leads,
             'active' => $active,
             'leadStatus' => $leadStatus,
@@ -63,12 +64,12 @@ class CrmLeadController extends Controller
     }
 
     /** The lead's details, its activity log (append-only) and the "Log activity" and "Edit lead" pop-ups. */
-    public function show(CrmLead $lead): View
+    public function show(CrmLead $lead): Response
     {
         Gate::authorize('view', $lead);
         $lead->load(['source', 'owner', 'campaign', 'convertedAccount', 'convertedContact', 'convertedDeal']);
 
-        return view('crm.leads.show', [
+        return DeskPage::render('crm.leads.show', [
             'lead' => $lead,
             'activities' => $this->activities->forLead($lead),
             'kinds' => CrmActivity::KINDS,
@@ -94,17 +95,17 @@ class CrmLeadController extends Controller
     }
 
     /** Leads per owner by status, plus activities. Admins see everyone; the lead scope gives an agent only their own row. */
-    public function report(): View
+    public function report(): Response
     {
-        return view('crm.leads.report', ['rows' => $this->leads->ownerReport()]);
+        return DeskPage::render('crm.leads.report', ['rows' => $this->leads->ownerReport()]);
     }
 
-    public function create(Request $request): View
+    public function create(Request $request): Response
     {
         Gate::authorize('create', CrmLead::class);
         $lead = new CrmLead(['is_active' => true, 'status' => 'new', 'score' => 0, 'owner_id' => $request->user()->user_id]);
 
-        return view('crm.leads.form', ['lead' => $lead] + $this->formData($lead));
+        return DeskPage::render('crm.leads.form', ['lead' => $lead] + $this->formData($lead));
     }
 
     public function store(LeadRequest $request): RedirectResponse
@@ -119,11 +120,11 @@ class CrmLeadController extends Controller
             ->with('highlight', $lead->crm_lead_id);
     }
 
-    public function edit(CrmLead $lead): View
+    public function edit(CrmLead $lead): Response
     {
         Gate::authorize('update', $lead);
 
-        return view('crm.leads.form', ['lead' => $lead] + $this->formData($lead));
+        return DeskPage::render('crm.leads.form', ['lead' => $lead] + $this->formData($lead));
     }
 
     public function update(LeadRequest $request, CrmLead $lead): RedirectResponse

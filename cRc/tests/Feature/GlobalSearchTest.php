@@ -4,6 +4,8 @@ use App\Models\Company;
 use App\Models\Contact;
 use App\Models\Ticket;
 use App\Models\User;
+use Illuminate\Testing\TestResponse;
+use Tests\VueRenderer;
 
 test('the header search follows the module of the page', function () {
     $this->actingAs(User::factory()->admin()->create());
@@ -14,7 +16,6 @@ test('the header search follows the module of the page', function () {
         ->assertSee('placeholder="Search Support Desk…"', false);
 
     $this->get(route('crm.dashboard'))->assertOk()
-        // no module class on the form: partial.js copies only its inside, so a class would stay "crm" on Support pages
         ->assertSee('<form id="global-search" class="gsearch" method="GET"', false)
         ->assertSee('<input type="hidden" name="module" value="crm">', false)
         ->assertSee('placeholder="Search CRM Desk…"', false);
@@ -63,10 +64,14 @@ test('crm search looks only in the crm desk', function () {
 test('the preview is only the dropdown list', function () {
     $this->actingAs(User::factory()->admin()->create());
 
-    $this->get(route('search', ['q' => 'demo', 'module' => 'crm', 'preview' => 1]))->assertOk()
-        ->assertDontSee('<html', false)->assertSee('class="gs-results"', false)->assertSee('See all results in CRM Desk');
-    $this->get(route('search', ['q' => 'x', 'preview' => 1]))->assertOk()->assertSee('Type at least 2 letters');
-    $this->get(route('search', ['q' => 'nothing-like-this', 'preview' => 1]))->assertOk()->assertSee('Nothing in Support Desk matches');
+    $preview = function ($q, $module = 'support') {
+        $data = $this->getJson(route('search', compact('q', 'module') + ['preview' => 1]))->assertOk()->json();
+
+        return VueRenderer::partial('Search/Results', $data);
+    };
+    expect($preview('demo', 'crm'))->not->toContain('<html')->toContain('class="gs-results"', 'See all results in CRM Desk');
+    expect($preview('x'))->toContain('Type at least 2 letters');
+    expect($preview('nothing-like-this'))->toContain('Nothing in Support Desk matches');
 });
 
 test('names that start with the text come first like autocomplete', function () {
@@ -75,9 +80,10 @@ test('names that start with the text come first like autocomplete', function () 
     Ticket::factory()->create(['title' => 'Login fails', 'description' => 'They need a new password']);
     User::factory()->agent()->create(['full_name' => 'Neel Trivedi']);
 
-    $this->actingAs(User::factory()->admin()->create())
-        ->get(route('search', ['q' => 'nee', 'preview' => 1]))->assertOk()
-        ->assertSeeTextInOrder(['Users', 'Neel Trivedi', 'Tickets', 'Need help with a report'])
+    $response = $this->actingAs(User::factory()->admin()->create())
+        ->get(route('search', ['q' => 'nee', 'preview' => 1]))->assertOk();
+    $html = VueRenderer::partial('Search/Results', $response->json());
+    TestResponse::fromBaseResponse(response($html))->assertSeeTextInOrder(['Users', 'Neel Trivedi', 'Tickets', 'Need help with a report'])
         ->assertSee('<mark>Nee</mark>l Trivedi', false);
     // the typed part is highlighted
 });

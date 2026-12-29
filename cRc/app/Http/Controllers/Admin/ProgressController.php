@@ -4,15 +4,16 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\AgentProgress;
+use App\Support\DeskPage;
 use App\Support\UserTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Inertia\Response;
 
 /** Admin only (the route is behind role:admin): the daily check of what each agent did and whether it is completed. */
 class ProgressController extends Controller
 {
-    public function __invoke(Request $request, AgentProgress $progress): View
+    public function __invoke(Request $request, AgentProgress $progress): Response
     {
         $zone = UserTime::zone($request);
         $today = CarbonImmutable::now($zone)->startOfDay();
@@ -33,7 +34,7 @@ class ProgressController extends Controller
         $days = (int) $request->query('days') === 7 ? 7 : 1;
         $rows = $progress->forDays($day, $days, $zone);
 
-        return view('admin.progress', [
+        return DeskPage::render('admin.progress', [
             'day' => $day,
             'isToday' => $day->isSameDay($today),
             'days' => $days,

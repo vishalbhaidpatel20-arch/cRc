@@ -23,7 +23,8 @@ test('the three list tables have a pin button on every row without a pin column'
         $this->get(route($route))->assertOk()
             ->assertDontSee('>Pin</th>', false)   // no column of its own: the button sits in the name cell
             ->assertSee('data-pin="'.$type.'" data-id="'.$id.'"', false)
-            ->assertSee('js/pins.js', false);
+            ->assertSee('aria-pressed="false" aria-label="Pin to top"', false)
+            ->assertDontSee('js/pins.js', false);
     }
 });
 

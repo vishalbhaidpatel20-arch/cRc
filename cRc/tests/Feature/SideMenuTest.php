@@ -11,7 +11,7 @@ test('every signed in page has the menu and one Tickets link, not the status lin
         $this->app['auth']->forgetGuards();
         $this->actingAs($user)->get(route($user->homeRoute()))->assertOk()
             ->assertSee('<aside id="side-menu"', false)
-            ->assertSee('js/sidebar.js" defer></script>', false)
+            ->assertDontSee('js/sidebar.js" defer></script>', false)
             ->assertSee('<span class="side-label">Tickets</span>', false)
             ->assertDontSee('data-side-status', false)
             ->assertDontSee('<div class="side-fly-head" data-side-toggle="tickets">', false);
@@ -63,16 +63,13 @@ test('every module starts open', function () {
     $this->assertStringContainsString('<span class="side-label">Tickets</span>', $support);
     $this->assertStringContainsString('class="side-item open" data-item="support"', $html);
 
-    // open on Companies
-    // User's request: every module's items start open on every page; a double click on the module closes them
-    // (public/js/sidebar.js, remembered per tab in sessionStorage crc-fly-closed).
+    // The Chrome journey also exercises double clicks and the per-tab preference.
     $this->app['auth']->forgetGuards();
     $calendar = $this->actingAs(User::factory()->admin()->create())->get(route('calendar.index'))->getContent();
     $this->assertStringContainsString('class="side-item open" data-item="support"', $calendar);
     $this->assertStringContainsString('class="side-item open" data-item="crm"', $calendar);
-    $js = file_get_contents(public_path('js/sidebar.js'));
-    $this->assertStringContainsString("var FLY = 'crc-fly-closed';", $js);
-    $this->assertStringContainsString('var DOUBLE = 280', $js);
+    $this->assertStringContainsString('data-fly="support" aria-expanded="true"', $calendar);
+    $this->assertStringContainsString('data-fly="crm" aria-expanded="true"', $calendar);
 });
 
 test('a module search box sits above the modules', function () {
@@ -85,17 +82,15 @@ test('a module search box sits above the modules', function () {
     expect(strpos($menu, 'data-side-find'))->toBeLessThan(strpos($menu, 'data-side-fold'), 'The search box comes before the fold button.');
     expect(strpos($menu, 'data-side-find'))->toBeLessThan(strpos($menu, 'data-item="support"'), 'The search box is above the modules.');
     $this->assertStringContainsString('<p class="side-none" data-side-none hidden>No modules found</p>', $menu);
-    $this->assertStringContainsString('function sideFind(input)', file_get_contents(public_path('js/sidebar.js')));
+    $this->assertStringContainsString('aria-label="Search modules"', $menu);
 });
 
 test('hovering the corner fold button does not widen the folded rail', function () {
     // The user recorded a flicker: the corner button moves with the rail's edge, so widening the rail from the button
     // slid it away from the pointer and the rail folded back, over and over. Only the rail itself widens it now.
-    $js = file_get_contents(public_path('js/sidebar.js'));
-
-    $this->assertStringContainsString("menu.addEventListener('pointerover'", $js);
-    $this->assertStringContainsString("e.target.closest('.side-fold') && !menu.classList.contains('side-hot')", $js);
-    $this->assertStringNotContainsString("menu.addEventListener('pointerenter'", $js);
+    $sidebar = file_get_contents(resource_path('js/Components/Sidebar.vue'));
+    expect($sidebar)->toContain('@pointerover="expand"', "event.target.closest('.side-fold')")
+        ->not->toContain('@pointerenter="expand"');
 });
 
 test('crm is one main module with its eight components, each linked to its own crm page', function () {
@@ -117,16 +112,16 @@ test('crm is one main module with its eight components, each linked to its own c
 test('the sidebar has a fold button and remembers it before the first paint', function () {
     $this->actingAs(User::factory()->agent()->create())->get(route('agent.dashboard'))->assertOk()
         ->assertSee('class="side-fold" data-side-fold', false)                 // open by default, a button folds it to logos only
-        ->assertSee("localStorage.getItem('crc-side-collapsed')", false);
-    // read in the <head>, so it never jumps
+        ->assertSee('aria-label="Show logos only" title="Show logos only" aria-expanded="true"', false);
+    expect(file_get_contents(resource_path('js/Components/Sidebar.vue')))->toContain("localStorage.getItem('crc-side-collapsed')");
 });
 
 test('the footer is full width and the sidebar stops above it', function () {
     $html = $this->actingAs(User::factory()->agent()->create())->get(route('agent.dashboard'))->assertOk()->getContent();
 
-    // the footer is outside .app-body (full width); sidebar.js shortens the sidebar so the footer never pushes it up
+    // The footer spans the full width outside the body.
     expect($html)->toMatch('~<div class="app-body">.*?</aside>\s*<main>.*?</main>\s*</div>.*?<footer class="site">~s');
-    $this->assertStringContainsString('function fitSide()', file_get_contents(public_path('js/sidebar.js')));
+    expect(file_get_contents(resource_path('js/Layouts/AppLayout.vue')))->toContain('footer.value.getBoundingClientRect().top');
 });
 
 test('guests do not get the menu', function () {
@@ -158,8 +153,7 @@ test('each link lists only tickets with that status and agents only their own', 
 test('the support desk logo is animated and still for reduced motion', function () {
     $this->actingAs(User::factory()->admin()->create())->get(route('admin.dashboard'))->assertOk()
         ->assertSee('module-logo sup-logo', false)
-        ->assertSee('class="sup-head"', false)
-        ->assertSee('@keyframes sup-listen', false)
-        ->assertSee('.sup-logo,.sup-logo *', false);
+        ->assertSee('class="sup-head"', false);
+    expect(file_get_contents(resource_path('css/desk.css')))->toContain('@keyframes sup-listen', '.sup-logo,.sup-logo *');
     // the prefers-reduced-motion rule
 });

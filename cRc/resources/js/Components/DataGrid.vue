@@ -1,0 +1,181 @@
+<script>
+import { computed, onMounted, ref, shallowRef, useAttrs, watch } from 'vue';
+import { AgGridVue } from 'ag-grid-vue3';
+import { AllCommunityModule, ModuleRegistry, themeQuartz } from 'ag-grid-community';
+import PinnedCell from './PinnedCell.vue';
+import { usePins } from './pins';
+
+ModuleRegistry.registerModules([AllCommunityModule]);
+
+const pageSizes = [6, 10, 20];
+const preferredSize = ref(pageSizes[0]);
+if (!import.meta.env.SSR) {
+    try {
+        const saved = Number(localStorage.getItem('crc-page-size'));
+        if (pageSizes.includes(saved)) preferredSize.value = saved;
+    } catch { /* Use the default while storage is unavailable. */ }
+}
+
+const crcTheme = themeQuartz.withParams({
+    fontFamily: 'inherit',
+    fontSize: 14,
+    foregroundColor: '#1f2933',
+    accentColor: '#2f80ed',
+    borderColor: '#e3e9f5',
+    wrapperBorderRadius: 12,
+    headerBackgroundColor: '#f2f6fd',
+    headerTextColor: '#12307a',
+    headerFontWeight: 600,
+    headerColumnResizeHandleColor: '#c9d6ee',
+    oddRowBackgroundColor: '#fafcff',
+    rowHoverColor: '#eef4ff',
+    rowBorder: { color: '#edf1f8' },
+    columnBorder: false,
+    cellHorizontalPaddingScale: 1.1,
+    iconColor: '#5b6b86',
+});
+
+</script>
+
+<script setup>
+const { pins, has } = usePins();
+const attrs = useAttrs();
+const table = ref();
+const api = shallowRef();
+const columnDefs = shallowRef([]);
+const records = shallowRef([]);
+const embeddedSize = computed(() => Number(attrs['data-page-size']) || 0);
+const layout = computed(() => {
+    if (!records.value.length) return null;
+    const pageSize = embeddedSize.value || preferredSize.value;
+    const rowHeight = 56;
+    // The column header, pager and borders take 93px in the Quartz theme.
+    return { pageSize, rowHeight, height: Math.min(records.value.length, pageSize) * rowHeight + 93 };
+});
+
+// Pixel width a column needs so that none of its cells has to break inside a word, pill or `.nw` (no-wrap) span.
+function unbreakableWidth(rows, i) {
+    const CHAR = 7.4; // average glyph width at 14px, a little generous
+    const EXTRA = 48; // cell padding (both sides) plus pill padding
+    let longest = 0;
+    let icon = 0;
+    rows.forEach((row) => {
+        const text = row.text[i] || '';
+        // On wide screens a name that is a link ("Rudra Kapoor") stays on one line; a tag beside it may go to the second
+        // line. The same on tablets and phones, where the grid scrolls sideways anyway and a two-line name pushed the tag
+        // ("Primary") out of the row. In between, names wrap, or the last columns would be pushed out of view.
+        const link = row.html[i].match(/<a\s[^>]*>([^<]{1,24})<\/a>/);
+        if (link && (window.innerWidth >= 1440 || window.innerWidth < 900)) longest = Math.max(longest, link[1].trim().length);
+        if (row.html[i].includes('<svg') && row.html[i].includes('class="nw"')) icon = 24; // channel icon before its label
+        const hasNoWrap = row.html[i].includes('class="nw"') || row.html[i].includes('class="pill');
+        const len = hasNoWrap && !/\s{2,}/.test(text) && text.split(' ').length <= 3 ? text.length : Math.max(0, ...text.split(' ').map((w) => w.length));
+        longest = Math.max(longest, len);
+    });
+    return longest === 0 ? 0 : Math.round(longest * CHAR) + EXTRA + icon;
+}
+
+const isPinned = row => Boolean(row.pin && has(row.pin.type, row.pin.id));
+
+// Keep inputs and inline actions as DOM nodes. Never interpolate user values into HTML.
+function renderCell(row, i) {
+    const wrapper = document.createElement('span');
+    wrapper.className = 'desk-cell';
+    wrapper.title = row.text[i];
+    for (const node of row.cells[i].childNodes) wrapper.append(node.cloneNode(true));
+    return wrapper;
+}
+
+function definitions(heads, rows) {
+    const columns = heads.map(th => th.textContent.trim());
+    const flex = heads.map(th => Number(th.dataset.flex) || 1);
+    return columns.map((title, i) => ({
+        colId: 'c' + i,
+        headerName: title,
+        valueGetter: (p) => p.data.text[i],
+        cellRenderer: (p) => renderCell(p.data, i),
+        cellRendererSelector: p => p.data.pin?.column === i ? { component: PinnedCell } : undefined,
+        sortable: title !== '' && !heads[i].hasAttribute('data-nosort'),
+        unSortIcon: true, // sortable columns always show the up/down arrows, so people know they can click them
+        headerTooltip: title !== '' && !heads[i].hasAttribute('data-nosort') ? `Sort by ${title}` : undefined,
+        comparator: (x, y) => String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: 'base' }),
+        suppressHeaderMenuButton: true,
+        flex: flex[i],
+        // Wide enough for the whole header text plus its sort arrows, so no column name is cut to "Follo...".
+        // Also wide enough for the longest piece of cell text that must not break: one word (so an email or a
+        // "Customization" pill is never split or clipped) or a whole `.nw` span (e.g. "Overdue 17 Nov").
+        minWidth: Math.max(title === '' ? 150 : Math.max(flex[i] < 1 ? 80 : 110, Math.round(title.length * 8.5) + 52), unbreakableWidth(rows, i),
+            // A dropdown with its button (inline assign) needs room, or on small screens the dropdown is unreadable. Not on
+            // wider screens: there it would force scrollbars onto the dashboard queue, which fits without it.
+            window.innerWidth <= 1100 && rows.some((row) => row.html[i].includes('<select')) ? 270 : 0)
+            // Room for the pin button at the right edge of the cell.
+            + (rows.some((row) => row.html[i].includes('pin-btn')) ? 32 : 0),
+        cellStyle: { display: 'flex', alignItems: 'center' },
+    }));
+}
+
+function pinFirst({ nodes }) {
+    const top = nodes.filter(node => isPinned(node.data));
+    if (top.length) nodes.splice(0, nodes.length, ...top, ...nodes.filter(node => !isPinned(node.data)));
+}
+
+function refreshPins() {
+    if (!api.value || api.value.isDestroyed()) return;
+    api.value.refreshClientSideRowModel('sort');
+    api.value.redrawRows();
+    api.value.paginationGoToFirstPage();
+}
+
+watch(pins, refreshPins);
+
+function paginationChanged(event) {
+    const size = event.api.paginationGetPageSize();
+    if (!event.newPageSize || embeddedSize.value || !pageSizes.includes(size) || size === preferredSize.value) return;
+    preferredSize.value = size;
+    try { localStorage.setItem('crc-page-size', String(size)); } catch { /* Keep the in-memory choice. */ }
+}
+
+function showNew(event) {
+    event.api.forEachNode(node => {
+        if (node.data.cls.includes('row-new')) event.api.ensureNodeVisible(node);
+    });
+}
+
+onMounted(() => {
+    const source = table.value;
+    const heads = [...source.querySelectorAll('th')];
+    const rows = [];
+    for (const tr of source.rows) {
+        const cells = [...tr.querySelectorAll(':scope > td')];
+        if (!heads.length || cells.length !== heads.length) continue;
+        const button = tr.querySelector('[data-pin]');
+        rows.push({
+            id: tr.id || 'row-' + rows.length,
+            cls: tr.className,
+            pin: button && { type: button.dataset.pin, id: button.dataset.id, column: button.closest('td').cellIndex },
+            text: cells.map(cell => cell.textContent.replace(/\s+/g, ' ').trim()),
+            html: cells.map(cell => cell.innerHTML),
+            cells,
+        });
+    }
+    if (!rows.length) return;
+    records.value = rows;
+    columnDefs.value = definitions(heads, rows);
+});
+</script>
+
+<template>
+    <div :class="{ 'grid-host': layout }"
+        :style="layout && { height: layout.height + 'px' }">
+        <table v-if="!layout" ref="table" class="list" data-grid><slot /></table>
+        <AgGridVue v-else style="height:100%;width:100%" :key="layout.pageSize + '-' + layout.rowHeight"
+            :theme="crcTheme" :column-defs="columnDefs" :row-data="records" :row-height="layout.rowHeight"
+            :pagination="true" :pagination-page-size="layout.pageSize" :pagination-page-size-selector="embeddedSize ? false : pageSizes"
+            :get-row-id="p => p.data.id" :get-row-class="p => p.data.cls + (isPinned(p.data) ? ' row-pinned' : '')"
+            :post-sort-rows="pinFirst" :suppress-cell-focus="true" :animate-rows="false"
+            @grid-ready="api = $event.api" @first-data-rendered="showNew" @pagination-changed="paginationChanged" />
+    </div>
+</template>
+
+<style>
+.desk-cell{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35;min-width:0;width:100%;overflow-wrap:break-word;white-space:normal}
+</style>

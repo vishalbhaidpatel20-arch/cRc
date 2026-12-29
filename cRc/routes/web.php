@@ -23,6 +23,7 @@ use App\Http\Controllers\TenantController;
 use App\Http\Controllers\TenantImportController;
 use App\Http\Controllers\TicketController;
 use App\Models\CrmActivity;
+use App\Support\DeskPage;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 
@@ -30,7 +31,7 @@ Route::get('/', function () {
     // Signed in: straight to the dashboard. Visitors see the public landing page (its navbar has the Log in button).
     return auth()->check()
         ? redirect()->route(auth()->user()->homeRoute())
-        : view('landing');
+        : DeskPage::render('landing');
 });
 
 Route::middleware('guest')->group(function () {

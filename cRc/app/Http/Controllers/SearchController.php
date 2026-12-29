@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Ticket;
 use App\Repositories\Contracts\CompanyRepository;
 use App\Repositories\Contracts\ContactRepository;
 use App\Repositories\Contracts\TicketRepository;
 use App\Repositories\Contracts\UserRepository;
+use App\Support\DeskPage;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\View\View;
+use Inertia\Response;
 
 /**
  * Global search in the header (GET /search?q=&module=support|crm). It searches ONLY the module the user is in (user's
@@ -31,7 +34,7 @@ class SearchController extends Controller
         private readonly UserRepository $users,
     ) {}
 
-    public function __invoke(Request $request): View
+    public function __invoke(Request $request): Response|JsonResponse
     {
         $q = trim(mb_substr((string) $request->query('q', ''), 0, 100));
         $module = array_key_exists($request->query('module'), self::MODULES) ? $request->query('module') : 'support';
@@ -41,13 +44,17 @@ class SearchController extends Controller
         $groups = mb_strlen($q) < 2 ? [] : ($module === 'crm' ? $this->crm($q, $limit) : $this->support($request, $q, $limit));
         $groups = $this->rank($groups, $q);
 
-        return view($preview ? 'search._results' : 'search.index', [
+        $context = [
             'q' => $q,
             'module' => $module,
             'moduleName' => self::MODULES[$module],
             'groups' => array_filter($groups, fn ($g) => $g['items']->isNotEmpty()),
             'preview' => $preview,
-        ]);
+        ];
+
+        return $preview
+            ? response()->json(DeskPage::data('search._results', $context))
+            : DeskPage::render('search.index', $context);
     }
 
     /**
@@ -87,11 +94,11 @@ class SearchController extends Controller
 
         $groups = [
             ['label' => 'Tickets', 'more' => route('tickets.index', ['q' => $q, 'status' => 'all']), 'total' => $tickets->total(),
-             'items' => collect($tickets->items())->map(fn ($t) => ['title' => $t->ticket_no.' · '.$t->title, 'sub' => $t->company->name.' · '.\App\Models\Ticket::statusLabel($t->status), 'url' => route('tickets.show', $t), 'icon' => 'ticket'])],
+                'items' => collect($tickets->items())->map(fn ($t) => ['title' => $t->ticket_no.' · '.$t->title, 'sub' => $t->company->name.' · '.Ticket::statusLabel($t->status), 'url' => route('tickets.show', $t), 'icon' => 'ticket'])],
             ['label' => 'Companies', 'more' => route('companies.index', ['q' => $q, 'status' => 'all']), 'total' => $companies->total(),
-             'items' => collect($companies->items())->map(fn ($c) => ['title' => $c->name, 'sub' => trim(($c->company_code ?? '').' '.($c->city ?? '')), 'url' => route('companies.show', $c), 'icon' => 'company'])],
+                'items' => collect($companies->items())->map(fn ($c) => ['title' => $c->name, 'sub' => trim(($c->company_code ?? '').' '.($c->city ?? '')), 'url' => route('companies.show', $c), 'icon' => 'company'])],
             ['label' => 'Contacts', 'more' => route('contacts.index', ['q' => $q, 'status' => 'all']), 'total' => $contacts->total(),
-             'items' => collect($contacts->items())->map(fn ($c) => ['title' => $c->full_name, 'sub' => trim(($c->company->name ?? '').' · '.($c->email ?? $c->phone ?? ''), ' ·'), 'url' => route('contacts.show', $c), 'icon' => 'contact'])],
+                'items' => collect($contacts->items())->map(fn ($c) => ['title' => $c->full_name, 'sub' => trim(($c->company->name ?? '').' · '.($c->email ?? $c->phone ?? ''), ' ·'), 'url' => route('contacts.show', $c), 'icon' => 'contact'])],
         ];
 
         if ($request->user()->isAdmin()) {

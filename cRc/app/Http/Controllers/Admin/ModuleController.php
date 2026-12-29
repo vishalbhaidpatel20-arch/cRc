@@ -5,15 +5,16 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Module\ModuleRequest;
 use App\Models\ProductModule;
+use App\Support\DeskPage;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\View\View;
+use Inertia\Response;
 
 /** Admin-only. Module names are entered here, never hard-coded in the app. */
 class ModuleController extends Controller
 {
-    public function index(): View
+    public function index(): Response
     {
-        return view('admin.modules.index', [
+        return DeskPage::render('admin.modules.index', [
             'modules' => ProductModule::withCount('contacts')->orderBy('name')->get(),
         ]);
     }

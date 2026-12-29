@@ -15,11 +15,12 @@ use App\Repositories\Contracts\TicketRepository;
 use App\Repositories\Contracts\UserRepository;
 use App\Services\TemplateRenderer;
 use App\Services\TicketCompletion;
+use App\Support\DeskPage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\View\View;
+use Inertia\Response;
 
 /**
  * Visibility is enforced twice: the Ticket global scope (agents only ever load their own
@@ -34,7 +35,7 @@ class TicketController extends Controller
         private readonly UserRepository $users,
     ) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): Response
     {
         $user = $request->user();
         $status = $request->query('status', 'open');
@@ -53,7 +54,7 @@ class TicketController extends Controller
             'assigned' => $assignedFilter,
         ], config('crc.per_page'))->withQueryString();
 
-        return view('tickets.index', [
+        return DeskPage::render('tickets.index', [
             // Blank ticket for the "New ticket" pop-up; ?new=1&contact_id=5 pre-selects the contact.
             'newTicket' => new Ticket(['topic' => 'query', 'priority' => 'medium', 'contact_id' => $request->boolean('new') ? $request->query('contact_id') : null]),
             'contactsByCompany' => $this->contactsByCompany(),
@@ -85,13 +86,13 @@ class TicketController extends Controller
         ];
     }
 
-    public function show(Request $request, Ticket $ticket, TemplateRenderer $renderer): View
+    public function show(Request $request, Ticket $ticket, TemplateRenderer $renderer): Response
     {
         Gate::authorize('view', $ticket);
 
         $ticket->load(['company', 'contact.company', 'assignee']);
 
-        return view('tickets.show', $renderer->panelData($request, $ticket->contact, $ticket) + [
+        return DeskPage::render('tickets.show', $renderer->panelData($request, $ticket->contact, $ticket) + [
             'interactions' => $this->interactions->forTicket($ticket->ticket_id),
             'panelContacts' => Contact::where('company_id', $ticket->company_id)->active()
                 ->orderBy('full_name')->get(['contact_id', 'full_name']),
@@ -101,11 +102,11 @@ class TicketController extends Controller
         ]);
     }
 
-    public function create(Request $request): View
+    public function create(Request $request): Response
     {
         Gate::authorize('create', Ticket::class);
 
-        return view('tickets.form', [
+        return DeskPage::render('tickets.form', [
             'ticket' => new Ticket(['topic' => 'query', 'priority' => 'medium', 'contact_id' => $request->query('contact_id')]),
             'contactsByCompany' => $this->contactsByCompany(),
             'agents' => $request->user()->isAdmin() ? $this->assignableAgents() : collect(),
@@ -158,11 +159,11 @@ class TicketController extends Controller
             ->with('highlight', $ticket->ticket_id);
     }
 
-    public function edit(Ticket $ticket): View
+    public function edit(Ticket $ticket): Response
     {
         Gate::authorize('update', $ticket);
 
-        return view('tickets.form', [
+        return DeskPage::render('tickets.form', [
             'ticket' => $ticket->load('contact.company'),
             'contactsByCompany' => collect(),
             'agents' => collect(),

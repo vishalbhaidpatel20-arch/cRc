@@ -54,9 +54,13 @@ test('an email is sent to the contact and then logged', function () {
 });
 
 test('the message goes out as plain text unchanged', function () {
-    $mail = new ContactMessage('Hi', 'a < b & "c"', $this->admin);
+    $body = "Hello,\na < b & \"c\"\n{{ untouched }}";
+    $mail = new ContactMessage('Hi', $body, $this->admin);
 
-    $mail->assertSeeInText('a < b & "c"', false);
+    $mail->assertSeeInText($body, false);
+    $message = Mail::mailer('array')->to('recipient@example.test')->send($mail)->getOriginalMessage();
+    expect($message->getTextBody())->toBe($body)
+        ->and($message->getHtmlBody())->toBeNull();
 });
 
 test('with the log mailer the user and the log are told nothing was delivered', function () {

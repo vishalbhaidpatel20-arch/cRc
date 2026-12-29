@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Notifications\TicketAssigned;
 use App\Notifications\TicketCompleted;
 use App\Support\NotificationPresenter;
+use Tests\VueRenderer;
 
 beforeEach(function () {
     $this->admin = User::factory()->admin()->create(['full_name' => 'Ada Admin']);
@@ -120,8 +121,8 @@ test('each user only sees their own notifications', function () {
     assign($this->admin, $b, $this->bob);
 
     $feed = signInAs($this->alice)->getJson(route('notifications.feed'))->assertOk()->assertJsonPath('unread', 1);
-    $this->assertStringContainsString('Alices secret ticket', $feed->json('html'));
-    $this->assertStringNotContainsString('Bobs secret ticket', $feed->json('html'));
+    $this->assertStringContainsString('Alices secret ticket', VueRenderer::partial('NotificationItems', $feed->json('items')));
+    $this->assertStringNotContainsString('Bobs secret ticket', VueRenderer::partial('NotificationItems', $feed->json('items')));
 
     signInAs($this->alice)->get(route('notifications.index'))->assertOk()
         ->assertSee('Alices secret ticket')->assertDontSee('Bobs secret ticket');
@@ -166,9 +167,9 @@ test('the bell is in the header with the unread count and a noscript friendly li
 
     $html = signInAs($this->alice)->get(route('agent.dashboard'))->assertOk()->getContent();
     $this->assertStringContainsString('data-bell', $html);
-    expect($html)->toMatch('/<span class="bell-count" data-bell-count >2<\/span>/');
+    expect($html)->toMatch('/<span class="bell-count" data-bell-count>2<\/span>/');
     $this->assertStringContainsString('href="'.route('notifications.index').'"', $html);
-    $this->assertStringContainsString('js/notifications.js', $html);
+    $this->assertStringContainsString('data-feed-url="'.route('notifications.feed').'"', $html);
     $this->assertStringContainsString('name="csrf-token"', $html);
 
     // Nothing unread: the badge is hidden.
@@ -188,8 +189,8 @@ test('an agent who lost the ticket no longer sees its title or link', function (
     assign($this->admin, $ticket->fresh(), $this->bob);
 
     $feed = signInAs($this->alice)->getJson(route('notifications.feed'))->assertOk();
-    $this->assertStringNotContainsString('Confidential merger report', $feed->json('html'));
-    $this->assertStringContainsString('TKT-0555 (no longer yours)', $feed->json('html'));
+    $this->assertStringNotContainsString('Confidential merger report', VueRenderer::partial('NotificationItems', $feed->json('items')));
+    $this->assertStringContainsString('TKT-0555 (no longer yours)', VueRenderer::partial('NotificationItems', $feed->json('items')));
     expect($feed->json('newest_unread_text'))->toBe('Ada Admin assigned you TKT-0555 (no longer yours)');
 
     signInAs($this->alice)->get(route('notifications.index'))->assertOk()

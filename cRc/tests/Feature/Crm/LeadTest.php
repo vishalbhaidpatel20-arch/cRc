@@ -139,7 +139,7 @@ test('the list filters by search status source and owner', function () {
     CrmLead::factory()->create(['name' => 'Beta Person', 'status' => 'new']);
     $this->actingAs($admin);
 
-    $names = fn (array $q) => $this->get(route('crm.leads.index', $q))->viewData('leads')->pluck('name')->all();
+    $names = fn (array $q) => $this->get(route('crm.leads.index', $q))->viewData('context')['leads']->pluck('name')->all();
 
     expect($names(['q' => 'Alpha']))->toBe(['Alpha Person']);
     expect($names(['lead_status' => 'new']))->toBe(['Beta Person']);

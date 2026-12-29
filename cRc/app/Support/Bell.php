@@ -40,7 +40,7 @@ class Bell
             + ['module' => 'support', 'open' => route('notifications.open', $n->id)];
     }
 
-    /** What both feeds (polled by public/js/notifications.js) reply with. */
+    /** What both feeds (polled by NotificationBell.vue) reply with. */
     public static function payload(User $user): array
     {
         $latest = self::latest($user);
@@ -56,7 +56,7 @@ class Bell
             'newest_unread_module' => $p['module'] ?? null,
             'newest_unread_url' => $p['open'] ?? null,
             'newest_unread_age' => $newest ? max(0, (int) $newest->created_at->diffInSeconds(now(), true)) : null,
-            'html' => view('partials.notification-items', ['items' => $latest])->render(),
+            'items' => DeskPage::data('partials.notification-items', ['items' => $latest]),
         ];
     }
 }

@@ -19,7 +19,7 @@ beforeEach(function () {
 
 function rows(?string $date = null)
 {
-    return test()->actingAs(test()->admin)->get(route('admin.progress', $date ? ['date' => $date] : []))->assertOk()->viewData('rows');
+    return test()->actingAs(test()->admin)->get(route('admin.progress', $date ? ['date' => $date] : []))->assertOk()->viewData('context')['rows'];
 }
 
 function row($rows, User $agent): object
@@ -128,7 +128,7 @@ test('a past day is judged on what was planned and not completed', function () {
 test('the date falls back to today when it is invalid or in the future', function () {
     foreach (['2999-01-01', 'not-a-date', '2026-13-45'] as $bad) {
         $page = $this->actingAs($this->admin)->get(route('admin.progress', ['date' => $bad]))->assertOk();
-        expect($page->viewData('isToday'))->toBeTrue($bad);
+        expect($page->viewData('context')['isToday'])->toBeTrue($bad);
     }
     $this->actingAs($this->admin)->get(route('admin.progress', ['date' => now()->subDays(2)->toDateString()]))->assertOk()->assertViewHas('isToday', false);
 });
@@ -162,14 +162,14 @@ test('the last 7 days view counts the whole week and groups agents', function ()
 
     $week = $this->actingAs($this->admin)->get(route('admin.progress', ['days' => 7]))->assertOk()
         ->assertSee('Doing well')->assertSee('Last 7 days');
-    $anna = row($week->viewData('rows'), $this->anna);
+    $anna = row($week->viewData('context')['rows'], $this->anna);
     expect([$anna->resolved, $anna->conversations])->toBe([1, 1]);
-    expect($week->viewData('days'))->toBe(7);
+    expect($week->viewData('context')['days'])->toBe(7);
 });
 
 test('the summary cards filter the groups and doing well comes first', function () {
     $this->actingAs($this->admin)->get(route('admin.progress'))->assertOk()
         ->assertSee('class="dash-hero" data-banner', false)
         ->assertSeeInOrder(['data-pg-filter="good"', 'data-pg-filter="attention"', 'data-pg-filter="idle"', 'data-pg-filter="free"'], false)
-        ->assertSee('window.crcProgressFilter', false);
+        ->assertSee('aria-pressed="false"', false);
 });

@@ -14,8 +14,9 @@ use App\Services\TenantCsvMetadataAnalyzer;
 use App\Services\TenantImportCatalog;
 use App\Services\TenantImportPendingUpload;
 use App\Services\TenantImportReviewException;
+use App\Support\DeskPage;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\View\View;
+use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TenantImportController extends Controller
@@ -24,7 +25,7 @@ class TenantImportController extends Controller
         TenantImportCatalog $catalog,
         TenantCsvColumnMapper $mapper,
         TenantImportPendingUpload $pending,
-    ): View {
+    ): Response {
         $entities = $catalog->forPlan(tenant('plan') ?: 'complete');
         $result = session('import_result');
         $review = session('import_review');
@@ -48,7 +49,7 @@ class TenantImportController extends Controller
             } else {
                 try {
                     $definition = $catalog->get($review['entity_key']);
-                    $review['mapping'] = $mapper->validate($review['mapping'], count($review['columns']), $definition, false);
+                    $review['mapping'] = $mapper->validateMapping($review['mapping'], count($review['columns']), $definition, false);
                     $previewRows = $mapper->preview($file, $review['mapping'], $definition);
                     $missingRequired = $mapper->missingRequired($review['mapping'], $definition);
                     $canConfirm = $missingRequired === [] && ! $mappingNeedsRefresh;
@@ -62,7 +63,7 @@ class TenantImportController extends Controller
             ? $requestedKey
             : ($review['entity_key'] ?? $result['entity_key'] ?? null);
 
-        return view('setup.import', [
+        return DeskPage::render('setup.import', [
             'entities' => $entities,
             'selectedEntity' => $entities[$selectedKey] ?? null,
             'selectedEntityKey' => $selectedKey,
@@ -100,7 +101,7 @@ class TenantImportController extends Controller
             $definition = $catalog->get($analysis['entity_key']);
             $mapping = $analysis['mapping'];
             try {
-                $mapping = $mapper->validate($mapping, count($metadata['columns']), $definition, false);
+                $mapping = $mapper->validateMapping($mapping, count($metadata['columns']), $definition, false);
                 $mapper->preview($file, $mapping, $definition);
             } catch (TenantImportReviewException) {
                 // Keep the constrained AI proposal in the review so the admin can correct duplicate targets locally.
@@ -163,7 +164,7 @@ class TenantImportController extends Controller
 
         try {
             $definition = $catalog->get($entity);
-            $mapping = $mapper->validate($request->input('mapping'), count($review['columns']), $definition);
+            $mapping = $mapper->validateMapping($request->input('mapping'), count($review['columns']), $definition);
             $mapper->preview($file, $mapping, $definition);
         } catch (TenantImportReviewException $exception) {
             return redirect()->route('setup.import.index')
@@ -217,7 +218,7 @@ class TenantImportController extends Controller
         }
 
         try {
-            $mapping = $mapper->validate($review['mapping'], count($review['columns']), $catalog->get($entity));
+            $mapping = $mapper->validateMapping($review['mapping'], count($review['columns']), $catalog->get($entity));
         } catch (TenantImportReviewException $exception) {
             return redirect()->route('setup.import.index')
                 ->withInput(['entity' => $entity])

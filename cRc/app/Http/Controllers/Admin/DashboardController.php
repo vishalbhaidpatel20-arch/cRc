@@ -6,10 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Repositories\Contracts\InteractionRepository;
 use App\Repositories\Contracts\TicketRepository;
 use App\Services\AgentProgress;
+use App\Support\DeskPage;
 use App\Support\UserTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Inertia\Response;
 
 /**
  * Admin-only (the route is behind role:admin). Shows the unassigned queue and each agent's
@@ -24,7 +25,7 @@ class DashboardController extends Controller
         private readonly InteractionRepository $interactions,
     ) {}
 
-    public function __invoke(Request $request, AgentProgress $progress): View
+    public function __invoke(Request $request, AgentProgress $progress): Response
     {
         // "Team today": the same verdicts as the Team progress page, for today in the admin's own clock.
         $zone = UserTime::zone($request);
@@ -33,7 +34,7 @@ class DashboardController extends Controller
         // Per agent: open tickets in total and per priority, overdue ones too (see TicketRepository::workloadPerAgent).
         $workload = $this->tickets->workloadPerAgent();
 
-        return view('admin.dashboard', [
+        return DeskPage::render('admin.dashboard', [
             'cards' => [
                 'open' => $this->tickets->openCount(),
                 'unassigned' => $this->tickets->unassignedOpenCount(),

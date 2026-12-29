@@ -7,25 +7,26 @@ use App\Services\CrmReminders;
 use App\Services\EventReminders;
 use App\Support\Bell;
 use App\Support\CrmNotifications;
+use App\Support\DeskPage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Inertia\Response;
 
 /** The CRM's own notifications. Every query goes through $request->user()->crmNotifications(): only their own. */
 class CrmNotificationController extends Controller
 {
-    public function index(Request $request, CrmReminders $reminders): View
+    public function index(Request $request, CrmReminders $reminders): Response
     {
         $reminders->sendDue($request->user());
 
-        return view('crm.notifications.index', [
+        return DeskPage::render('crm.notifications.index', [
             'notifications' => $request->user()->crmNotifications()->latest()->latest('id')
                 ->paginate(config('crc.per_page'))->withQueryString(),
         ]);
     }
 
-    /** Polled by public/js/notifications.js on CRM pages: the same bell as on the support pages (both desks, App\Support\Bell). */
+    /** Polled by NotificationBell.vue on CRM pages: the same bell as on the support pages (both desks, App\Support\Bell). */
     public function feed(Request $request, CrmReminders $crm, EventReminders $plans): JsonResponse
     {
         $user = $request->user();

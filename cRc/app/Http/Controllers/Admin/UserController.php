@@ -11,9 +11,10 @@ use App\Repositories\Contracts\ProfileChangeRepository;
 use App\Repositories\Contracts\TicketRepository;
 use App\Repositories\Contracts\UserRepository;
 use App\Services\AccountRemoval;
+use App\Support\DeskPage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Inertia\Response;
 
 /**
  * Only admins reach this controller (routes are behind role:admin).
@@ -27,13 +28,13 @@ class UserController extends Controller
         private readonly InteractionRepository $interactions,
     ) {}
 
-    public function index(Request $request, ProfileChangeRepository $requests): View
+    public function index(Request $request, ProfileChangeRepository $requests): Response
     {
         $users = $this->users
             ->listing(trim((string) $request->query('q')), config('crc.per_page'))
             ->withQueryString();
 
-        return view('admin.users.index', [
+        return DeskPage::render('admin.users.index', [
             'users' => $users,
             'pendingRequests' => $requests->pendingCount(),
             // Soft-deleted agents, newest first, for the "Deleted agents" list with its Restore buttons.
@@ -72,14 +73,14 @@ class UserController extends Controller
     }
 
     /** Admin only: one person's profile, workload and recent work (agents only; admins have no work queue to show). */
-    public function show(User $user): View
+    public function show(User $user): Response
     {
         abort_unless($user->isAgent(), 404);
 
         $tickets = $this->tickets->forAgent($user->user_id);
         $week = now()->subDays(7);
 
-        return view('admin.users.show', [
+        return DeskPage::render('admin.users.show', [
             'agent' => $user->load('companies'),
             'creator' => $user->created_by ? User::withTrashed()->find($user->created_by) : null,
             'tickets' => $tickets,
@@ -93,9 +94,9 @@ class UserController extends Controller
         ]);
     }
 
-    public function create(): View
+    public function create(): Response
     {
-        return view('admin.users.create', [
+        return DeskPage::render('admin.users.create', [
             'companies' => Company::active()->orderBy('name')->get(),
         ]);
     }

@@ -10,11 +10,12 @@ use App\Repositories\Contracts\CrmActivityRepository;
 use App\Repositories\Contracts\CrmLeadRepository;
 use App\Services\CrmPlannedWork;
 use App\Support\CrmPickers;
+use App\Support\DeskPage;
 use App\Support\UserTime;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\View\View;
+use Inertia\Response;
 
 /**
  * Tasks, Meetings and Calls: planned CRM work, one controller for all three (the route gives the kind as a default).
@@ -30,7 +31,7 @@ class CrmActivityController extends Controller
         private readonly CrmPlannedWork $work,
     ) {}
 
-    public function index(Request $request, string $kind): View
+    public function index(Request $request, string $kind): Response
     {
         $user = $request->user();
         $text = fn (string $key) => is_string($request->query($key)) ? trim($request->query($key)) : '';
@@ -42,7 +43,7 @@ class CrmActivityController extends Controller
             'owner_id' => $user->isAdmin() ? $text('owner_id') : '',
         ];
 
-        return view('crm.activities.index', [
+        return DeskPage::render('crm.activities.index', [
             'kind' => $kind,
             'slug' => array_search($kind, CrmActivity::PLANNED_KINDS, true),
             'items' => $this->activities->planned($kind, $filters, UserTime::zone($request), config('crc.per_page'))->withQueryString(),
@@ -54,13 +55,13 @@ class CrmActivityController extends Controller
     }
 
     /** One task, meeting or call: its details, what it is about, and Edit / Finish while open. */
-    public function show(Request $request, CrmActivity $activity): View
+    public function show(Request $request, CrmActivity $activity): Response
     {
         $activity->loadMissing(['user', 'lead', 'account', 'contact', 'deal']);   // before the policy, which reads the owners
         Gate::authorize('view', $activity);
         abort_unless(in_array($activity->kind, CrmActivity::PLANNED_KINDS, true) && $activity->due_at, 404);   // log entries live on their lead
 
-        return view('crm.activities.show', [
+        return DeskPage::render('crm.activities.show', [
             'item' => $activity,
             'kind' => $activity->kind,
             'slug' => array_search($activity->kind, CrmActivity::PLANNED_KINDS, true),

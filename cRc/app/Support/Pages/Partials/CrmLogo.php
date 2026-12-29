@@ -1,0 +1,3 @@
+<?php
+
+$props['class'] = $class ?? '';

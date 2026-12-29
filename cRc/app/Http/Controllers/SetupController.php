@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\DeskPage;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Inertia\Response;
 
 /**
  * Setup (GET /setup, the gear icon in the header, everyone signed in): the app's settings in cards by area (user's
@@ -12,7 +13,7 @@ use Illuminate\View\View;
  */
 class SetupController extends Controller
 {
-    public function __invoke(Request $request): View
+    public function __invoke(Request $request): Response
     {
         $admin = $request->user()->isAdmin();
         $tenantContext = tenancy()->initialized;
@@ -100,7 +101,7 @@ class SetupController extends Controller
             }, $groups)));
         }
 
-        return view('setup.index', ['groups' => array_map(function (array $g) {
+        return DeskPage::render('setup.index', ['groups' => array_map(function (array $g) {
             $g['items'] = array_values(array_filter($g['items'], fn ($it) => $it['url'] !== false));
 
             return $g;

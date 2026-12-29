@@ -12,7 +12,7 @@ use App\Services\CrmRecordSaver;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Inertia\Response;
 
 /** CRM accounts: the companies the sales team works with (never the support desk's companies). */
 class CrmAccountController extends CrmRecordController
@@ -71,7 +71,7 @@ class CrmAccountController extends CrmRecordController
         ];
     }
 
-    public function show(CrmAccount $account): View
+    public function show(CrmAccount $account): Response
     {
         return $this->showRecord($account);
     }
@@ -81,7 +81,7 @@ class CrmAccountController extends CrmRecordController
         return $this->storeRecord($request);
     }
 
-    public function edit(CrmAccount $account): View
+    public function edit(CrmAccount $account): Response
     {
         return $this->editRecord($account);
     }

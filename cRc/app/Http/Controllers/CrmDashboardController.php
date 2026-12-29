@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\View\View;
+use App\Support\DeskPage;
+use Inertia\Response;
 
 /**
  * The CRM Desk dashboard (GET /crm, everyone signed in). The CRM is a SEPARATE module that will get its own companies
@@ -11,9 +12,9 @@ use Illuminate\View\View;
  */
 class CrmDashboardController extends Controller
 {
-    public function __invoke(): View
+    public function __invoke(): Response
     {
-        return view('crm.dashboard', self::sample());
+        return DeskPage::render('crm.dashboard', self::sample());
     }
 
     /** Made-up values for the preview (no real people or companies). */
@@ -23,13 +24,13 @@ class CrmDashboardController extends Controller
             // KPI cards: value, change against last month (in %), and a small trend line (oldest first).
             'kpis' => [
                 ['label' => 'Leads', 'value' => '48', 'hint' => '9 new this week', 'trend' => 12, 'tone' => '#5B4BDB', 'spark' => [18, 22, 20, 27, 31, 29, 36, 48],
-                 'icon' => '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/>'],
+                    'icon' => '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/>'],
                 ['label' => 'Open deals', 'value' => '17', 'hint' => '4 closing this month', 'trend' => 6, 'tone' => '#1d6fc4', 'spark' => [11, 12, 14, 13, 15, 16, 15, 17],
-                 'icon' => '<path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/>'],
+                    'icon' => '<path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/>'],
                 ['label' => 'Pipeline value', 'value' => '₹28.4 L', 'hint' => 'weighted ₹11.2 L', 'trend' => 18, 'tone' => '#0b7a4b', 'spark' => [14, 16, 15, 19, 22, 21, 25, 28],
-                 'icon' => '<path d="M6 3h12"/><path d="M6 8h12"/><path d="m6 13 8.5 8"/><path d="M6 13h3"/><path d="M9 13c6.667 0 6.667-10 0-10"/>'],
+                    'icon' => '<path d="M6 3h12"/><path d="M6 8h12"/><path d="m6 13 8.5 8"/><path d="M6 13h3"/><path d="M9 13c6.667 0 6.667-10 0-10"/>'],
                 ['label' => 'Win rate', 'value' => '32%', 'hint' => '6 won of 19 closed', 'trend' => -3, 'tone' => '#c27c0e', 'spark' => [36, 35, 37, 34, 33, 35, 33, 32],
-                 'icon' => '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>'],
+                    'icon' => '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>'],
             ],
             'funnel' => [
                 ['label' => 'Leads', 'count' => 48, 'amount' => null, 'color' => '#8b9cf4'],

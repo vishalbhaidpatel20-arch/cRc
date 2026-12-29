@@ -15,7 +15,7 @@ use App\Services\CrmRecordSaver;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Inertia\Response;
 
 /** CRM campaigns (tracking only: nothing is sent from here). Members are leads or contacts; results come from the data. */
 class CrmCampaignController extends CrmRecordController
@@ -90,7 +90,7 @@ class CrmCampaignController extends CrmRecordController
         return back()->with('status', $member->name().' marked '.CrmCampaign::label($status).'.');
     }
 
-    public function show(CrmCampaign $campaign): View
+    public function show(CrmCampaign $campaign): Response
     {
         return $this->showRecord($campaign);
     }
@@ -100,7 +100,7 @@ class CrmCampaignController extends CrmRecordController
         return $this->storeRecord($request);
     }
 
-    public function edit(CrmCampaign $campaign): View
+    public function edit(CrmCampaign $campaign): Response
     {
         return $this->editRecord($campaign);
     }

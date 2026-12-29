@@ -13,7 +13,7 @@ use App\Services\CrmRecordSaver;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Inertia\Response;
 
 /** CRM contacts: people at CRM accounts (never the support desk's contacts). */
 class CrmContactController extends CrmRecordController
@@ -81,7 +81,7 @@ class CrmContactController extends CrmRecordController
         ];
     }
 
-    public function show(CrmContact $contact): View
+    public function show(CrmContact $contact): Response
     {
         return $this->showRecord($contact);
     }
@@ -91,7 +91,7 @@ class CrmContactController extends CrmRecordController
         return $this->storeRecord($request);
     }
 
-    public function edit(CrmContact $contact): View
+    public function edit(CrmContact $contact): Response
     {
         return $this->editRecord($contact);
     }

@@ -10,6 +10,7 @@ use App\Services\EventReminders;
 use App\Support\NotificationPresenter;
 use App\Support\UserTime;
 use Illuminate\Http\Request;
+use Tests\VueRenderer;
 
 beforeEach(function () {
     $this->travelTo('2026-11-04 10:00:00');
@@ -55,8 +56,8 @@ test('the month grid shows overdue and due tickets in the right colours and days
     $this->assertStringNotContainsString('TKT-0103', $html, 'resolved tickets are not on the calendar');
     $this->assertStringNotContainsString('TKT-0104 No due date', $html);
 
-    expect($r->viewData('overdueTotal'))->toBe(1);
-    expect($r->viewData('overdue')->first()->ticket_no)->toBe('TKT-0101');
+    expect($r->viewData('context')['overdueTotal'])->toBe(1);
+    expect($r->viewData('context')['overdue']->first()->ticket_no)->toBe('TKT-0101');
     $r->assertSee('Overdue now')->assertDontSee('See all 1 overdue');
     // that link only appears when more than 8 are overdue
 });
@@ -279,7 +280,7 @@ test('the bell poll sends due reminders and returns the popup details', function
     $n = $this->alice->notifications()->first();
     $feed->assertJsonPath('newest_unread_url', route('notifications.open', $n->id));
     expect($feed->json('newest_unread_age'))->toBeLessThanOrEqual(5, 'it just came due, so the first poll can pop it up');
-    $this->assertStringContainsString('Review the report', $feed->json('html'));
+    $this->assertStringContainsString('Review the report', VueRenderer::partial('NotificationItems', $feed->json('items')));
     expect($this->bob->notifications)->toHaveCount(0, 'polling only sends the caller their own');
 
     // Polling again does not repeat it.

@@ -14,7 +14,7 @@ class TenantCsvColumnMapper
      * @param  array{label: string, module: string, headers: list<string>, required: list<string>, defaults: array<string, string>}  $definition
      * @return array<int, string>
      */
-    public function validate(array $mapping, int $sourceColumnCount, array $definition, bool $requireRequired = true): array
+    public function validateMapping(array $mapping, int $sourceColumnCount, array $definition, bool $requireRequired = true): array
     {
         if (count($mapping) !== $sourceColumnCount) {
             throw new TenantImportReviewException('Map every source column before previewing or confirming this import.');

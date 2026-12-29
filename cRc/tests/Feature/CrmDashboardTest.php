@@ -49,8 +49,8 @@ test('the support dashboard shows every status and the team today', function () 
         ->assertSee('Late Agent')->assertSee('1 overdue ticket')
         ->assertSee(route('tickets.index', ['status' => 'resolved']), false);
 
-    expect((int) $page->viewData('statusCounts')['resolved'])->toBe(1);
-    expect($page->viewData('team')['attention'])->toBe(1);
+    expect((int) $page->viewData('context')['statusCounts']['resolved'])->toBe(1);
+    expect($page->viewData('context')['team']['attention'])->toBe(1);
 });
 
 test('crm desk pages wear the crm colours and support pages the usual ones', function () {
@@ -58,10 +58,10 @@ test('crm desk pages wear the crm colours and support pages the usual ones', fun
 
     $this->get(route('crm.dashboard'))->assertOk()
         ->assertSee('<html lang="en" data-module="crm">', false)
-        ->assertSee('<span id="module-theme" data-sync hidden>crm</span>', false)   // content, not an attribute: partial.js copies only innerHTML
-        ->assertSee('html[data-module=crm] header,html[data-module=crm] footer.site{', false)
+        ->assertSee('<span id="module-theme" data-sync hidden>crm</span>', false)
         ->assertSee('<svg class="f-logo logo-dance"', false);
 
+    expect(file_get_contents(resource_path('css/desk.css')))->toContain('html[data-module=crm] header,html[data-module=crm] footer.site{');
     // the footer logo can change colour too
     $this->get(route('search', ['module' => 'crm', 'q' => 'lead']))->assertSee('<html lang="en" data-module="crm">', false);
     $this->get(route('admin.dashboard'))->assertSee('<html lang="en" data-module="support">', false)

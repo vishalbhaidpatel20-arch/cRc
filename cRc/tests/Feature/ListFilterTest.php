@@ -14,7 +14,7 @@ beforeEach(function () {
 function names(string $route, array $query, string $key, string $column): array
 {
     return test()->actingAs(test()->admin)->get(route($route, $query))->assertOk()
-        ->viewData($key)->pluck($column)->all();
+        ->viewData('context')[$key]->pluck($column)->all();
 }
 
 test('companies filter by city and industry', function () {

@@ -63,7 +63,7 @@ test('company list shows open and total tickets per company', function () {
     Ticket::factory()->resolved()->create(['company_id' => $company->company_id, 'contact_id' => $contact->contact_id]);
 
     $row = $this->actingAs(makeAdmin())->get(route('companies.index', ['q' => 'Counted Co']))->assertOk()
-        ->assertSee('Open 0 · Working 0 · Waiting 2 · Resolved 1')->viewData('companies')->first();
+        ->assertSee('Open 0 · Working 0 · Waiting 2 · Resolved 1')->viewData('context')['companies']->first();
 
     expect([(int) $row->open_tickets_count, (int) $row->tickets_count, (int) $row->waiting_tickets_count])->toBe([2, 3, 2]);
 });
@@ -133,14 +133,14 @@ test('company page lists all its tickets with details', function () {
 
     $page->assertSee('Tickets')->assertSee('Title open')->assertSee('Title in_progress')->assertSee('Title waiting')->assertSee('Title resolved')
         ->assertSee('Details of waiting')->assertSee('Ticket Person')->assertSee('Holder Agent')->assertDontSee('Other company ticket');
-    expect($page->viewData('tickets')->last()->status)->toBe('resolved');
+    expect($page->viewData('context')['tickets']->last()->status)->toBe('resolved');
 
     // unresolved first
     // An agent sees only their own tickets of that company.
     $mine = makeAgent();
     $own = Ticket::factory()->create(['company_id' => $company->company_id, 'contact_id' => $contact->contact_id, 'assigned_to' => $mine->user_id, 'title' => 'Only mine']);
     $seen = $this->actingAs($mine)->get(route('companies.show', $company))->assertOk()->assertSee('Only mine')->assertDontSee('Title open');
-    expect($seen->viewData('tickets')->pluck('ticket_id')->all())->toBe([$own->ticket_id]);
+    expect($seen->viewData('context')['tickets']->pluck('ticket_id')->all())->toBe([$own->ticket_id]);
 });
 
 test('reassigning the ticket moves the access', function () {

@@ -7,10 +7,11 @@ use App\Models\CrmActivity;
 use App\Repositories\Contracts\CalendarEventRepository;
 use App\Repositories\Contracts\CrmActivityRepository;
 use App\Support\CrmPickers;
+use App\Support\DeskPage;
 use App\Support\UserTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Inertia\Response;
 
 /**
  * The CRM's own calendar (separate from the support desk's): the signed-in user's planned CRM tasks, meetings and calls
@@ -24,7 +25,7 @@ class CrmCalendarController extends Controller
         private readonly CrmPickers $pickers,
     ) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): Response
     {
         $user = $request->user();
         $tz = UserTime::zone($request);
@@ -53,7 +54,7 @@ class CrmCalendarController extends Controller
                 ->groupBy(fn ($e) => UserTime::local($e->start_at, $tz)->format('Y-m-d'))
             : collect();
 
-        return view('crm.calendar.index', [
+        return DeskPage::render('crm.calendar.index', [
             'plans' => $plans,
             'tz' => $tz, 'today' => $today, 'month' => $month, 'selected' => $selected,
             'gridStart' => $gridStart, 'gridEnd' => $gridEnd, 'items' => $items, 'whose' => $whose,

@@ -11,7 +11,7 @@ test('the login page is a split screen with a brand panel and a polished form', 
 
     // Brand panel and the welcome form.
     $this->assertStringContainsString('class="login-shell"', $html);
-    $this->assertStringContainsString('Every client conversation,', $html);
+    $this->assertStringContainsString('Good work starts with', $html);
     $this->assertStringContainsString('Welcome back', $html);
 
     // The form: both fields with their autocomplete hints, the show/hide password toggle, a posting form that is not sent through partial refresh.
@@ -19,14 +19,15 @@ test('the login page is a split screen with a brand panel and a polished form', 
     $this->assertStringContainsString('name="email"', $html);
     $this->assertStringContainsString('autocomplete="current-password"', $html);
     $this->assertStringContainsString('data-toggle-password', $html);
-    $this->assertStringContainsString('Log in</button>', $html);
+    $this->assertStringContainsString('Log in to cRc</button>', $html);
 
     // No public sign-up, and the page tells people so.
-    $this->assertStringContainsString('There is no public sign-up.', $html);
+    $this->assertStringContainsString('Use your cRc team account to sign in.', $html);
     $this->assertStringNotContainsString('/register', $html);
 
     // Small screens: the responsive rule comes after the base rules, so it wins.
-    expect(strpos($html, '@media (max-width:900px)'))->toBeGreaterThan(strpos($html, '.login-brand{position:relative'));
+    $html = file_get_contents(resource_path('js/pages/Auth/Login.vue'));
+    expect(strpos($html, '@media(max-width:900px)'))->toBeGreaterThan(strpos($html, '.login-brand{position:relative'));
 });
 
 test('the login error is shown inside the form with the field marked invalid', function () {
@@ -44,9 +45,9 @@ test('root shows the landing page to guests with a login link', function () {
         ->assertSee('Every client conversation', false)
         ->assertSeeText(['Support Desk', 'Resolved', 'CRM Desk', 'Won or lost'])
         ->assertSee('desk-messenger', false)
-        ->assertSee('travelTo', false)
         ->assertSee('href="'.route('login').'"', false)
         ->assertDontSee('/register');
+    expect(file_get_contents(resource_path('js/pages/Landing.vue')))->toContain('travelTo');
 });
 
 test('root sends signed in users to their dashboard', function () {

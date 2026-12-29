@@ -101,6 +101,16 @@ function reviewAndImportCsv(User $admin, string $entity, string $filename, strin
     return $confirmation;
 }
 
+test('the Vue importer only sends entities included in the tenant plan', function () {
+    $admin = User::factory()->admin()->create();
+    withTenantContext('support', function () use ($admin) {
+        $page = test()->actingAs($admin)->get(route('setup.import.index'))->assertOk()
+            ->assertViewHas('page.component', 'Setup/Import');
+        $entities = collect($page->viewData('page')['props']['model']['entitiesRows2'])->pluck('key2');
+        expect($entities)->toContain('support_companies')->not->toContain('crm_accounts');
+    });
+});
+
 test('only tenant admins can open the importer and only their plan types are offered', function () {
     test()->get('http://localhost/setup/import')->assertRedirect(route('login'));
 
@@ -438,9 +448,10 @@ test('source-column mappings preserve row alignment and a corrected mapping is p
 
         test()->get(route('setup.import.index'))
             ->assertOk()
-            ->assertSee('alice@example.test')
+            ->assertSee('<h4>Transformed preview (first 2 data rows)</h4>', false)
+            ->assertSee('<td>alice@example.test</td>', false)
             ->assertSee('Alice Example')
-            ->assertSee('bob@example.test')
+            ->assertSee('<td>bob@example.test</td>', false)
             ->assertSee('Bob Example');
         expect(CrmContact::query()->count())->toBe(0);
 
@@ -551,7 +562,7 @@ test('AI review sends aggregate metadata only and import waits for explicit conf
             ->assertOk()
             ->assertSee('AI-proposed target:')
             ->assertSee('CRM leads')
-            ->assertSee('Transformed preview')
+            ->assertSee('<h4>Transformed preview (1 data row)</h4>', false)
             ->assertSee($customer)
             ->assertSee($email)
             ->assertSee('Confirm mapping and import');

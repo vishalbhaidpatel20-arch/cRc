@@ -9,6 +9,7 @@ use App\Notifications\Crm\CrmActivityReminder;
 use App\Notifications\TicketAssigned;
 use App\Services\CrmReminders;
 use Illuminate\Support\Str;
+use Tests\VueRenderer;
 
 dataset('pages', ['tasks' => ['tasks', 'task'], 'meetings' => ['meetings', 'meeting'], 'calls' => ['calls', 'call']]);
 
@@ -108,7 +109,7 @@ test('one bell shows both desks, while the full lists stay per desk', function (
     // Both feeds (support pages and CRM pages) carry both desks: count, list, and which colour each row is.
     foreach (['notifications.feed', 'crm.notifications.feed'] as $feed) {
         $bell = $this->getJson(route($feed))->assertOk()->json();
-        expect($bell['unread'])->toBe(2)->and($bell['html'])->toContain('TKT-9')->toContain('Crm only')
+        expect($bell['unread'])->toBe(2)->and(VueRenderer::partial('NotificationItems', $bell['items']))->toContain('TKT-9')->toContain('Crm only')
             ->toContain('bell-item mod-support unread')->toContain('bell-item mod-crm unread')->and($bell['newest_unread_module'])->toBe('crm');
     }
 

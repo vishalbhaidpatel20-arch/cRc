@@ -123,8 +123,8 @@ test('agent dashboard counts only their tickets', function () {
 
     $response = $this->actingAs($this->alice)->get(route('agent.dashboard'))->assertOk();
 
-    expect($response->viewData('openCount'))->toBe(2);
-    expect((int) $response->viewData('byPriority')['critical'])->toBe(1);
+    expect($response->viewData('context')['openCount'])->toBe(2);
+    expect((int) $response->viewData('context')['byPriority']['critical'])->toBe(1);
 });
 
 test('queue order is priority then oldest first', function () {
@@ -134,7 +134,7 @@ test('queue order is priority then oldest first', function () {
     $critOld = Ticket::factory()->assignedTo($this->alice)->priority('critical')->create(['title' => 'T-crit-old', 'created_at' => now()->subDays(5)]);
     $high = Ticket::factory()->assignedTo($this->alice)->priority('high')->create(['title' => 'T-high', 'created_at' => now()->subDays(2)]);
 
-    $ids = $this->actingAs($this->alice)->get(route('tickets.index'))->viewData('tickets')->pluck('ticket_id')->all();
+    $ids = $this->actingAs($this->alice)->get(route('tickets.index'))->viewData('context')['tickets']->pluck('ticket_id')->all();
 
     expect($ids)->toBe([$critOld->ticket_id, $critNew->ticket_id, $high->ticket_id, $low->ticket_id]);
 });

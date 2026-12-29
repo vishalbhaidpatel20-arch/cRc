@@ -14,13 +14,14 @@ use App\Repositories\Contracts\InteractionRepository;
 use App\Repositories\Contracts\TicketRepository;
 use App\Repositories\Contracts\UserRepository;
 use App\Services\TicketCompletion;
+use App\Support\DeskPage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\View\View;
+use Inertia\Response;
 
 /**
  * The daily conversation log. Every agent can log a conversation with any contact and read
@@ -36,7 +37,7 @@ class InteractionController extends Controller
         private readonly UserRepository $users,
     ) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): Response
     {
         $user = $request->user();
         $from = $this->dateOrNull($request->query('from'));
@@ -54,7 +55,7 @@ class InteractionController extends Controller
             'to' => $to,
         ], config('crc.per_page'))->withQueryString();
 
-        return view('interactions.index', [
+        return DeskPage::render('interactions.index', [
             'interactions' => $interactions,
             'users' => $user->isAdmin() ? $this->users->activeUsers() : collect(),
         ]);

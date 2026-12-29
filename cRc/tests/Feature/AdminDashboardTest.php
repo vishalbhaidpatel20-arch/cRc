@@ -57,7 +57,7 @@ test('summary cards count the right tickets', function () {
     Ticket::factory()->unassigned()->resolved()->create();
 
     // resolved: not queue
-    $cards = dash()->viewData('cards');
+    $cards = dash()->viewData('context')['cards'];
 
     expect($cards['open'])->toBe(4);
     expect($cards['unassigned'])->toBe(1);
@@ -70,14 +70,14 @@ test('conversations today', function () {
     Interaction::factory()->create(['contact_id' => $contact->contact_id, 'interaction_at' => now()->subMinutes(5)]);
     Interaction::factory()->create(['contact_id' => $contact->contact_id, 'interaction_at' => now()->subDays(3)]);
 
-    $cards = dash()->viewData('cards');
+    $cards = dash()->viewData('context')['cards'];
 
     expect($cards['conversations_today'])->toBe(1);
 });
 
 test('empty system renders zeroes', function () {
     dash()->assertOk()->assertSee('The queue is empty')->assertSee('No open tickets');
-    expect(dash()->viewData('cards')['open'])->toBe(0);
+    expect(dash()->viewData('context')['cards']['open'])->toBe(0);
 });
 
 test('queue lists only open unassigned tickets priority first then oldest', function () {
@@ -90,7 +90,7 @@ test('queue lists only open unassigned tickets priority first then oldest', func
 
     $r = dash();
 
-    expect($r->viewData('queue')->pluck('ticket_id')->all())->toBe([$oldCrit->ticket_id, $newCrit->ticket_id, $high->ticket_id, $low->ticket_id]);
+    expect($r->viewData('context')['queue']->pluck('ticket_id')->all())->toBe([$oldCrit->ticket_id, $newCrit->ticket_id, $high->ticket_id, $low->ticket_id]);
     $r->assertDontSee('Q-resolved')->assertDontSee('Q-owned')->assertSee('4 tickets waiting');
 });
 
@@ -99,8 +99,8 @@ test('queue is capped and links to the full list', function () {
 
     $r = dash();
 
-    expect($r->viewData('queue'))->toHaveCount(10);
-    expect($r->viewData('queueTotal'))->toBe(13);
+    expect($r->viewData('context')['queue'])->toHaveCount(10);
+    expect($r->viewData('context')['queueTotal'])->toBe(13);
     $r->assertSee('See all 13 unassigned tickets');
 });
 
@@ -114,7 +114,7 @@ test('queue assign dropdown shows each agents current load and skips inactive ag
         ->assertSee('Ben Agent (0 open)', false)
         ->assertDontSee('Gone Agent (')
         ->assertDontSee($this->admin->full_name.' (');
-    expect(collect(dash()->viewData('assignable'))->contains('user_id', $gone->user_id))->toBeFalse();
+    expect(collect(dash()->viewData('context')['assignable'])->contains('user_id', $gone->user_id))->toBeFalse();
 });
 
 test('assigning from the queue returns to the dashboard and updates everything', function () {
@@ -130,8 +130,8 @@ test('assigning from the queue returns to the dashboard and updates everything',
     expect($this->ben->notifications)->toHaveCount(1);
 
     $r = $this->get(route('admin.dashboard'));
-    expect($r->viewData('cards')['unassigned'])->toBe(0);
-    expect((int) row($r->viewData('workload'), $this->ben)->open_total)->toBe(1);
+    expect($r->viewData('context')['cards']['unassigned'])->toBe(0);
+    expect((int) row($r->viewData('context')['workload'], $this->ben)->open_total)->toBe(1);
 });
 
 test('the return target cannot be hijacked', function () {
@@ -162,7 +162,7 @@ test('workload counts open tickets by priority per agent', function () {
     Ticket::factory()->unassigned()->priority('critical')->count(7)->create();
 
     // nobody's workload
-    $w = dash()->viewData('workload');
+    $w = dash()->viewData('context')['workload'];
     $anna = row($w, $this->anna);
     $ben = row($w, $this->ben);
 
@@ -175,7 +175,7 @@ test('agents with zero open tickets are still listed', function () {
     Ticket::factory()->assignedTo($this->ben)->resolved()->create();
 
     // only resolved work
-    $w = dash()->viewData('workload');
+    $w = dash()->viewData('context')['workload'];
 
     expect((int) row($w, $this->ben)->open_total)->toBe(0);
     dash()->assertSee('Ben Agent')->assertSee('No open tickets');
@@ -187,7 +187,7 @@ test('workload is ordered busiest first then by name', function () {
     Ticket::factory()->assignedTo($zed)->count(3)->create();
     Ticket::factory()->assignedTo($this->ben)->count(1)->create();
 
-    $names = dash()->viewData('workload')->pluck('full_name')->all();
+    $names = dash()->viewData('context')['workload']->pluck('full_name')->all();
 
     expect($names)->toBe(['Zed Agent', 'Ben Agent', 'Amy Agent', 'Anna Agent']);
 });
@@ -198,7 +198,7 @@ test('workload counts overdue per agent', function () {
     Ticket::factory()->assignedTo($this->anna)->create(['due_at' => null]);
     Ticket::factory()->assignedTo($this->anna)->resolved()->create(['due_at' => now()->subDay()]);
 
-    $w = dash()->viewData('workload');
+    $w = dash()->viewData('context')['workload'];
 
     expect((int) row($w, $this->anna)->overdue)->toBe(1);
     expect((int) row($w, $this->ben)->overdue)->toBe(0);
@@ -211,13 +211,13 @@ test('a deactivated agent with open tickets stays visible and flagged', function
 
     $r = dash();
 
-    expect(row($r->viewData('workload'), $gone))->not->toBeNull();
-    expect(row($r->viewData('workload'), $emptyGone))->toBeNull('inactive agents with nothing open are hidden');
+    expect(row($r->viewData('context')['workload'], $gone))->not->toBeNull();
+    expect(row($r->viewData('context')['workload'], $emptyGone))->toBeNull('inactive agents with nothing open are hidden');
     $r->assertSee('Gone Agent')->assertSee('Deactivated')->assertDontSee('Empty Gone');
 });
 
 test('admins are not listed as agents', function () {
-    $w = dash()->viewData('workload');
+    $w = dash()->viewData('context')['workload'];
 
     expect(row($w, $this->admin))->toBeNull();
     expect($w)->toHaveCount(2);
@@ -229,7 +229,7 @@ test('the bar is scaled to the busiest agent', function () {
 
     $r = dash();
 
-    expect($r->viewData('maxOpen'))->toBe(4);
+    expect($r->viewData('context')['maxOpen'])->toBe(4);
     $r->assertSee('width:100%', false)->assertSee('width:50%', false);
 });
 

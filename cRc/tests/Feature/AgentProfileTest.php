@@ -41,7 +41,7 @@ test('it shows the details workload tickets and recent conversations', function 
         ->assertSee('Open late one')->assertSee('Done one')->assertDontSee('Someone else ticket')
         ->assertSee('Spoke about the invoice')->assertSee('Acme Co');
 
-    expect($page->viewData('stats'))->toBe(['open' => 2, 'overdue' => 1, 'resolved_week' => 1, 'resolved_total' => 1]);
+    expect($page->viewData('context')['stats'])->toBe(['open' => 2, 'overdue' => 1, 'resolved_week' => 1, 'resolved_total' => 1]);
 });
 
 test('a restricted agent lists the companies they work with', function () {

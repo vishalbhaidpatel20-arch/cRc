@@ -6,29 +6,30 @@ use App\Models\CalendarEvent;
 use App\Services\CrmReminders;
 use App\Services\EventReminders;
 use App\Support\Bell;
+use App\Support\DeskPage;
 use App\Support\NotificationPresenter;
 use App\Support\UserTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Inertia\Response;
 
 /** Every query goes through $request->user()->deskNotifications(): a user can only ever reach their own. */
 class NotificationController extends Controller
 {
     /** Full history, newest first. */
-    public function index(Request $request, EventReminders $reminders): View
+    public function index(Request $request, EventReminders $reminders): Response
     {
         $reminders->sendDue($request->user());
 
-        return view('notifications.index', [
+        return DeskPage::render('notifications.index', [
             'notifications' => $request->user()->deskNotifications()->latest()->latest('id')
                 ->paginate(config('crc.per_page'))->withQueryString(),
         ]);
     }
 
     /**
-     * Polled by public/js/notifications.js: the unread count and the bell's list (both desks, see App\Support\Bell).
+     * Polled by NotificationBell.vue: the unread count and the bell's list (both desks, see App\Support\Bell).
      * It also sends this user's reminders that have come due (calendar plans and CRM planned work), so they pop up within one poll.
      */
     public function feed(Request $request, EventReminders $plans, CrmReminders $crm): JsonResponse

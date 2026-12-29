@@ -107,7 +107,7 @@ test('a failed submit returns to the list and reopens the popup with errors and 
     $this->assertStringContainsString('value="Taken Name"', $html);
     $this->assertStringContainsString('value="Rajkot"', $html);
 
-    // The dialog is only marked data-open (its script and partial.js then show it) for a failed pop-up submit.
+    // The dialog is only marked data-open (its script and Inertia then show it) for a failed pop-up submit.
     expect($html)->toMatch('/<dialog id="company-modal"[^>]*\bdata-open\b/');
     $this->assertDatabaseCount('companies', 1);
 });

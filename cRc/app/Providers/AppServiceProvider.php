@@ -33,7 +33,6 @@ use App\Repositories\EloquentTicketRepository;
 use App\Repositories\EloquentUserRepository;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -78,8 +77,5 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('viewDbBackup', fn (User $user) => ! tenancy()->initialized
             && $user->isAdmin()
             && $user->isActive());
-
-        // The sidebar's "Modules" panel lists every product module on each signed-in page.
-        View::composer('partials.sidebar', fn ($view) => $view->with('sideModules', app(ContactRepository::class)->modules()));
     }
 }

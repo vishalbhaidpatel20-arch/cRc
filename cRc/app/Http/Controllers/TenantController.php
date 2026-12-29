@@ -6,26 +6,27 @@ use App\Http\Requests\Tenant\UpdateDomainRequest;
 use App\Http\Requests\TenantRequest;
 use App\Models\Tenant;
 use App\Services\TenantAccountProvisioner;
+use App\Support\DeskPage;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\View\View;
+use Inertia\Response;
 
 class TenantController extends Controller
 {
-    public function index(): View
+    public function index(): Response
     {
         $tenants = Tenant::query()->with('domains')->latest()->paginate(config('crc.per_page'));
 
-        return view('admin.tenants.index', ['tenants' => $tenants]);
+        return DeskPage::render('admin.tenants.index', ['tenants' => $tenants]);
     }
 
-    public function create(): View
+    public function create(): Response
     {
-        return view('admin.tenants.create');
+        return DeskPage::render('admin.tenants.create');
     }
 
-    public function editDomain(Tenant $tenant): View
+    public function editDomain(Tenant $tenant): Response
     {
-        return view('admin.tenants.domain', [
+        return DeskPage::render('admin.tenants.domain', [
             'tenant' => $tenant,
             'domain' => $tenant->domains()->first(),
         ]);

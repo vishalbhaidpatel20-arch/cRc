@@ -7,11 +7,12 @@ use App\Http\Requests\Crm\CrmRecordRequest;
 use App\Repositories\Contracts\CrmLeadRepository;
 use App\Repositories\Contracts\CrmListing;
 use App\Services\CrmRecordSaver;
+use App\Support\DeskPage;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\View\View;
+use Inertia\Response;
 
 /**
  * Shared web flow for CRM records with an owner (accounts, contacts, deals, campaigns): a filtered grid with a create
@@ -66,7 +67,7 @@ abstract class CrmRecordController extends Controller
         return [];
     }
 
-    public function index(Request $request): View
+    public function index(Request $request): Response
     {
         $user = $request->user();
         $text = fn (string $key) => is_string($request->query($key)) ? trim($request->query($key)) : '';
@@ -80,7 +81,7 @@ abstract class CrmRecordController extends Controller
 
         $blank = new ($this->modelClass())($this->blank($request));
 
-        return view('crm.'.$this->slug().'.index', [
+        return DeskPage::render('crm.'.$this->slug().'.index', [
             'records' => $this->repository()->listing($filters, config('crc.per_page'))->withQueryString(),
             'filters' => $filters,
             'blank' => $blank,
@@ -88,15 +89,15 @@ abstract class CrmRecordController extends Controller
         ] + $this->listData($request) + $this->sharedFormData($blank));
     }
 
-    protected function showRecord(Model $record): View
+    protected function showRecord(Model $record): Response
     {
         Gate::authorize('view', $record);
         $record->loadMissing('owner');
 
-        return view('crm.'.$this->slug().'.show', ['record' => $record] + $this->showData($record) + $this->sharedFormData($record));
+        return DeskPage::render('crm.'.$this->slug().'.show', ['record' => $record] + $this->showData($record) + $this->sharedFormData($record));
     }
 
-    public function create(Request $request): View
+    public function create(Request $request): Response
     {
         Gate::authorize('create', $this->modelClass());
         $record = new ($this->modelClass())($this->blank($request));
@@ -104,7 +105,7 @@ abstract class CrmRecordController extends Controller
         return $this->formPage($record);
     }
 
-    protected function editRecord(Model $record): View
+    protected function editRecord(Model $record): Response
     {
         Gate::authorize('update', $record);
 
@@ -141,9 +142,9 @@ abstract class CrmRecordController extends Controller
     }
 
     /** The stand-alone create/edit page (without JavaScript; the pop-ups are the normal way). */
-    private function formPage(Model $record): View
+    private function formPage(Model $record): Response
     {
-        return view('crm.record-form', ['record' => $record, 'slug' => $this->slug(), 'singular' => $this->singular()] + $this->sharedFormData($record));
+        return DeskPage::render('crm.record-form', ['record' => $record, 'slug' => $this->slug(), 'singular' => $this->singular()] + $this->sharedFormData($record));
     }
 
     /** @return array<string, mixed> */

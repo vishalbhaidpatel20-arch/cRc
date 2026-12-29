@@ -24,7 +24,7 @@ test('admins and agents open their profile from the header', function () {
         $this->actingAs($user)->get(route($user->homeRoute()))
             ->assertSee('popovertarget="user-menu"', false)
             ->assertSee('<a href="'.route('account.show').'" data-me-open="view">', false)
-            ->assertSee('id="me-js"', false)->assertSee($user->email);
+            ->assertViewHas('page.props.shell.accountUrl', route('account.show'))->assertSee($user->email);
         // The profile opens ready to edit: no separate edit step or option.
         $this->get(route('account.show'))->assertOk()->assertSee('value="'.$user->email.'"', false)
             ->assertSee('name="current_password"', false)->assertDontSee('Edit profile')->assertDontSee('Update profile');

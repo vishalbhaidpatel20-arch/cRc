@@ -6,11 +6,12 @@ use App\Http\Requests\Calendar\CalendarEventRequest;
 use App\Models\CalendarEvent;
 use App\Repositories\Contracts\CalendarEventRepository;
 use App\Repositories\Contracts\TicketRepository;
+use App\Support\DeskPage;
 use App\Support\UserTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Inertia\Response;
 
 /**
  * The calendar: tickets by due date (overdue in red) and their own plans, for admins and agents alike.
@@ -24,7 +25,7 @@ class CalendarController extends Controller
         private readonly TicketRepository $tickets,
     ) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): Response
     {
         $user = $request->user();
         $tz = UserTime::zone($request);
@@ -59,7 +60,7 @@ class CalendarController extends Controller
         $events = $this->plans->forUserBetween($user->user_id, $gridStart->utc()->format('Y-m-d H:i:s'), $gridEnd->utc()->format('Y-m-d H:i:s'))
             ->groupBy(fn ($e) => UserTime::local($e->start_at, $tz)->format('Y-m-d'));
 
-        return view('calendar.index', [
+        return DeskPage::render('calendar.index', [
             'tz' => $tz,
             'today' => $today,
             'month' => $month,

@@ -5,9 +5,10 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Template\MessageTemplateRequest;
 use App\Models\MessageTemplate;
 use App\Repositories\Contracts\MessageTemplateRepository;
+use App\Support\DeskPage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Inertia\Response;
 
 /**
  * index: every logged-in user (agents see active templates only). Everything else: admin only.
@@ -25,7 +26,7 @@ class TemplateController extends Controller
         return redirect()->route('templates.index', $page > 1 ? ['page' => $page] : []);
     }
 
-    public function index(Request $request): View
+    public function index(Request $request): Response
     {
         $isAdmin = $request->user()->isAdmin();
         $status = $isAdmin ? $request->query('status', 'active') : 'active';
@@ -35,12 +36,12 @@ class TemplateController extends Controller
 
         $templates = $this->templates->listing($channel, $category, $status, config('crc.per_page'))->withQueryString();
 
-        return view('templates.index', compact('templates', 'status'));
+        return DeskPage::render('templates.index', compact('templates', 'status'));
     }
 
-    public function create(): View
+    public function create(): Response
     {
-        return view('templates.form', ['template' => new MessageTemplate(['category' => 'general', 'channel' => 'email', 'is_active' => true])]);
+        return DeskPage::render('templates.form', ['template' => new MessageTemplate(['category' => 'general', 'channel' => 'email', 'is_active' => true])]);
     }
 
     public function store(MessageTemplateRequest $request): RedirectResponse
@@ -52,9 +53,9 @@ class TemplateController extends Controller
             ->with('highlight', $template->template_id);
     }
 
-    public function edit(MessageTemplate $template): View
+    public function edit(MessageTemplate $template): Response
     {
-        return view('templates.form', compact('template'));
+        return DeskPage::render('templates.form', compact('template'));
     }
 
     public function update(MessageTemplateRequest $request, MessageTemplate $template): RedirectResponse

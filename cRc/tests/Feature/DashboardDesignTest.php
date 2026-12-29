@@ -21,7 +21,7 @@ function signInAs(User $user)
 
 test('the admin dashboard is titled with the admins first name', function () {
     signInAs(User::factory()->admin()->create(['full_name' => 'Vishal Patel']))->get(route('admin.dashboard'))->assertOk()
-        ->assertSee("Vishal's dashboard", false)
+        ->assertSee('Vishal&#39;s dashboard', false)
         ->assertSee('Welcome, Vishal Patel.')
         ->assertSee('<title>Admin dashboard - cRc</title>', false);
     // the browser tab keeps the generic title
@@ -29,22 +29,23 @@ test('the admin dashboard is titled with the admins first name', function () {
 
 test('the agent dashboard is titled with the agents first name', function () {
     signInAs($this->divya)->get(route('agent.dashboard'))->assertOk()
-        ->assertSee("Divya's dashboard", false)
+        ->assertSee('Divya&#39;s dashboard', false)
         ->assertSee('Welcome, Divya Menon.')
         ->assertSee('<title>Agent dashboard - cRc</title>', false);
 
     // the browser tab keeps the generic title
     signInAs(User::factory()->agent()->create(['full_name' => 'Zoe']))->get(route('agent.dashboard'))
-        ->assertSee("Zoe's dashboard", false);
+        ->assertSee('Zoe&#39;s dashboard', false);
 });
 
 test('both dashboards use the full page width', function () {
     $rule = 'main:has(.dash-hero),main:has(.contact-grid){max-width:none;padding:0 1.5rem}';
 
+    expect(file_get_contents(resource_path('css/desk.css')))->toContain($rule);
     signInAs($this->admin)->get(route('admin.dashboard'))->assertOk()
-        ->assertSee('class="dash-hero"', false)->assertSee($rule, false);
+        ->assertSee('class="dash-hero"', false);
     signInAs($this->divya)->get(route('agent.dashboard'))->assertOk()
-        ->assertSee('class="dash-hero"', false)->assertSee($rule, false);
+        ->assertSee('class="dash-hero"', false);
 });
 
 test('the admin dashboard has icon stat cards and breakdown panels', function () {
@@ -59,9 +60,9 @@ test('the admin dashboard has icon stat cards and breakdown panels', function ()
         ->assertSee('Open tickets by priority')->assertSee('Open tickets by status')
         ->assertSee('Recent conversations');
 
-    expect((int) $r->viewData('byPriority')['critical'])->toBe(2);
-    expect((int) $r->viewData('byPriority')['low'])->toBe(1);
-    expect($r->viewData('byStatus')->map(fn ($n) => (int) $n)->sortKeys()->all())->toEqual(['in_progress' => 1, 'open' => 1, 'waiting' => 1]);
+    expect((int) $r->viewData('context')['byPriority']['critical'])->toBe(2);
+    expect((int) $r->viewData('context')['byPriority']['low'])->toBe(1);
+    expect($r->viewData('context')['byStatus']->map(fn ($n) => (int) $n)->sortKeys()->all())->toEqual(['in_progress' => 1, 'open' => 1, 'waiting' => 1]);
 
     // The bars are scaled to the biggest value (critical = 2 -> 100%, low = 1 -> 50%).
     $r->assertSee('width:100%;background:#d94b4b', false)->assertSee('width:50%;background:#b5bcc6', false);
@@ -78,7 +79,7 @@ test('the admin dashboard lists the latest five conversations', function () {
 
     $r = signInAs($this->admin)->get(route('admin.dashboard'))->assertOk();
 
-    expect($r->viewData('recent'))->toHaveCount(5);
+    expect($r->viewData('context')['recent'])->toHaveCount(5);
     $r->assertSee('Conversation number 7')->assertSee('Conversation number 3')
         ->assertDontSee('Conversation number 2')->assertDontSee('Conversation number 1');
 });
@@ -99,8 +100,8 @@ test('the agent dashboard counts overdue and links cards', function () {
     // resolved: not overdue
     $r = signInAs($this->divya)->get(route('agent.dashboard'))->assertOk();
 
-    expect($r->viewData('openCount'))->toBe(2);
-    expect($r->viewData('overdueCount'))->toBe(1);
+    expect($r->viewData('context')['openCount'])->toBe(2);
+    expect($r->viewData('context')['overdueCount'])->toBe(1);
     $r->assertSee(route('tickets.index', ['overdue' => 1]), false)->assertSee(route('notifications.index'), false)
         ->assertSee('My tickets by priority');
 });
@@ -109,6 +110,6 @@ test('the contact page uses the full page width', function () {
     $contact = Contact::factory()->create();
 
     signInAs($this->admin)->get(route('contacts.show', $contact))->assertOk()
-        ->assertSee('class="contact-grid"', false)
-        ->assertSee('main:has(.contact-grid){max-width:none;padding:0 1.5rem}', false);
+        ->assertSee('class="contact-grid"', false);
+    expect(file_get_contents(resource_path('css/desk.css')))->toContain('main:has(.contact-grid){max-width:none;padding:0 1.5rem}');
 });

@@ -7,13 +7,10 @@ use App\Models\ProductModule;
 use App\Models\Ticket;
 use App\Models\User;
 
-test('the layout loads the partial refresh script and it exists', function () {
-    $admin = User::factory()->admin()->create();
-
-    $this->actingAs($admin)->get(route('companies.index'))
-        ->assertOk()->assertSee('js/partial.js', false);
-
-    expect(public_path('js/partial.js'))->toBeFile();
+test('the layout loads the Inertia entry', function () {
+    $response = $this->actingAs(User::factory()->admin()->create())->get(route('companies.index'));
+    $response->assertOk()->assertViewHas('page.component', 'Companies/Index');
+    expect($response->getContent())->toMatch('#build/assets/inertia-[\w-]+\.js|resources/js/inertia\.js#');
 });
 
 test('logout and login forms opt out of partial refresh', function () {
@@ -99,9 +96,8 @@ test('list tables are marked for the data grid and keep their plain table', func
 });
 
 test('the grid sources exist', function () {
-    expect(resource_path('js/grid.jsx'))->toBeFile();
-    $this->assertStringContainsString('table[data-grid]', file_get_contents(resource_path('js/app.js')));
-    $this->assertStringContainsString('partial:updated', file_get_contents(public_path('js/partial.js')));
+    expect(file_get_contents(resource_path('js/Components/DataGrid.vue')))->toContain('ag-grid-vue3');
+    expect(file_get_contents(resource_path('js/Layouts/AppLayout.vue')))->toContain('useNavigation()');
 });
 
 test('filter bars have no search button outside noscript and a search box width', function () {
@@ -113,11 +109,10 @@ test('filter bars have no search button outside noscript and a search box width'
 
         $this->assertStringNotContainsString('>Search</button>', $withoutNoscript, "$route still has a Search button");
         $this->assertStringNotContainsString('>Filter</button>', $withoutNoscript, "$route still has a Filter button");
-        $this->assertStringContainsString('<noscript><button class="btn" type="submit">', $html, "$route has no no-JavaScript fallback");
     }
 
-    $this->assertStringContainsString('.filters input[name=q]{width:250px}', $this->actingAs($admin)->get(route('companies.index'))->getContent());
-    $this->assertStringContainsString('autoSubmit', file_get_contents(public_path('js/partial.js')));
+    $this->assertStringContainsString('.filters input[name=q]{width:250px}', file_get_contents(resource_path('css/desk.css')));
+    $this->assertStringContainsString('requestSubmit', file_get_contents(resource_path('js/navigation.js')));
 });
 
 test('users and templates lists are paginated', function () {
@@ -155,13 +150,13 @@ test('the grid pages on screen and the server bar is only a fallback', function 
     // More rows than the server sends per page: the fallback bar appears.
     config(['crc.per_page' => 2]);
     $this->get(route('companies.index'))->assertSee('class="pager"', false)->assertSee('Page 1 of 2')
-        ->assertSee('Showing 1&ndash;2 of 3', false);
+        ->assertSee('Showing 1–2 of 3', false);
 
-    $grid = file_get_contents(resource_path('js/grid.jsx'));
-    $this->assertStringContainsString('pagination={true}', $grid);
-    $this->assertStringContainsString('paginationPageSize={pageSize}', $grid);
-    $this->assertStringContainsString('paginationPageSizeSelector={window.crcPageSizes}', $grid);
-    $this->assertStringContainsString('var SIZES = [6, 10, 20];', file_get_contents(public_path('js/grid-size.js')));
+    $grid = file_get_contents(resource_path('js/Components/DataGrid.vue'));
+    $this->assertStringContainsString(':pagination="true"', $grid);
+    $this->assertStringContainsString(':pagination-page-size="layout.pageSize"', $grid);
+    $this->assertStringContainsString(':pagination-page-size-selector="embeddedSize ? false : pageSizes"', $grid);
+    $this->assertStringContainsString('const pageSizes = [6, 10, 20];', $grid);
     expect((int) (require config_path('crc.php'))['per_page'])->toBe(200);
 });
 
@@ -173,44 +168,28 @@ test('only one table list pages ask for no footer', function () {
         $this->actingAs($admin)->get(route($name))->assertOk()->assertSee($marker, false);
     }
     foreach (['admin.dashboard', 'admin.users.index', 'calendar.index'] as $name) {
-        $this->actingAs($admin)->get(route($name))->assertOk()->assertDontSee($marker, false)->assertSee('js/footer.js', false);
+        $this->actingAs($admin)->get(route($name))->assertOk()->assertDontSee($marker, false);
     }
 });
 
-test('every page has the footer', function () {
+test('only signed-in pages have the desk footer', function () {
     $admin = User::factory()->admin()->create();
 
     $this->actingAs($admin)->get(route('companies.index'))
         ->assertSee('<footer class="site">', false)->assertSee('Every client, ticket and conversation in one place.');
 
     auth()->logout();
-    $this->get('/login')->assertSee('<footer class="site">', false);
+    $this->get('/login')->assertDontSee('<footer class="site">', false);
 });
 
-test('a placeholder holds each grid place so the raw table never flashes', function () {
-    $admin = User::factory()->admin()->create();
-    Company::factory()->count(3)->create();
-
-    // With rows: placeholder (with the row count) directly before the table, which CSS hides when JavaScript is on.
-    $html = $this->actingAs($admin)->get(route('companies.index'))->assertOk()->getContent();
-    expect($html)->toMatch('/<div class="grid-skeleton" data-total="3"[^>]*>.*?<table class="list" data-grid>/s');
-    $this->assertStringContainsString('html.js .grid-skeleton ~ table[data-grid]{display:none}', $html);
-    $this->assertStringContainsString('html:not(.js) .grid-skeleton{display:none}', $html);
-    $this->assertStringContainsString('main:has(.grid-skeleton:not([data-page-size]))', $html);
-
-    // same page width while the placeholder is measured
-    // Empty list: no placeholder, so the "No ... found" table stays visible.
+test('empty grids keep the visible empty state', function () {
+    $this->actingAs(User::factory()->admin()->create());
     $empty = $this->get(route('companies.index', ['q' => 'no-such-company-xyz']))->getContent();
-    $this->assertStringNotContainsString('class="grid-skeleton"', $empty);
     $this->assertStringContainsString('No companies found.', $empty);
 });
 
-test('grid pages load the size script first and request the grid code from the head', function () {
+test('grid pages load the Vue entry without separate sizing or navigation scripts', function () {
     $admin = User::factory()->admin()->create();
-
-    expect(public_path('js/grid-size.js'))->toBeFile();
-    $this->assertStringContainsString('window.crcGridLayout', file_get_contents(public_path('js/grid-size.js')));
-    $this->assertStringContainsString('window.crcGridLayout', file_get_contents(resource_path('js/grid.jsx')));
 
     if (! file_exists(public_path('build/manifest.json')) && ! file_exists(public_path('hot'))) {
         $this->markTestSkipped('The front-end build is not present, so no assets are emitted.');
@@ -220,17 +199,17 @@ test('grid pages load the size script first and request the grid code from the h
         $html = $this->actingAs($admin)->get(route($route))->getContent();
         $head = substr($html, 0, strpos($html, '</head>'));
 
-        $this->assertStringContainsString('js/grid-size.js', $head, "$route: size script is not in the head");
-        expect($head)->toMatch('#build/assets/grid-[\w-]+\.js|resources/js/grid\.jsx#', "$route: grid code is not requested from the head");
+        $this->assertDoesNotMatchRegularExpression('#/js/(grid-size|sidebar|pins|recent|footer)\.js#', $html);
+        expect($head)->toContain('inertia');
     }
 
     // A page without a grid (the login page) does not pay for the 1.3 MB grid chunk.
     auth()->logout();
     $head = substr($c = $this->get('/login')->getContent(), 0, strpos($c, '</head>'));
-    $this->assertDoesNotMatchRegularExpression('#build/assets/grid-[\w-]+\.js|resources/js/grid\.jsx#', $head);
+    $this->assertDoesNotMatchRegularExpression('#build/assets/DataGrid-[\w-]+\.js|resources/js/Components/DataGrid\.vue#', $head);
 });
 
-test('every data table in the app is a grid with a placeholder', function () {
+test('every data table in the app uses the shared grid', function () {
     $admin = User::factory()->admin()->create();
     $company = Company::factory()->create();
     Contact::factory()->count(2)->create(['company_id' => $company->company_id]);
@@ -238,13 +217,12 @@ test('every data table in the app is a grid with a placeholder', function () {
 
     // Company page: all its contacts in a full-size grid (no small fixed page size).
     $html = $this->actingAs($admin)->get(route('companies.show', $company))->assertOk()->getContent();
-    expect($html)->toMatch('/<div class="grid-skeleton" data-total="2"[^>]*>.*?<table class="list" data-grid>/s');
+    expect(substr_count($html, '<table class="list" data-grid>'))->toBe(2);
 
     // Only the tickets grid below the contacts is embedded (5 rows per page); the contacts grid has no page size.
-    expect(substr_count($html, '<table class="list" data-grid data-page-size="5">'))->toBe(1);
+    expect(substr_count($html, 'data-page-size="5"'))->toBe(1);
     expect(substr_count($html, 'data-page-size="'))->toBe(1);
 
-    // no tickets here, so no placeholder (the layout CSS only mentions the name)
     // Modules: inputs belong to their row's form through the form attribute (a grid cell cannot hold a spanning form).
     $modules = $this->get(route('admin.modules.index'))->assertOk()->getContent();
     $this->assertStringContainsString('<table class="list" data-grid>', $modules);
@@ -254,7 +232,7 @@ test('every data table in the app is a grid with a placeholder', function () {
     // Dashboard cards are small embedded grids: fixed rows per page, headers, and they do not widen a page on their own.
     $ticket = Ticket::factory()->create(['assigned_to' => null, 'status' => 'open']);
     $dash = $this->get(route('admin.dashboard'))->assertOk()->getContent();
-    $this->assertStringContainsString('<table class="list" data-grid data-page-size="5">', $dash);
+    $this->assertStringContainsString('data-page-size="5"', $dash);
     $this->assertStringContainsString('<th>Ticket</th>', $dash);
 });
 
@@ -283,8 +261,7 @@ test('the ticket details are a grid with every field', function () {
 
     $html = $this->actingAs($admin)->get(route('tickets.show', $ticket))->assertOk()->getContent();
 
-    // A placeholder holds the details grid's place, then the seven field rows follow a Detail/Value header.
-    expect($html)->toMatch('/<div class="grid-skeleton" data-total="7"\s+data-page-size="7"[^>]*>.*?<table class="list" data-grid data-page-size="7">\s*<tr><th data-nosort>Detail<\/th>/s');
+    expect($html)->toContain('data-page-size="7"', '<tr><th data-nosort>Detail</th>');
     foreach (['detail-company' => 'Company', 'detail-contact' => 'Raised by', 'detail-phone' => 'Phone', 'detail-email' => 'Email', 'detail-assignee' => 'Assigned to', 'detail-due' => 'Due', 'detail-created' => 'Created'] as $id => $label) {
         expect($html)->toMatch('/<tr id="'.$id.'"><td class="muted">'.$label.'<\/td>/');
     }

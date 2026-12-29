@@ -56,7 +56,7 @@ test('the owner report counts per owner and an agent sees only their own row', f
 
     $rows = $this->actingAs(User::factory()->admin()->create())->get(route('crm.reports.owners'))->assertOk()
         ->assertSee('Asha Report')->assertSee('Ravi Report')
-        ->viewData('rows')->keyBy('owner_name');
+        ->viewData('context')['rows']->keyBy('owner_name');
     expect($rows['Asha Report']->total)->toBe(2)->and($rows['Asha Report']->new)->toBe(1)
         ->and($rows['Asha Report']->contacted)->toBe(1)->and($rows['Asha Report']->activities)->toBe(2)
         ->and($rows['Ravi Report']->qualified)->toBe(1);

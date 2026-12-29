@@ -14,10 +14,11 @@ use App\Repositories\Contracts\CrmListing;
 use App\Services\CrmDealStages;
 use App\Services\CrmNotifier;
 use App\Services\CrmRecordSaver;
+use App\Support\DeskPage;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Inertia\Response;
 
 /**
  * CRM deals: the sales pipeline. Stages only move forward (qualified, proposal, negotiation, then won or lost, which are
@@ -96,9 +97,9 @@ class CrmDealController extends CrmRecordController
     }
 
     /** The pipeline board: open deals in a column per stage, with buttons to move each one forward. */
-    public function board(): View
+    public function board(): Response
     {
-        return view('crm.deals.board', ['columns' => $this->deals->board(), 'pipeline' => $this->deals->pipeline()]);
+        return DeskPage::render('crm.deals.board', ['columns' => $this->deals->board(), 'pipeline' => $this->deals->pipeline()]);
     }
 
     public function moveStage(DealStageRequest $request, CrmDeal $deal): RedirectResponse
@@ -111,7 +112,7 @@ class CrmDealController extends CrmRecordController
         return back()->with('status', "{$deal->name} moved to ".CrmDeal::stageLabel($deal->stage).'.');
     }
 
-    public function show(CrmDeal $deal): View
+    public function show(CrmDeal $deal): Response
     {
         return $this->showRecord($deal);
     }
@@ -121,7 +122,7 @@ class CrmDealController extends CrmRecordController
         return $this->storeRecord($request);
     }
 
-    public function edit(CrmDeal $deal): View
+    public function edit(CrmDeal $deal): Response
     {
         return $this->editRecord($deal);
     }

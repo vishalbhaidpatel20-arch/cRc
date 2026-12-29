@@ -259,7 +259,7 @@ test('log hides the link to another agents ticket', function () {
     Interaction::factory()->create(['ticket_id' => $bobsTicket->ticket_id, 'user_id' => $this->alice->user_id, 'contact_id' => $bobsTicket->contact_id, 'summary' => 'Chat about bob ticket']);
 
     $this->actingAs($this->alice)->get(route('interactions.index'))
-        ->assertSee('Chat about bob ticket')->assertSee("another agent's ticket", false)
+        ->assertSee('Chat about bob ticket')->assertSee('another agent&#39;s ticket', false)
         ->assertDontSee($bobsTicket->ticket_no);
 
     $this->app['auth']->forgetGuards();

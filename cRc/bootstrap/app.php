@@ -6,6 +6,7 @@ use App\Http\Middleware\EnsureTenantContext;
 use App\Http\Middleware\EnsureTenantModuleAccess;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\InitializeTenancyForRegisteredDomain;
 use App\Support\ApiResponse;
 use Illuminate\Foundation\Application;
@@ -39,6 +40,11 @@ return Application::configure(basePath: dirname(__DIR__))
             EnsureTenantModuleAccess::class,
         ]);
 
+        // Inertia errors (404, 419, 500...) in the same {success, message, data, errors} shape as the replies.
+        $middleware->appendToGroup('web', [
+            HandleInertiaRequests::class,
+        ]);
+
         // The browser's timezone, written by public/js/notifications.js (plain text, so it is not an encrypted cookie).
         $middleware->encryptCookies(except: ['crc_tz']);
 
@@ -48,8 +54,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
-        );
 
+        );
         // API errors (401, 403, 404, 422, 429...) in the same {success, message, data, errors} shape as the replies.
         $exceptions->respond(function (Response $response, Throwable $e, Request $request) {
             if (! $request->is('api/*') || ! $response instanceof JsonResponse || $response->isSuccessful()) {

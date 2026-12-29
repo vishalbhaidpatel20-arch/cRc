@@ -6,10 +6,10 @@ use App\Http\Requests\Company\CompanyRequest;
 use App\Models\Company;
 use App\Repositories\Contracts\CompanyRepository;
 use App\Repositories\Contracts\TicketRepository;
+use App\Support\DeskPage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -23,7 +23,7 @@ class CompanyController extends Controller
         private readonly TicketRepository $tickets,
     ) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): \Inertia\Response
     {
         $status = $request->query('status', 'active');
 
@@ -36,28 +36,28 @@ class CompanyController extends Controller
             ->listing($request->query('q'), $status, config('crc.per_page'), $filters)
             ->withQueryString();
 
-        return view('companies.index', compact('companies', 'status', 'filters') + ['filterValues' => $this->companies->filterValues()]);
+        return DeskPage::render('companies.index', compact('companies', 'status', 'filters') + ['filterValues' => $this->companies->filterValues()]);
     }
 
-    public function show(Company $company): View
+    public function show(Company $company): \Inertia\Response
     {
-        return view('companies.show', [
+        return DeskPage::render('companies.show', [
             'company' => $company,
             'contacts' => $this->companies->contactsOf($company),
             'tickets' => $this->tickets->allForCompany($company->company_id),
         ]);
     }
 
-    public function create(): View
+    public function create(): \Inertia\Response
     {
-        return view('companies.form', ['company' => new Company(['is_active' => true])]);
+        return DeskPage::render('companies.form', ['company' => new Company(['is_active' => true])]);
     }
 
     public function store(CompanyRequest $request): RedirectResponse
     {
         $data = $request->companyData();
         if ($path = $this->storedLogo($request)) {
-            $data["logo_path"] = $path;
+            $data['logo_path'] = $path;
         }
 
         $company = $this->companies->createWithCode($data);
@@ -71,21 +71,21 @@ class CompanyController extends Controller
             ->with('highlight', $company->company_id);
     }
 
-    public function edit(Company $company): View
+    public function edit(Company $company): \Inertia\Response
     {
-        return view('companies.form', compact('company'));
+        return DeskPage::render('companies.form', compact('company'));
     }
 
     public function update(CompanyRequest $request, Company $company): RedirectResponse
     {
         $data = $request->companyData();
         $newLogo = $this->storedLogo($request);
-        if ($newLogo || $request->boolean("remove_logo")) {
+        if ($newLogo || $request->boolean('remove_logo')) {
             // A new file replaces the old one; the box only removes it.
             if ($company->logo_path) {
                 Storage::delete($company->logo_path);
             }
-            $data["logo_path"] = $newLogo;
+            $data['logo_path'] = $newLogo;
         }
 
         $this->companies->update($company, $data);
@@ -106,14 +106,14 @@ class CompanyController extends Controller
         abort_unless($company->logo_path && Storage::exists($company->logo_path), 404);
 
         return Storage::response($company->logo_path, null, [
-            "Cache-Control" => "private, max-age=86400",
-            "X-Content-Type-Options" => "nosniff",
+            'Cache-Control' => 'private, max-age=86400',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 
     /** Saves an uploaded logo and returns its path, or null when none was sent. */
     private function storedLogo(Request $request): ?string
     {
-        return $request->file("logo") ? $request->file("logo")->store("company-logos") : null;
+        return $request->file('logo') ? $request->file('logo')->store('company-logos') : null;
     }
 }
