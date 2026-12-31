@@ -13,6 +13,7 @@ use App\Repositories\Contracts\CrmAccountRepository;
 use App\Repositories\Contracts\CrmActivityRepository;
 use App\Repositories\Contracts\CrmCampaignRepository;
 use App\Repositories\Contracts\CrmDealRepository;
+use App\Repositories\Contracts\CrmLeadRepository;
 use Illuminate\Support\Facades\DB;
 
 test('a listing filters, ignores an unknown sort column and counts in the same query', function () {
@@ -75,4 +76,15 @@ test('planned work lists by kind and status and is finished only once', function
     expect($task->fresh()->status)->toBe('done')
         ->and($repo->planned('task', [], 'UTC', 20)->total())->toBe(0)
         ->and($repo->planned('task', ['status' => 'all'], 'UTC', 20)->total())->toBe(1);
+});
+
+test('dashboard sources count only visible active leads', function () {
+    $agent = User::factory()->agent()->create();
+    $lead = CrmLead::factory()->ownedBy($agent)->create();
+    CrmLead::factory()->ownedBy($agent)->inactive()->create(['crm_source_id' => $lead->crm_source_id]);
+    CrmLead::factory()->create(['crm_source_id' => $lead->crm_source_id]);
+
+    $this->actingAs($agent);
+    $sources = app(CrmLeadRepository::class)->sourceCounts();
+    expect($sources)->toHaveCount(1)->and((int) $sources->first()->total)->toBe(1);
 });

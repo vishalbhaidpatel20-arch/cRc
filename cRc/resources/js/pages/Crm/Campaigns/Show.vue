@@ -2,6 +2,7 @@
 import '../../../../css/crm.css';
 import CrmToggle from '../../../Components/Crm/Toggle.vue';
 import PartialsFlash from '../../../Components/Flash.vue';
+import CrmRecordPage from '../../../Components/Crm/RecordPage.vue';
 import CrmDetails from '../../../Components/Crm/Details.vue';
 import DataGrid from '../../../Components/DataGrid.vue';
 import ComponentsModal from '../../../Components/Modal.vue';
@@ -10,79 +11,41 @@ defineProps({ model: { type: Object, required: true } });
 </script>
 
 <template>
-
-    <div class="card">
-        <div class="crm-head">
-            <h2>{{ model.name }} <span :class="'pill camp-' + (model.status ?? '')">{{ model.status2 }}</span> <template v-if="model.showIsActive"><span class="tag off">Inactive</span></template></h2>
-            <div class="crm-actions">
-                <template v-if="model.canRecord"><a class="btn" id="add-members-link" data-modal="members-modal" :href="(model.crmCampaignsShowUrl ?? '') + '#members'">+ Add members</a></template>
-                <template v-if="model.canRecord2"><a class="btn outline" data-modal="campaign-edit" :href="model.crmCampaignsEditUrl">Edit</a></template>
-                <CrmToggle :model="model.toggle" />
+    <CrmRecordPage :name="model.name" type="Campaign" :list-url="model.listUrl"
+        :sections="[{ id: 'information', label: 'Campaign information' }, { id: 'members', label: 'Members', count: model.members }]">
+        <template #heading><h2>{{ model.name }} <span :class="'pill camp-' + model.status">{{ model.status2 }}</span><span v-if="model.showIsActive" class="tag off">Inactive</span></h2></template>
+        <template #actions>
+            <a v-if="model.canRecord" class="btn" id="add-members-link" data-modal="members-modal" :href="(model.crmCampaignsShowUrl ?? '') + '#members'">+ Add members</a>
+            <a v-if="model.canRecord2" class="btn outline" data-modal="campaign-edit" :href="model.crmCampaignsEditUrl">Edit</a>
+            <CrmToggle :model="model.toggle" />
+        </template>
+        <template #notice><PartialsFlash :model="model.flash" /></template>
+        <template #summary>
+            <div class="crm-record-summary crm-campaign-summary">
+                <div><small>Members</small><strong>{{ model.members }}</strong></div>
+                <div><small>Contacted</small><strong>{{ model.contacted }}</strong></div>
+                <div><small>Responded</small><strong>{{ model.responded }} ({{ model.members2 }})</strong></div>
+                <div><small>Leads</small><strong>{{ model.leads }}</strong><small>{{ model.converted }} converted</small></div>
+                <div><small>Deals won</small><strong>{{ model.deals_won }}</strong><small>{{ model.won_amount }}</small></div>
             </div>
-        </div>
-        <PartialsFlash :model="model.flash" />
-
-        <div class="crm-stats" data-region="results">
-            <div class="crm-stat"><span>Members</span><b>{{ model.members }}</b></div>
-            <div class="crm-stat"><span>Contacted</span><b>{{ model.contacted }}</b></div>
-            <div class="crm-stat"><span>Responded</span><b>{{ model.responded }}</b><span>{{ model.members2 }}</span></div>
-            <div class="crm-stat"><span>Leads from it</span><b>{{ model.leads }}</b><span>{{ model.converted }} converted</span></div>
-            <div class="crm-stat"><span>Deals won</span><b>{{ model.deals_won }}</b><span>{{ model.won_amount }}</span></div>
-        </div>
-
-        <CrmDetails :model="model.details" />
-    </div>
-
-    <div class="card" id="members">
-        <h3 style="margin-top:0">Members</h3>
-        <div data-region="members">
+        </template>
+        <template #information><h3>Campaign information</h3><CrmDetails :model="model.details" /></template>
+        <template #members>
+            <div class="crm-campaign-members-heading"><h3>Members</h3><a v-if="model.canRecord" class="btn outline" data-modal="members-modal" :href="(model.crmCampaignsShowUrl ?? '') + '#members'">+ Add members</a></div>
             <DataGrid data-page-size="10">
                 <tr><th>Name</th><th>Type</th><th>Email</th><th>Status</th><th>Responded</th><th data-nosort></th></tr>
-                <template v-if="model.membersRows.length"><template v-for="(item1, index1) in model.membersRows" :key="index1">
-                    <tr>
-                        <td><template v-if="item1.showLead"><a :href="item1.crmLeadsShowUrl">{{ item1.name }}</a></template><template v-else-if="item1.showContact"><a :href="item1.crmContactsShowUrl">{{ item1.name2 }}</a></template></td>
-                        <td>{{ item1.lead }}</td>
-                        <td>{{ item1.email }}</td>
-                        <td><span :class="'pill mem-' + (item1.status ?? '')">{{ item1.status2 }}</span></td>
-                        <td class="muted">{{ item1.formattedDate }}</td>
-                        <td style="white-space:nowrap">
-                            <template v-if="item1.canRecord">
-                                <form method="POST" :action="item1.crmCampaignsMembersStatusUrl" style="display:inline-flex;gap:.3rem">
-                                    <input type="hidden" name="_token" :value="item1.csrf_token"> <input type="hidden" name="_method" value="PATCH">
-                                    <select name="status" aria-label="Member status">
-                                        <template v-for="(item2, index2) in item1.statuses" :key="index2"><option :value="item2.s" :selected="item2.selected">{{ item2.s2 }}</option></template>
-                                    </select>
-                                    <button class="btn light" type="submit">Save</button>
-                                </form>
-                            </template>
-                        </td>
-                    </tr>
-                </template></template><template v-else>
-                    <tr><td colspan="6" class="muted">No members yet.</td></tr>
-                </template>
+                <tr v-for="(item, index) in model.membersRows" :key="index">
+                    <td><a v-if="item.showLead" :href="item.crmLeadsShowUrl">{{ item.name }}</a><a v-else-if="item.showContact" :href="item.crmContactsShowUrl">{{ item.name2 }}</a></td>
+                    <td>{{ item.lead }}</td><td>{{ item.email }}</td><td><span :class="'pill mem-' + item.status">{{ item.status2 }}</span></td><td class="muted">{{ item.formattedDate }}</td>
+                    <td style="white-space:nowrap"><form v-if="item.canRecord" method="POST" :action="item.crmCampaignsMembersStatusUrl" style="display:inline-flex;gap:.3rem"><input type="hidden" name="_token" :value="item.csrf_token"><input type="hidden" name="_method" value="PATCH"><select name="status" aria-label="Member status"><option v-for="status in item.statuses" :key="status.s" :value="status.s" :selected="status.selected">{{ status.s2 }}</option></select><button class="btn light" type="submit">Save</button></form></td>
+                </tr>
+                <tr v-if="!model.membersRows.length"><td colspan="6" class="muted">No members yet.</td></tr>
             </DataGrid>
-        </div>
-    </div>
+        </template>
+    </CrmRecordPage>
 
-    <template v-if="model.canRecord3">
-        <ComponentsModal :model="model.modal">
-
-            <label>Leads</label>
-            <select name="lead_ids[]" multiple size="6">
-                <template v-for="(item1, index1) in model.pickLeadsRows" :key="index1"><option :value="item1.crm_lead_id" :selected="item1.selected">{{ item1.name3 }}</option></template>
-            </select>
-            <template v-if="model.showLeadIds"><div class="error">{{ model.lead_ids }}</div></template>
-            <label>Contacts</label>
-            <select name="contact_ids[]" multiple size="6">
-                <template v-for="(item1, index1) in model.pickContactsRows" :key="index1"><option :value="item1.crm_contact_id" :selected="item1.selected2">{{ item1.name4 }}</option></template>
-            </select>
-            <template v-if="model.showContactIds"><div class="error">{{ model.contact_ids }}</div></template>
-        </ComponentsModal>
-    </template>
-
-    <template v-if="model.canRecord4">
-        <ComponentsModal :model="model.modal2">
-            <CrmCampaignsFields :model="model.fields" />
-        </ComponentsModal>
-    </template>
+    <template v-if="model.canRecord3"><ComponentsModal :model="model.modal"><label>Leads</label><select name="lead_ids[]" multiple size="6"><option v-for="lead in model.pickLeadsRows" :key="lead.crm_lead_id" :value="lead.crm_lead_id" :selected="lead.selected">{{ lead.name3 }}</option></select><div v-if="model.showLeadIds" class="error">{{ model.lead_ids }}</div><label>Contacts</label><select name="contact_ids[]" multiple size="6"><option v-for="contact in model.pickContactsRows" :key="contact.crm_contact_id" :value="contact.crm_contact_id" :selected="contact.selected2">{{ contact.name4 }}</option></select><div v-if="model.showContactIds" class="error">{{ model.contact_ids }}</div></ComponentsModal></template>
+    <template v-if="model.canRecord4"><ComponentsModal :model="model.modal2"><CrmCampaignsFields :model="model.fields" /></ComponentsModal></template>
 </template>
+
+<style>.crm-campaign-summary{grid-template-columns:repeat(5,minmax(0,1fr))}.crm-campaign-members-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:.8rem}.crm-campaign-members-heading h3{margin:0}@media(max-width:760px){.crm-campaign-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>

@@ -19,7 +19,7 @@ return new class extends Migration
         // Where leads come from. Fixed to start with (editable on the Setup page later). Mirrored in 03_seed.sql.
         DB::table('crm_sources')->insert(array_map(
             fn (string $name) => ['name' => $name, 'is_active' => true],
-            ['Website', 'Referral', 'Campaign', 'Cold call', 'Other'],
+            ['Website', 'Instagram', 'IndiaMART', 'Referral', 'Campaign', 'Cold call', 'Manual', 'Other'],
         ));
     }
 

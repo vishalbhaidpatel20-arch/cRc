@@ -19,6 +19,9 @@ interface CrmLeadRepository extends Repository
     public function listing(?string $search, ?string $leadStatus, ?int $sourceId, ?int $ownerId, string $active, int $perPage,
         ?string $sortBy = null, string $direction = 'desc'): LengthAwarePaginator;
 
+    /** Previous and next visible active leads in the default list order. */
+    public function adjacentActive(int $leadId): array;
+
     /** Active sources (id, name) plus the lead's current one, for the form and the list filter. */
     public function sources(?int $includeId = null): Collection;
 

@@ -134,6 +134,7 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/reports/owners', [CrmLeadController::class, 'report'])->name('reports.owners');
         Route::resource('leads', CrmLeadController::class)->only(['index', 'create', 'store', 'show', 'edit', 'update'])->parameters(['leads' => 'lead']);
         Route::post('/leads/{lead}/activities', [CrmLeadController::class, 'storeActivity'])->name('leads.activities.store');   // append-only
+        Route::post('/leads/{lead}/assign', [CrmLeadController::class, 'assign'])->name('leads.assign');
         Route::patch('/leads/{lead}/active', [CrmLeadController::class, 'toggleActive'])->name('leads.active');
         Route::post('/leads/{lead}/convert', [CrmLeadController::class, 'convert'])->name('leads.convert');
 

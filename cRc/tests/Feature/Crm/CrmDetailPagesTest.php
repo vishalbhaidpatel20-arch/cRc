@@ -38,6 +38,28 @@ test('a task has its own page with cards, details and edit and finish while open
         ->assertSee('finished items are final');
 });
 
+test('a lead record presents its details and related activity sections', function () {
+    $agent = User::factory()->agent()->create();
+    $lead = CrmLead::factory()->ownedBy($agent)->create(['name' => 'Record Example', 'email' => 'record@example.test']);
+    CrmActivity::factory()->create(['crm_lead_id' => $lead->crm_lead_id, 'kind' => 'note', 'body' => 'Discuss the revised quote']);
+    $planned = CrmActivity::factory()->planned('meeting')->create(['crm_lead_id' => $lead->crm_lead_id, 'title' => 'Review proposal']);
+
+    $this->actingAs($agent)->get(route('crm.leads.show', $lead))->assertOk()
+        ->assertSee('Related information')->assertSee('Lead information')->assertSee('Activity timeline')
+        ->assertSee('Discuss the revised quote')->assertSee('Review proposal')
+        ->assertSee('mailto:record@example.test', false)->assertSee(route('crm.activities.show', $planned), false);
+});
+
+test('lead detail previous and next links follow the lead list order', function () {
+    $agent = User::factory()->agent()->create();
+    $first = CrmLead::factory()->ownedBy($agent)->create(['created_at' => now()->subDays(2)]);
+    $middle = CrmLead::factory()->ownedBy($agent)->create(['created_at' => now()->subDay()]);
+    $last = CrmLead::factory()->ownedBy($agent)->create(['created_at' => now()]);
+    $this->actingAs($agent)->get(route('crm.leads.show', $middle))->assertOk()
+        ->assertSee('href="'.route('crm.leads.show', $last).'"', false)
+        ->assertSee('href="'.route('crm.leads.show', $first).'"', false);
+});
+
 test('an agent sees work on a record they own even when it is for someone else, and nothing else', function () {
     $agent = User::factory()->agent()->create();
     $lead = CrmLead::factory()->ownedBy($agent)->create();

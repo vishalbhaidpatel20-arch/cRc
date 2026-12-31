@@ -19,6 +19,8 @@ $reminder = $item->remind_minutes === null ? 'None' : (CrmActivity::REMINDERS[$i
 $props['cards'] = self::data('crm.activities._cards', (['current' => $state]) + get_defined_vars());
 $props['flash'] = self::data('partials.flash', get_defined_vars());
 $props['list'] = $list();
+$props['previousActivityUrl'] = $adjacentActivities[0] ? route('crm.activities.show', $adjacentActivities[0]) : null;
+$props['nextActivityUrl'] = $adjacentActivities[1] ? route('crm.activities.show', $adjacentActivities[1]) : null;
 $props['label'] = $label;
 $props['canItem'] = (bool) (auth()->user()->can('update', $item));
 if ($props['canItem']) {
@@ -72,6 +74,29 @@ if ($props['canItem2']) {
     $props['crm_activity_id3'] = $item->crm_activity_id;
 }
 $props['formattedDate'] = $item->created_at?->format('d M Y, H:i');
+$createdAt = UserTime::local($item->created_at, $tz);
+$props['timelineRows'] = [[
+    'id' => 'created-'.$item->crm_activity_id,
+    'dateLabel' => $createdAt->format('d/m/Y'),
+    'timeLabel' => $createdAt->format('h:i A'),
+    'sortKey' => $createdAt->getTimestamp(),
+    'kind' => ucfirst($item->kind),
+    'title' => ucfirst($item->kind).' planned',
+    'body' => $item->body,
+    'owner' => $item->user?->full_name,
+    'status' => CrmActivity::label($item->status),
+]];
+if (! $item->isOpen() && $item->occurred_at) {
+    $finishedAt = UserTime::local($item->occurred_at, $tz);
+    $props['timelineRows'][] = ['id' => 'finished-'.$item->crm_activity_id, 'dateLabel' => $finishedAt->format('d/m/Y'),
+        'timeLabel' => $finishedAt->format('h:i A'), 'sortKey' => $finishedAt->getTimestamp(), 'kind' => ucfirst($item->kind),
+        'title' => 'Marked '.$item->status, 'owner' => $item->user?->full_name];
+}
+if ($item->reminded_at) {
+    $remindedAt = UserTime::local($item->reminded_at, $tz);
+    $props['timelineRows'][] = ['id' => 'reminder-'.$item->crm_activity_id, 'dateLabel' => $remindedAt->format('d/m/Y'),
+        'timeLabel' => $remindedAt->format('h:i A'), 'sortKey' => $remindedAt->getTimestamp(), 'kind' => 'Reminder', 'title' => 'Reminder sent'];
+}
 $props['status'] = $item->status === 'cancelled' ? 'Cancelled at' : 'Done at';
 $props['isOpen'] = $item->isOpen() ? '—' : $local($item->occurred_at);
 $props['reminded_at'] = $item->reminded_at ? $local($item->reminded_at) : 'Not yet';

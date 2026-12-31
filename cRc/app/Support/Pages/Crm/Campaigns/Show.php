@@ -5,6 +5,7 @@ use App\Models\CrmCampaignMember;
 use App\Support\UserTime;
 
 $props['title'] = $record->name;
+$props['listUrl'] = route('crm.campaigns.index');
 $props['name'] = $record->name;
 $props['status'] = $record->status;
 $props['status2'] = CrmCampaign::label($record->status);

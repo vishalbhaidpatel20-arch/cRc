@@ -34,21 +34,30 @@ function applyTemplate(event) {
             <input type="hidden" name="_token" :value="model.csrf_token">
 
             <div class="row3">
-                <select name="channel" aria-label="Channel">
-                    <template v-for="(item1, index1) in model.channels" :key="index1">
-                        <option :value="item1.ch" :selected="item1.selected">{{ item1.ch2 }}</option>
-                    </template>
-                </select>
-                <select name="direction" aria-label="Direction">
-                    <template v-for="(item1, index1) in model.directions" :key="index1">
-                        <option :value="item1.d" :selected="item1.selected2">{{ item1.d2 }}</option>
-                    </template>
-                </select>
-                <select name="topic" aria-label="Topic">
-                    <template v-for="(item1, index1) in model.topics" :key="index1">
-                        <option :value="item1.tp" :selected="item1.selected3">Topic: {{ item1.tp2 }}</option>
-                    </template>
-                </select>
+                <div>
+                    <label for="conversation-channel">Channel</label>
+                    <select id="conversation-channel" name="channel" aria-label="Channel">
+                        <template v-for="(item1, index1) in model.channels" :key="index1">
+                            <option :value="item1.ch" :selected="item1.selected">{{ item1.ch2 }}</option>
+                        </template>
+                    </select>
+                </div>
+                <div>
+                    <label for="conversation-direction">Direction</label>
+                    <select id="conversation-direction" name="direction" aria-label="Direction">
+                        <template v-for="(item1, index1) in model.directions" :key="index1">
+                            <option :value="item1.d" :selected="item1.selected2">{{ item1.d2 }}</option>
+                        </template>
+                    </select>
+                </div>
+                <div>
+                    <label for="conversation-topic">Topic</label>
+                    <select id="conversation-topic" name="topic" aria-label="Topic">
+                        <template v-for="(item1, index1) in model.topics" :key="index1">
+                            <option :value="item1.tp" :selected="item1.selected3">Topic: {{ item1.tp2 }}</option>
+                        </template>
+                    </select>
+                </div>
             </div>
             <template v-for="(item1, index1) in model.topicRows" :key="index1"><template v-if="item1.errorF"><div class="error">{{ item1.message }}</div></template> </template>
 
@@ -94,7 +103,8 @@ function applyTemplate(event) {
                 </template>
             </div>
 
-            <select id="tpl-picker" @change="applyTemplate" aria-label="Insert message template" style="margin-top:.6rem">
+            <label for="tpl-picker">Message template</label>
+            <select id="tpl-picker" @change="applyTemplate" aria-label="Insert message template">
                 <option value="">Insert message template...</option>
                 <template v-for="(item1, index1) in model.templatesRows" :key="index1">
                     <option :value="item1.template_id"
@@ -107,7 +117,8 @@ function applyTemplate(event) {
             </select>
             <div id="tpl-subject" class="muted" style="font-size:.85rem;margin-top:.3rem"><template v-if="subject">Email subject: {{ subject }}</template></div>
 
-            <textarea name="summary" rows="4" required placeholder="What did you discuss?" style="margin-top:.6rem" v-model="body"></textarea>
+            <label for="conversation-summary">Conversation notes</label>
+            <textarea id="conversation-summary" name="summary" rows="4" required placeholder="What did you discuss?" v-model="body"></textarea>
             <template v-if="model.errorSummary"><div class="error">{{ model.message4 }}</div></template>
 
             <details style="margin-top:.5rem">

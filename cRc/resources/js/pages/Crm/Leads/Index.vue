@@ -1,4 +1,9 @@
 <script setup>
+import StatusExpand from '../../../Components/StatusExpand.vue';
+import { ref } from 'vue';
+const filtersOpen = ref(false);
+import { useStatusExpansion } from '../../../Components/statusExpansion';
+const expanded = useStatusExpansion();
 import CrmLeadsCards from '../../../Components/Crm/Leads/Cards.vue';
 import PartialsFlash from '../../../Components/Flash.vue';
 import DataGrid from '../../../Components/DataGrid.vue';
@@ -12,18 +17,20 @@ defineProps({ model: { type: Object, required: true } });
 
 <template>
     <div hidden data-no-footer></div>
-    <CrmLeadsCards :model="model.cards" />
-    <div class="card">
+    <CrmLeadsCards v-if="!expanded" :model="model.cards" />
+    <div class="card" :class="{ 'status-section-expanded': expanded }">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.6rem">
             <h2 style="margin:0">Leads</h2>
             <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+                <StatusExpand :expanded="expanded" filters :filters-open="filtersOpen"
+                    @toggle="expanded = !expanded" @toggle-filters="filtersOpen = !filtersOpen" />
                 <a class="btn outline" :href="model.crmReportsOwnersUrl">Owner report</a>
                 <a class="btn" id="new-lead-link" data-modal="lead-modal" :href="model.crmLeadsCreateUrl">+ New lead</a>
             </div>
         </div>
         <PartialsFlash :model="model.flash" />
 
-        <form method="GET" class="filters">
+        <form v-show="!expanded || filtersOpen" method="GET" class="filters">
             <input name="q" :value="model.q" placeholder="Search" title="Search name, company, email, phone" autocomplete="off">
             <template v-if="model.showLeadStatus"><input type="hidden" name="lead_status" :value="model.leadStatus"></template>
             <select name="source_id" aria-label="Source">
@@ -45,7 +52,7 @@ defineProps({ model: { type: Object, required: true } });
         </form>
 
     <div data-region="results">
-        <DataGrid>
+        <DataGrid :expanded="expanded" fill-page size-target="#status-page-size">
             <tr><th>Name</th><th>Company</th><th>Email</th><th>Phone</th><th>Source</th><th>Status</th><th>Score</th><template v-if="model.showIsAdmin2"><th>Owner</th></template><th>Added</th><th data-nosort></th></tr>
             <template v-if="model.leadsRows.length"><template v-for="(item1, index1) in model.leadsRows" :key="index1">
                 <tr :class="item1.classes" :id="'lead-' + (item1.crm_lead_id ?? '')">

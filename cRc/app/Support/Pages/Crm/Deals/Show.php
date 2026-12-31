@@ -5,7 +5,14 @@ use App\Support\UserTime;
 use Illuminate\Support\HtmlString;
 
 $props['title'] = $record->name;
+$props['listUrl'] = route('crm.deals.index');
+$props['previousDealUrl'] = $adjacentDeals[0] ? route('crm.deals.show', $adjacentDeals[0]->crm_deal_id) : null;
+$props['nextDealUrl'] = $adjacentDeals[1] ? route('crm.deals.show', $adjacentDeals[1]->crm_deal_id) : null;
 $props['name'] = $record->name;
+$props['amount'] = number_format((float) $record->amount, 2);
+$props['chance'] = $record->chance.'%';
+$props['expectedClose'] = $record->expected_close?->format('d M Y') ?? '—';
+$props['owner'] = $record->owner?->full_name ?? '—';
 $props['stage'] = $record->stage;
 $props['stage2'] = CrmDeal::stageLabel($record->stage);
 $props['showIsActive'] = (bool) (! ($record->is_active));

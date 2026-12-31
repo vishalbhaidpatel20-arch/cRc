@@ -6,13 +6,17 @@ use Illuminate\Support\Arr;
 $isAdmin = auth()->user()->isAdmin();
 $highlight = session('highlight');
 $props['title'] = $isAdmin ? 'Tickets' : 'My tickets';
-$props['statusCards'] = self::data('partials.status-cards', (['cards' => [
-    ['label' => 'All tickets', 'count' => $counts['all'], 'tone' => 'all', 'url' => route('tickets.index', ['status' => 'all']), 'on' => $status === 'all'],
-    ['label' => 'Open', 'count' => $counts['open'], 'tone' => 'blue', 'url' => route('tickets.index'), 'on' => $status === 'open'],
-    ['label' => 'In progress', 'count' => $counts['in_progress'], 'tone' => 'violet', 'url' => route('tickets.index', ['status' => 'in_progress']), 'on' => $status === 'in_progress'],
-    ['label' => 'Waiting', 'count' => $counts['waiting'], 'tone' => 'amber', 'url' => route('tickets.index', ['status' => 'waiting']), 'on' => $status === 'waiting'],
-    ['label' => 'Resolved', 'count' => $counts['resolved'], 'tone' => 'green', 'url' => route('tickets.index', ['status' => 'resolved']), 'on' => $status === 'resolved'],
-]]) + get_defined_vars());
+$cards = [];
+foreach (['all' => ['All tickets', 'all'], 'open' => ['Open', 'blue'], 'in_progress' => ['In progress', 'violet'],
+    'waiting' => ['Waiting', 'amber'], 'resolved' => ['Resolved', 'green']] as $key => [$label, $tone]) {
+    $summary = $counts[$key];
+    $cards[] = [
+        'label' => $label, 'tone' => $tone, 'count' => $summary['total'], 'on' => $status === $key,
+        'url' => route('tickets.index', $key === 'open' ? [] : ['status' => $key]),
+        'metrics' => ['Due today' => $summary['due_today'], 'Overdue' => $summary['overdue']],
+    ];
+}
+$props['statusCards'] = self::data('partials.status-cards', ['cards' => $cards]);
 $props['isAdmin'] = $isAdmin ? 'Tickets' : 'My tickets';
 $props['flash'] = self::data('partials.flash', get_defined_vars());
 $props['showStatus'] = (bool) ($status !== 'open');

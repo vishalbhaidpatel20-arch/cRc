@@ -163,7 +163,7 @@ onBeforeUnmount(() => {
                 <PartialsLogo :model="model.logo2" />
                 <div class="f-text">
                     <div class="f-tag">Every client, ticket and conversation in one place.</div>
-                    <span class="f-copy">&copy; {{ model.y }} {{ model.company_name }}. All rights reserved.</span>
+                    <span class="f-copy">&copy; {{ model.y }} All rights reserved.</span>
                 </div>
             </div>
         </div>

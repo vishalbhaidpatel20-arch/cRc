@@ -8,6 +8,11 @@ defineProps({ model: { type: Object, required: true } });
             <a :href="item1.url" :class="item1.classes" :aria-current="item1.on">
                 <span>{{ item1.label }}</span>
                 <b>{{ item1.formattedCount }}</b>
+                <dl v-if="item1.metrics" class="ticket-metrics">
+                    <template v-for="(count, label) in item1.metrics" :key="label">
+                        <dt>{{ label }}</dt><dd>{{ count }}</dd>
+                    </template>
+                </dl>
             </a>
         </template>
     </nav>

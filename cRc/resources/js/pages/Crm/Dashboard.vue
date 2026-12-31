@@ -7,7 +7,7 @@ defineProps({ model: { type: Object, required: true } });
         <div>
             <div class="dash-eyebrow">CRM Desk</div>
             <h2>{{ model.before }}'s dashboard</h2>
-            <p class="dash-sub">Welcome, {{ model.full_name }}. Leads, deals and the day's sales work at a glance.</p>
+            <p class="dash-sub">Welcome, {{ model.full_name }}. <template v-if="model.agendaRows.length">You have <strong>{{ model.agendaRows.length }} {{ model.agendaRows.length === 1 ? 'activity' : 'activities' }}</strong> left on today’s agenda.</template><template v-else>Your agenda is clear for today.</template></p>
         </div>
     </div>
 
@@ -15,12 +15,9 @@ defineProps({ model: { type: Object, required: true } });
         <template v-for="(item1, index1) in model.kpisRows" :key="index1">
             <div class="kpi" :style="'--k:' + (item1.tone ?? '')">
                 <div class="kpi-top">
-
                     <div class="kpi-main"><div class="kpi-l">{{ item1.label }}</div><div class="kpi-n">{{ item1.value }}</div></div>
-
                 </div>
                 <div class="kpi-h">{{ item1.hint }}</div>
-
             </div>
         </template>
     </div>
@@ -37,7 +34,6 @@ defineProps({ model: { type: Object, required: true } });
                     </div>
                 </template>
             </div>
-
         </div>
         <div class="panel">
             <div class="panel-head"><div><h3 class="panel-title">Leads by source</h3><div class="panel-sub">Where the leads come from</div></div></div>
@@ -55,16 +51,15 @@ defineProps({ model: { type: Object, required: true } });
     <div class="crm-grid">
         <div class="crm-col">
             <div class="panel">
-                <div class="panel-head"><div><h3 class="panel-title">Leads</h3><div class="panel-sub">The latest ones, ordered by date added</div></div></div>
+                <div class="panel-head"><div><h3 class="panel-title">Leads</h3><div class="panel-sub">Most recently added</div></div></div>
                 <div style="overflow-x:auto">
                     <table class="lead-table">
                         <thead><tr><th>Lead</th><th class="hide-s">Source</th><th>Status</th><th>Score</th><th class="hide-s">Added</th></tr></thead>
                         <tbody>
                             <tr v-if="!model.leadsRows.length"><td colspan="5" class="muted">Your latest leads will appear here.</td></tr>
                             <template v-for="(item1, index1) in model.leadsRows" :key="index1">
-
                                 <tr>
-                                    <td><span class="who"><span class="av" >{{ item1.name }}</span><span><b>{{ item1.name2 }}</b><small>{{ item1.company }}</small></span></span></td>
+                                    <td><span class="who"><span class="av">{{ item1.name }}</span><span><b>{{ item1.name2 }}</b><small>{{ item1.company }}</small></span></span></td>
                                     <td class="hide-s">{{ item1.source }}</td>
                                     <td><span :class="'pill-s ' + (item1.status ?? '')">{{ item1.status2 }}</span></td>
                                     <td><span class="score"><i><em :style="'width:' + (item1.score ?? '') + '%;background:#5b4bdb'"></em></i><b>{{ item1.score }}</b></span></td>
@@ -76,26 +71,26 @@ defineProps({ model: { type: Object, required: true } });
                 </div>
             </div>
             <div class="panel">
-                <div class="panel-head"><div><h3 class="panel-title">Deals</h3><div class="panel-sub">Biggest open deals by value</div></div></div>
+                <div class="panel-head"><div><h3 class="panel-title">Deals</h3><div class="panel-sub">Highest-value open deals</div></div></div>
                 <p v-if="!model.dealsRows.length" class="muted">No open deals in the pipeline.</p>
                 <template v-for="(item1, index1) in model.dealsRows" :key="index1">
                     <div class="deal">
                         <div class="deal-top"><b>{{ item1.name3 }}</b><strong>{{ item1.amount2 }}</strong></div>
                         <small><template v-if="item1.company2">{{ item1.company2 }} &middot; </template>{{ item1.stage }}<template v-if="item1.close"> &middot; Expected {{ item1.close }}</template></small>
-                        <div class="chance"><i><em :style="'width:' + (item1.chance ?? '') + '%'"></em></i>{{ item1.chance }}%</div>
+                        <div class="chance"><i><em :style="'width:' + (item1.chance ?? '') + '%'"></em></i>{{ item1.chance }}% chance to close</div>
                     </div>
                 </template>
             </div>
         </div>
         <div class="crm-col">
             <div class="panel">
-                <div class="panel-head"><div><h3 class="panel-title">Today's agenda</h3><div class="panel-sub">Your remaining meetings, calls and tasks</div></div></div>
+                <div class="panel-head"><div><h3 class="panel-title">Today's agenda</h3><div class="panel-sub">Your outstanding work scheduled for today</div></div></div>
                 <div class="act-row">
                     <div><strong>{{ model.meetings }}</strong><span>Meetings</span></div>
                     <div><strong>{{ model.calls }}</strong><span>Calls</span></div>
                     <div><strong>{{ model.tasks }}</strong><span>Tasks</span></div>
                 </div>
-                <p v-if="!model.agendaRows.length" class="muted">Your agenda is clear for today.</p>
+                <p v-if="!model.agendaRows.length" class="muted">No outstanding calls, meetings or tasks.</p>
                 <ul v-else class="timeline">
                     <template v-for="(item1, index1) in model.agendaRows" :key="index1">
                         <li :style="'--c:' + (item1.color3 ?? '')"><time>{{ item1.time }}</time><div><span class="t-k">{{ item1.kind }}</span><b>{{ item1.title }}</b><small>{{ item1.note }}</small></div></li>
@@ -106,7 +101,6 @@ defineProps({ model: { type: Object, required: true } });
                 <div class="panel-head"><div><h3 class="panel-title">Campaigns</h3><div class="panel-sub">Audience and responses for recent campaigns</div></div></div>
                 <p v-if="!model.campaignsRows.length" class="muted">Campaign results will appear here once you add a campaign.</p>
                 <template v-for="(item1, index1) in model.campaignsRows" :key="index1">
-
                     <div class="camp">
                         <div><b>{{ item1.name }}</b><small>{{ item1.channel }} &middot; {{ item1.members }} {{ item1.members === 1 ? 'member' : 'members' }} &middot; {{ item1.responses }} {{ item1.responses === 1 ? 'response' : 'responses' }}</small></div>
                     </div>
@@ -118,22 +112,15 @@ defineProps({ model: { type: Object, required: true } });
 
 <style>
 
-    .crm-badge{display:inline-flex;align-items:center;gap:.4rem;margin-left:.5rem;vertical-align:middle;padding:.2rem .6rem;letter-spacing:0;border-radius:999px;background:#fff1d6;border:1px solid #f5dfa8;color:#9a5b00;font-size:.78rem;font-weight:700}
-    .crm-badge i{width:8px;height:8px;border-radius:50%;background:#f0a23b}
     .crm-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:.75rem}
     .kpi{position:relative;overflow:hidden;background:#fff;border:1px solid #eceef5;border-radius:14px;padding:1rem 1.1rem;box-shadow:0 1px 3px #1f1a5c0d,0 10px 24px -16px #1f1a5c33;transition:transform .15s,box-shadow .15s}
     .kpi:hover{transform:translateY(-2px);box-shadow:0 14px 30px -16px #1f1a5c55}
     .kpi::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--k)}
     .kpi-top{display:flex;align-items:center;gap:.65rem}
-    .kpi-top .kpi-trend{margin-left:auto;align-self:flex-start}
     .kpi-main{min-width:0}
-    .kpi-ic{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--k);background:color-mix(in srgb,var(--k) 12%,#fff)}
-    .kpi-trend{padding:.15rem .5rem;border-radius:999px;font-size:.75rem;font-weight:700;background:#e1f5ea;color:#0b7a4b}
-    .kpi-trend.down{background:#fde8e8;color:#c92a2a}
     .kpi-n{margin:.3rem 0;font-size:clamp(1.35rem,2vw,1.8rem);overflow-wrap:anywhere;font-weight:800;color:#1F1A5C;letter-spacing:-.02em;line-height:1.1}
     .kpi-l{font-size:.8rem;font-weight:600;color:#3e4c59}
-    .kpi-h{font-size:.76rem;color:#7b8794}
-    .kpi svg.spark{display:block;width:100%;height:22px;margin-top:.35rem}
+    .kpi-h{font-size:.8rem;color:#52606d}
     .crm-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:.75rem;margin-top:.75rem;align-items:start}
     .crm-grid .panel{padding:.9rem 1.05rem}
     .crm-grid.even{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -142,10 +129,9 @@ defineProps({ model: { type: Object, required: true } });
     .f-row{display:grid;grid-template-columns:6.5rem minmax(0,1fr) 5.5rem;align-items:center;gap:.8rem}
     .f-row > span{font-size:.86rem;font-weight:600;color:#3e4c59}
     .f-track{display:flex;justify-content:center}
-    .f-bar{height:24px;min-width:40px;border-radius:7px;font-size:.8rem;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:.9rem;background:var(--f);box-shadow:0 6px 14px -8px var(--f);transition:filter .15s}
+    .f-bar{height:24px;min-width:2rem;border-radius:7px;font-size:.8rem;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:.9rem;background:var(--f);box-shadow:0 6px 14px -8px var(--f);transition:filter .15s}
     .f-row:hover .f-bar{filter:brightness(1.08)}
-    .f-row > em{font-style:normal;text-align:right;font-size:.84rem;font-weight:700;color:#1F1A5C}
-    .f-conv{font-size:.78rem;color:#7b8794;margin:.5rem 0 0}
+    .f-row > em{overflow-wrap:anywhere;font-style:normal;text-align:right;font-size:.84rem;font-weight:700;color:#1F1A5C}
     .donut-wrap{display:flex;align-items:center;gap:1rem;margin-top:.6rem;flex-wrap:wrap}
     .donut{position:relative;flex:0 0 104px;height:104px;border-radius:50%;background:conic-gradient(var(--ring));display:grid;place-items:center}
     .donut::after{content:"";position:absolute;inset:13px;border-radius:50%;background:#fff}
@@ -195,8 +181,6 @@ defineProps({ model: { type: Object, required: true } });
     .chance em{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#5B4BDB,#2f80ed)}
     .camp{display:flex;align-items:center;gap:.8rem;padding:.45rem 0;border-top:1px solid #f0f2f6}
     .camp:first-of-type{border-top:0}
-    .ring{flex:0 0 44px;height:44px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p) * 1%),#eef0f3 0)}
-    .ring span{width:34px;height:34px;font-size:.7rem;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:.76rem;font-weight:800;color:#1F1A5C}
     .camp b{display:block;color:#1f2933;font-size:.9rem}
     .camp small{color:#7b8794;font-size:.78rem}
     @media (max-width:1100px){.crm-grid,.crm-grid.even{grid-template-columns:minmax(0,1fr)}}

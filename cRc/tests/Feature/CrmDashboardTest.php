@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\CrmActivity;
+use App\Models\CrmDeal;
 use App\Models\CrmLead;
 use App\Models\Ticket;
 use App\Models\User;
@@ -27,7 +29,7 @@ test('the crm dashboard shows current records with owner visibility', function (
         $this->app['auth']->forgetGuards();
         $response = $this->actingAs($user)->get(route('crm.dashboard'))->assertOk()
             ->assertSee('CRM dashboard')->assertSee('My live enquiry')->assertDontSee('Sample data')
-            ->assertSeeInOrder(['Leads', 'Open deals', 'Pipeline value', 'Win rate', 'Sales pipeline', 'Leads by source', 'The latest ones', 'Biggest open deals', "Today's agenda", 'Meetings', 'Calls', 'Tasks', 'Campaigns'], false)
+            ->assertSeeInOrder(['Leads', 'Open deals', 'Pipeline value', 'Win rate', 'Sales pipeline', 'Leads by source', 'Most recently added', 'Highest-value open deals', "Today's agenda", 'Meetings', 'Calls', 'Tasks', 'Campaigns'], false)
             ->assertSee('class="side-entry on" data-fly="crm"', false)          // the CRM logo is marked
             ->assertSee('class="side-item open" data-item="crm"', false);       // and its components are shown
         $user->isAdmin() ? $response->assertSee('Separate enquiry') : $response->assertDontSee('Separate enquiry');
@@ -71,4 +73,18 @@ test('crm desk pages wear the crm colours and support pages the usual ones', fun
     $this->get(route('search', ['module' => 'crm', 'q' => 'lead']))->assertSee('<html lang="en" data-module="crm">', false);
     $this->get(route('admin.dashboard'))->assertSee('<html lang="en" data-module="support">', false)
         ->assertSee('<span id="module-theme" data-sync hidden>support</span>', false);
+});
+
+test('sales figures and the personal agenda reflect the signed in agents records', function () {
+    $agent = User::factory()->agent()->create();
+    CrmDeal::factory()->ownedBy($agent)->stage('proposal')->create(['amount' => 12000]);
+    CrmDeal::factory()->ownedBy($agent)->stage('won')->create();
+    CrmDeal::factory()->ownedBy($agent)->stage('lost')->create();
+    CrmDeal::factory()->stage('proposal')->create(['amount' => 8000]);
+    CrmActivity::factory()->planned('call')->create(['user_id' => $agent->getKey(), 'due_at' => now(), 'title' => 'Confirm order details']);
+    CrmActivity::factory()->planned()->create(['user_id' => $agent->getKey(), 'due_at' => now()->addDays(2), 'title' => 'Later follow-up']);
+
+    $this->actingAs($agent)->get(route('crm.dashboard'))->assertOk()
+        ->assertSee('₹12,000')->assertSee('₹6,000 weighted')->assertSee('50%')
+        ->assertSee('Confirm order details')->assertDontSee('Later follow-up');
 });

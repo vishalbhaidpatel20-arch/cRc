@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Crm\ActivityRequest;
+use App\Http\Requests\Crm\AssignLeadRequest;
 use App\Http\Requests\Crm\ConvertLeadRequest;
 use App\Http\Requests\Crm\LeadRequest;
 use App\Models\CrmActivity;
@@ -71,6 +72,7 @@ class CrmLeadController extends Controller
 
         return DeskPage::render('crm.leads.show', [
             'lead' => $lead,
+            'adjacentLeads' => $this->leads->adjacentActive($lead->crm_lead_id),
             'activities' => $this->activities->forLead($lead),
             'kinds' => CrmActivity::KINDS,
             'convertAccounts' => Gate::allows('convert', $lead) ? $this->accounts->pickList() : collect(),
@@ -145,6 +147,16 @@ class CrmLeadController extends Controller
         Gate::authorize('toggle', $lead);
 
         return back()->with('status', $lead->toggleActive() ? 'Lead activated.' : 'Lead deactivated.');
+    }
+
+    public function assign(AssignLeadRequest $request, CrmLead $lead): RedirectResponse
+    {
+        $owner = $request->validated('owner_id');
+        $this->leads->update($lead, ['owner_id' => (int) $owner]);
+        $lead->refresh()->load('owner');
+        $this->notifier->assigned('lead', $lead, (int) $owner, $request->user());
+
+        return back()->with('status', 'Lead assigned to '.$lead->owner?->full_name.'.');
     }
 
     /** Lists the form needs: active sources (plus the lead's own) and, for admins, the owner picker. */

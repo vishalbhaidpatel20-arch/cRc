@@ -482,4 +482,4 @@ INSERT INTO calendar_events (user_id, title, notes, start_at, all_day, remind_mi
  (3, 'Planning meeting', 'Agenda in the calendar notes.', DATE_ADD(NOW(), INTERVAL 336 HOUR), 0, 30, NULL, 'planned');
 
 -- CRM Desk: lead sources (the migration inserts the same five; INSERT IGNORE keeps a second load harmless) --------
-INSERT IGNORE INTO crm_sources (name) VALUES ('Website'), ('Referral'), ('Campaign'), ('Cold call'), ('Other');
+INSERT IGNORE INTO crm_sources (name) VALUES ('Website'), ('Instagram'), ('IndiaMART'), ('Referral'), ('Campaign'), ('Cold call'), ('Manual'), ('Other');

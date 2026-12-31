@@ -21,6 +21,9 @@ interface CrmActivityRepository
     /** Activities linked to an account, contact or deal ($column = crm_account_id...), newest first. */
     public function forRecord(string $column, int $id, int $limit = 50): Collection;
 
+    /** Previous and next planned items of the same kind, ordered by due date. @return array{0: ?CrmActivity, 1: ?CrmActivity} */
+    public function adjacentPlanned(CrmActivity $activity): array;
+
     /**
      * Logs an activity on the lead; the author always comes from the caller (the signed-in user).
      *

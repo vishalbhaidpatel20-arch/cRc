@@ -1,4 +1,9 @@
 <script setup>
+import StatusExpand from '../../../Components/StatusExpand.vue';
+import { ref } from 'vue';
+const filtersOpen = ref(false);
+import { useStatusExpansion } from '../../../Components/statusExpansion';
+const expanded = useStatusExpansion();
 import '../../../../css/crm.css';
 import CrmActivitiesCards from '../../../Components/Crm/Activities/Cards.vue';
 import PartialsFlash from '../../../Components/Flash.vue';
@@ -13,18 +18,20 @@ defineProps({ model: { type: Object, required: true } });
 <template>
 
     <div hidden data-no-footer></div>
-    <CrmActivitiesCards :model="model.cards" />
-    <div class="card">
+    <CrmActivitiesCards v-if="!expanded" :model="model.cards" />
+    <div class="card" :class="{ 'status-section-expanded': expanded }">
         <div class="crm-head">
             <h2>{{ model.slug }}</h2>
             <div class="crm-actions">
+                <StatusExpand :expanded="expanded" filters :filters-open="filtersOpen"
+                    @toggle="expanded = !expanded" @toggle-filters="filtersOpen = !filtersOpen" />
                 <a class="btn outline" :href="model.crmCalendarIndexUrl">Calendar</a>
                 <a class="btn" :id="'new-' + (model.kind ?? '') + '-link'" data-modal="plan-modal" :href="model.crmUrl">+ Plan {{ model.kind2 }}</a>
             </div>
         </div>
         <PartialsFlash :model="model.flash" />
 
-        <form method="GET" class="filters">
+        <form v-show="!expanded || filtersOpen" method="GET" class="filters">
             <input name="q" :value="model.q" placeholder="Search" title="Search title and notes" autocomplete="off">
             <template v-if="model.showStatus"><input type="hidden" name="status" :value="model.status"></template>
             <select name="due" aria-label="Due">
@@ -43,7 +50,7 @@ defineProps({ model: { type: Object, required: true } });
         </form>
 
         <div data-region="results">
-            <DataGrid>
+            <DataGrid :expanded="expanded" fill-page size-target="#status-page-size">
                 <tr><th>Due</th><th data-flex="3">Title</th><th>About</th><th>Status</th><template v-if="model.showKind"><th>Minutes</th></template><th>For</th><th data-nosort></th></tr>
                 <template v-if="model.itemsRows.length"><template v-for="(item1, index1) in model.itemsRows" :key="index1">
                     <tr :id="'activity-' + (item1.crm_activity_id ?? '')">

@@ -17,6 +17,7 @@
 .pg-sum b{flex:0 0 40px;height:40px;border-radius:11px;display:grid;place-items:center;background:var(--bg);color:var(--c);font-size:1.05rem}
 .pg-sum strong{display:block;font-size:1.45rem;line-height:1.1;color:var(--c)}
 .pg-sum span{display:block;font-size:.84rem;font-weight:600;color:#3e4c59}
+.pg-sum>span{min-width:0;overflow-wrap:anywhere}
 .pg-sum small{display:block;font-size:.72rem;color:#7b8794}
 .pg-group{display:flex;align-items:center;gap:.5rem;margin:1.1rem 0 .55rem;font-size:.95rem;color:var(--c)}
 .pg-group small{font-weight:500;color:#7b8794;font-size:.8rem}

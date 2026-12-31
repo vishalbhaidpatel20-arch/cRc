@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Repositories\Contracts\TicketRepository;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 class EloquentTicketRepository extends EloquentRepository implements TicketRepository
 {
@@ -54,9 +55,24 @@ class EloquentTicketRepository extends EloquentRepository implements TicketRepos
         return intdiv($before, $perPage) + 1;
     }
 
+    public function adjacentIds(Ticket $ticket): array
+    {
+        $priority = "FIELD(tickets.priority, 'critical', 'high', 'medium', 'low')";
+        $position = "($priority, tickets.created_at, tickets.ticket_id)";
+        $current = "(FIELD(?, 'critical', 'high', 'medium', 'low'), ?, ?)";
+        $bindings = [$ticket->priority, $ticket->created_at, $ticket->ticket_id];
+
+        return [
+            'previous' => $this->query()->whereRaw("$position < $current", $bindings)
+                ->orderByRaw("$priority DESC")->orderByDesc('tickets.created_at')->orderByDesc('tickets.ticket_id')->value('tickets.ticket_id'),
+            'next' => $this->query()->whereRaw("$position > $current", $bindings)
+                ->byPriority()->orderBy('tickets.created_at')->orderBy('tickets.ticket_id')->value('tickets.ticket_id'),
+        ];
+    }
+
     public function createWithNumber(array $data): Ticket
     {
-        $ticket = $this->query()->create(['ticket_no' => 'TMP'.\Illuminate\Support\Str::random(12)] + $data);
+        $ticket = $this->query()->create(['ticket_no' => 'TMP'.Str::random(12)] + $data);
         $ticket->update(['ticket_no' => sprintf('TKT-%04d', $ticket->ticket_id)]);
 
         return $ticket;
@@ -155,6 +171,20 @@ class EloquentTicketRepository extends EloquentRepository implements TicketRepos
     public function countByStatus(): Collection
     {
         return $this->query()->selectRaw('tickets.status, count(*) as total')->groupBy('tickets.status')->pluck('total', 'status');
+    }
+
+    public function statusCardMetrics(string $timezone): Collection
+    {
+        $now = now()->toImmutable();
+        $today = $now->setTimezone($timezone)->startOfDay();
+
+        return $this->query()->select('tickets.status')
+            ->selectRaw('COUNT(*) AS total')
+            ->selectRaw('COUNT(CASE WHEN priority = ? THEN 1 END) AS critical', ['critical'])
+            ->selectRaw('COUNT(CASE WHEN status <> ? AND due_at >= ? AND due_at < ? THEN 1 END) AS due_today',
+                ['resolved', $today->utc(), $today->addDay()->utc()])
+            ->selectRaw('COUNT(CASE WHEN status <> ? AND due_at < ? THEN 1 END) AS overdue', ['resolved', $now])
+            ->groupBy('tickets.status')->toBase()->get()->keyBy('status');
     }
 
     public function topOpen(int $limit): Collection

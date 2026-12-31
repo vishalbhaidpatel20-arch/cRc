@@ -254,18 +254,19 @@ test('the users list has a search bar that filters by name email phone or role',
     $this->get(route('admin.users.index', ['q' => 'zelda']))->assertSee('value="zelda"', false);
 });
 
-test('the ticket details are a grid with every field', function () {
+test('the ticket overview shows every field and links to the conversation form', function () {
     $admin = User::factory()->admin()->create();
     $agent = User::factory()->agent()->create(['full_name' => 'Divya Menon']);
     $ticket = Ticket::factory()->assignedTo($agent)->create(['due_at' => now()->subDay()]);
 
     $html = $this->actingAs($admin)->get(route('tickets.show', $ticket))->assertOk()->getContent();
 
-    expect($html)->toContain('data-page-size="7"', '<tr><th data-nosort>Detail</th>');
+    expect($html)->toContain('aria-label="Related information"', 'href="#ticket-information" aria-current="location"',
+        '<dl class="ticket-facts">', 'href="#log-conversation"', 'id="log-conversation"', 'href="#conversations"', 'href="#ticket-assignment"');
     foreach (['detail-company' => 'Company', 'detail-contact' => 'Raised by', 'detail-phone' => 'Phone', 'detail-email' => 'Email', 'detail-assignee' => 'Assigned to', 'detail-due' => 'Due', 'detail-created' => 'Created'] as $id => $label) {
-        expect($html)->toMatch('/<tr id="'.$id.'"><td class="muted">'.$label.'<\/td>/');
+        expect($html)->toMatch('/<div id="'.$id.'"><dt>'.$label.'<\/dt>/');
     }
     $this->assertStringContainsString('Divya Menon', $html);
-    $this->assertStringContainsString('<span class="overdue">', $html, 'an overdue due date keeps its red styling inside the grid cell');
+    $this->assertStringContainsString('<span class="overdue">', $html, 'an overdue due date keeps its red styling in the overview');
     $this->assertStringContainsString(route('contacts.show', $ticket->contact), $html);
 });

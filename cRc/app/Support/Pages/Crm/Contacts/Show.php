@@ -4,7 +4,12 @@ use App\Support\UserTime;
 use Illuminate\Support\HtmlString;
 
 $props['title'] = $record->name;
+$props['listUrl'] = route('crm.contacts.index');
+$props['previousContactUrl'] = $adjacentContacts[0] ? route('crm.contacts.show', $adjacentContacts[0]->crm_contact_id) : null;
+$props['nextContactUrl'] = $adjacentContacts[1] ? route('crm.contacts.show', $adjacentContacts[1]->crm_contact_id) : null;
 $props['name'] = $record->name;
+$props['owner'] = $record->owner?->full_name ?? '—';
+$props['accountName'] = $record->account?->name ?? '—';
 $props['showIsActive'] = (bool) (! ($record->is_active));
 $props['showPhone'] = (bool) ($record->phone);
 if ($props['showPhone']) {

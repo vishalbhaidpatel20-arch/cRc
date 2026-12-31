@@ -65,6 +65,7 @@ class CrmAccountController extends CrmRecordController
     protected function showData(Model $record): array
     {
         return [
+            'adjacentAccounts' => $this->accounts->adjacentActive($record->getKey()),
             'contacts' => $record->contacts()->orderBy('name')->limit(100)->get(),
             'deals' => $record->deals()->with('contact:crm_contact_id,name')->orderByDesc('crm_deal_id')->limit(100)->get(),
             'activities' => $this->activities->forRecord('crm_account_id', $record->crm_account_id),

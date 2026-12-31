@@ -8,6 +8,17 @@ $canLog = auth()->user()->can('logActivity', $lead);
 $tz = UserTime::zone(request());
 $props['cards'] = self::data('crm.leads._cards', (['current' => $lead->isConverted() ? 'converted' : $lead->status]) + get_defined_vars());
 $props['name'] = $lead->name;
+$props['listUrl'] = route('crm.leads.index');
+$props['previousLeadUrl'] = $adjacentLeads[0] ? route('crm.leads.show', $adjacentLeads[0]->crm_lead_id) : null;
+$props['nextLeadUrl'] = $adjacentLeads[1] ? route('crm.leads.show', $adjacentLeads[1]->crm_lead_id) : null;
+$props['canAssign'] = auth()->user()->can('reassign', $lead);
+if ($props['canAssign']) {
+    $props['assignUrl'] = route('crm.leads.assign', $lead);
+    $props['ownersRows'] = [];
+    foreach ($formOwners as $owner) {
+        $props['ownersRows'][] = ['id' => $owner->user_id, 'name' => $owner->full_name, 'selected' => $owner->user_id === $lead->owner_id];
+    }
+}
 $props['status'] = $lead->status;
 $props['status2'] = CrmLead::statusLabel($lead->status);
 $props['showIsConverted'] = (bool) ($lead->isConverted());
@@ -79,11 +90,23 @@ $props['showIsEmpty'] = (bool) (in_array('lost', CrmLead::NEEDS_ACTIVITY, true) 
 $props['activitiesRows'] = [];
 foreach ($activities as $a) {
     $item1 = [];
-    $item1['formattedDate'] = UserTime::local($a->occurred_at ?? $a->due_at, $tz)->format('d M Y, H:i');
+    $eventDate = UserTime::local($a->occurred_at ?? $a->due_at, $tz);
+    $item1['id'] = $a->crm_activity_id;
+    $item1['type'] = $a->kind;
+    $item1['status'] = $a->status;
+    $item1['planned'] = $a->due_at !== null;
+    $item1['url'] = $a->due_at ? route('crm.activities.show', $a) : null;
+    $item1['statusLabel'] = ucfirst($a->status);
+    $item1['status'] = ucfirst($a->status);
+    $item1['formattedDate'] = $eventDate->format('d M Y, H:i');
+    $item1['dateLabel'] = $eventDate->format('d/m/Y');
+    $item1['timeLabel'] = $eventDate->format('h:i A');
+    $item1['sortKey'] = $eventDate->getTimestamp();
     $item1['kind'] = ucfirst($a->kind);
     $item1['title'] = $a->title ? $a->title.($a->body ? ': ' : '') : '';
     $item1['body'] = $a->body;
     $item1['full_name'] = $a->user?->full_name;
+    $item1['owner'] = $a->user?->full_name;
     $props['activitiesRows'][] = $item1;
 }
 $props['showCanLog2'] = (bool) ($canLog);

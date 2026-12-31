@@ -45,6 +45,21 @@ class EloquentCrmLeadRepository extends EloquentRepository implements CrmLeadRep
             ->get(['crm_source_id', 'name']);
     }
 
+    public function adjacentActive(int $leadId): array
+    {
+        $lead = $this->query()->active()->findOrFail($leadId);
+        $previous = $this->query()->active()->where(function ($query) use ($lead) {
+            $query->where('created_at', '>', $lead->created_at)
+                ->orWhere(fn ($query) => $query->where('created_at', $lead->created_at)->where('crm_lead_id', '>', $lead->crm_lead_id));
+        })->orderBy('created_at')->orderBy('crm_lead_id')->first(['crm_lead_id']);
+        $next = $this->query()->active()->where(function ($query) use ($lead) {
+            $query->where('created_at', '<', $lead->created_at)
+                ->orWhere(fn ($query) => $query->where('created_at', $lead->created_at)->where('crm_lead_id', '<', $lead->crm_lead_id));
+        })->orderByDesc('created_at')->orderByDesc('crm_lead_id')->first(['crm_lead_id']);
+
+        return [$previous, $next];
+    }
+
     public function statusCounts(): array
     {
         $row = $this->query()->active()->selectRaw(

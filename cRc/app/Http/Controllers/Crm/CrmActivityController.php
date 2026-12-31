@@ -67,6 +67,7 @@ class CrmActivityController extends Controller
             'slug' => array_search($activity->kind, CrmActivity::PLANNED_KINDS, true),
             'tz' => UserTime::zone($request),
             'counts' => $this->activities->plannedCounts($activity->kind),
+            'adjacentActivities' => $this->activities->adjacentPlanned($activity),
         ] + $this->pickers->forPlanForm($request->user()));
     }
 

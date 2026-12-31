@@ -113,17 +113,22 @@ test('Chrome mounts the company grid, opens the Vue form and navigates between d
     }
     // Serve the compiled assets from the fixture server even when the developer has Vite running.
     app(Vite::class)->useHotFile(storage_path('framework/testing/vue-browser.hot'));
-    Company::factory()->create(['name' => 'Browser Fixture']);
+    $company = Company::factory()->create(['name' => 'Browser Fixture']);
+    $contact = Contact::factory()->create(['company_id' => $company->company_id]);
+    Ticket::factory()->count(24)->create(['contact_id' => $contact->contact_id]);
     Company::factory()->count(4)->sequence(fn ($sequence) => ['name' => 'Archive '.$sequence->index])->create();
     foreach (range(1, 6) as $number) {
         Company::factory()->create(['name' => "Paging Fixture $number"]);
     }
     User::factory()->agent()->create();
     $this->actingAs(User::factory()->admin()->create());
+    $lead = CrmLead::factory()->create();
+    $activity = CrmActivity::factory()->planned('task')->create();
     $response = $this->get('/companies')->assertOk();
     $version = $response->viewData('page')['version'];
     $fixtures = ['origin' => url('/'), 'html' => $response->getContent()];
-    foreach (['/admin/progress', '/admin/progress?date='.now(UserTime::zone())->subDay()->toDateString(), '/crm/leads', '/companies'] as $url) {
+    foreach (['/admin/progress', '/admin/progress?date='.now(UserTime::zone())->subDay()->toDateString(), '/crm/leads', '/companies', '/tickets',
+        '/crm/tasks', '/crm/meetings', '/crm/calls', '/crm/leads/'.$lead->crm_lead_id, '/crm/activities/'.$activity->crm_activity_id] as $url) {
         $fixtures[$url] = $this->get($url, ['X-Inertia' => 'true', 'X-Inertia-Version' => $version])
             ->assertOk()->assertHeader('X-Inertia', 'true')->json();
     }

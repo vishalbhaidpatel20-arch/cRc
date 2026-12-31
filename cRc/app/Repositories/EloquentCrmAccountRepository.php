@@ -40,4 +40,21 @@ class EloquentCrmAccountRepository extends EloquentCrmRepository implements CrmA
     {
         return collect($this->filterValues()['industry']);
     }
+
+    public function adjacentActive(int $accountId): array
+    {
+        $account = $this->query()->findOrFail($accountId);
+        $previous = $this->query()->active()->where(function (Builder $query) use ($account): void {
+            $query->where('created_at', '>', $account->created_at)
+                ->orWhere(fn (Builder $query) => $query->where('created_at', $account->created_at)
+                    ->where('crm_account_id', '>', $account->crm_account_id));
+        })->orderBy('created_at')->orderBy('crm_account_id')->first(['crm_account_id']);
+        $next = $this->query()->active()->where(function (Builder $query) use ($account): void {
+            $query->where('created_at', '<', $account->created_at)
+                ->orWhere(fn (Builder $query) => $query->where('created_at', $account->created_at)
+                    ->where('crm_account_id', '<', $account->crm_account_id));
+        })->orderByDesc('created_at')->orderByDesc('crm_account_id')->first(['crm_account_id']);
+
+        return [$previous, $next];
+    }
 }

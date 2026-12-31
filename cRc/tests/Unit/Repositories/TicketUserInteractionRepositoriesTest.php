@@ -13,6 +13,7 @@ use App\Repositories\Contracts\UserRepository;
 use App\Repositories\EloquentInteractionRepository;
 use App\Repositories\EloquentTicketRepository;
 use App\Repositories\EloquentUserRepository;
+use Carbon\Carbon;
 
 function signInAs(User $user)
 {
@@ -132,6 +133,25 @@ test('an agent only sees their own tickets through the repository', function () 
     expect($repo->findForCompany($mine->company_id, $mine->ticket_id))->not->toBeNull();
 });
 
+test('ticket card metrics respect ownership, local due dates and resolution', function () {
+    $this->travelTo(Carbon::parse('2026-12-30 20:00:00', 'UTC'));
+    $agent = User::factory()->agent()->create();
+    Ticket::factory()->assignedTo($agent)->priority('critical')->create(['due_at' => '2026-12-30 19:00:00']);
+    Ticket::factory()->assignedTo($agent)->create(['due_at' => '2026-12-31 18:30:00']);
+    Ticket::factory()->assignedTo($agent)->resolved()->priority('critical')->create(['due_at' => '2026-12-30 19:00:00']);
+    Ticket::factory()->priority('critical')->create(['due_at' => '2026-12-30 19:00:00']);
+    signInAs($agent);
+
+    $rows = app(TicketRepository::class)->statusCardMetrics('Asia/Kolkata');
+    expect((int) $rows['open']->total)->toBe(2)
+        ->and((int) $rows['open']->critical)->toBe(1)
+        ->and((int) $rows['open']->due_today)->toBe(1)
+        ->and((int) $rows['open']->overdue)->toBe(1)
+        ->and((int) $rows['resolved']->critical)->toBe(1)
+        ->and((int) $rows['resolved']->due_today)->toBe(0)
+        ->and((int) $rows['resolved']->overdue)->toBe(0);
+});
+
 test('dashboard counts queue and workload', function () {
     $admin = User::factory()->admin()->create();
     $busy = User::factory()->agent()->create(['full_name' => 'Busy']);
@@ -237,4 +257,22 @@ test('creating a conversation appends a row', function () {
     ]);
 
     $this->assertDatabaseHas('interactions', ['interaction_id' => $row->interaction_id, 'summary' => 'Hello']);
+});
+
+test('ticket neighbours follow priority then creation time and id within the visible tickets', function () {
+    $agent = User::factory()->agent()->create();
+    $time = now()->subDay();
+    $create = fn (string $priority, $created) => Ticket::factory()->assignedTo($agent)->create(['priority' => $priority, 'created_at' => $created]);
+    $current = $create('high', $time);
+    $critical = $create('critical', now());
+    $older = $create('high', $time->copy()->subDay());
+    Ticket::factory()->create(['priority' => 'high', 'created_at' => $time, 'assigned_to' => null]);
+    $tied = $create('high', $time);
+    $low = $create('low', $time);
+
+    signInAs($agent);
+    $repo = app(TicketRepository::class);
+    expect($repo->adjacentIds($critical))->toBe(['previous' => null, 'next' => $older->ticket_id])
+        ->and($repo->adjacentIds($current))->toBe(['previous' => $older->ticket_id, 'next' => $tied->ticket_id])
+        ->and($repo->adjacentIds($low))->toBe(['previous' => $tied->ticket_id, 'next' => null]);
 });

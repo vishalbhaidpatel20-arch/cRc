@@ -53,4 +53,21 @@ class EloquentCrmDealRepository extends EloquentCrmRepository implements CrmDeal
 
         return collect(CrmDeal::OPEN_STAGES)->mapWithKeys(fn ($s) => [$s => $deals[$s] ?? collect()]);
     }
+
+    public function adjacentActive(int $dealId): array
+    {
+        $deal = $this->query()->findOrFail($dealId);
+        $previous = $this->query()->active()->where(function (Builder $query) use ($deal): void {
+            $query->where('created_at', '>', $deal->created_at)
+                ->orWhere(fn (Builder $query) => $query->where('created_at', $deal->created_at)
+                    ->where('crm_deal_id', '>', $deal->crm_deal_id));
+        })->orderBy('created_at')->orderBy('crm_deal_id')->first(['crm_deal_id']);
+        $next = $this->query()->active()->where(function (Builder $query) use ($deal): void {
+            $query->where('created_at', '<', $deal->created_at)
+                ->orWhere(fn (Builder $query) => $query->where('created_at', $deal->created_at)
+                    ->where('crm_deal_id', '<', $deal->crm_deal_id));
+        })->orderByDesc('created_at')->orderByDesc('crm_deal_id')->first(['crm_deal_id']);
+
+        return [$previous, $next];
+    }
 }

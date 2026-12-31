@@ -58,17 +58,21 @@ const crcTheme = themeQuartz.withParams({
 </script>
 
 <script setup>
+const props = defineProps({ expanded: Boolean, fillPage: Boolean, sizeTarget: String });
 const { pins, has } = usePins();
 const attrs = useAttrs();
 const table = ref();
 const host = ref();
 const availableHeight = ref(Infinity);
+const rowViewportHeight = ref(0);
+let viewportObserver;
 let layoutObserver;
 let measureFrame;
 function measureAvailableHeight() {
     const pageTop = host.value.getBoundingClientRect().top + window.scrollY;
     availableHeight.value = Math.floor(window.innerHeight - pageTop - 16);
 }
+watch(() => props.expanded, measureAvailableHeight, { flush: 'post' });
 const api = shallowRef();
 const columnDefs = shallowRef([]);
 const records = shallowRef([]);
@@ -79,7 +83,11 @@ let lastPage = 0;
 const layout = computed(() => {
     if (!records.value.length) return null;
     const compact = !embeddedSize.value && preferredSize.value >= 10;
-    const visibleRows = embeddedSize.value || Math.min(preferredSize.value, 10);
+    if (props.expanded) {
+        const rowHeight = preferredSize.value === 6 ? 34 : Math.max(34, Math.floor(rowViewportHeight.value / preferredSize.value));
+        return { compact: rowHeight < 42, autoHeight: false, rowHeight, height: Math.max(116, availableHeight.value) };
+    }
+    const visibleRows = embeddedSize.value || (props.fillPage ? preferredSize.value : Math.min(preferredSize.value, 10));
     const rowCount = Math.min(records.value.length, visibleRows);
     // Reserve room for the header, pager and a horizontal scrollbar on narrow lists.
     const fittingRowHeight = Math.floor((availableHeight.value - 112) / rowCount);
@@ -168,13 +176,13 @@ function refreshPins() {
 watch(pins, refreshPins);
 
 watch(preferredSize, size => {
-    if (!embeddedSize.value && api.value && api.value.paginationGetPageSize() !== size) {
+    if (!embeddedSize.value && api.value && (props.expanded || api.value.paginationGetPageSize() !== size)) {
         api.value.setGridOption('paginationPageSize', size);
     }
 });
 
 function paginationChanged(event) {
-    if (embeddedSize.value) return;
+    if (embeddedSize.value || props.expanded) return;
     const size = event.api.paginationGetPageSize();
     if (size === lastSize) {
         lastPage = event.api.paginationGetCurrentPage();
@@ -189,7 +197,23 @@ function paginationChanged(event) {
     try { localStorage.setItem('crc-page-size', String(size)); } catch { /* Keep the in-memory choice. */ }
 }
 
+function chooseExpandedSize(event) {
+    const size = Number(event.target.value);
+    lastSize = size;
+    preferredSize.value = size;
+    try { localStorage.setItem('crc-page-size', String(size)); } catch { /* Keep the in-memory choice. */ }
+}
+
 function showNew(event) {
+    if (props.sizeTarget && !viewportObserver) {
+        const viewport = host.value.querySelector('.ag-grid-viewport');
+        const header = host.value.querySelector('.ag-header');
+        viewportObserver = new ResizeObserver(() => {
+            rowViewportHeight.value = viewport.clientHeight - header.offsetHeight;
+        });
+        viewportObserver.observe(viewport);
+        viewportObserver.observe(header);
+    }
     event.api.forEachNode(node => {
         if (node.data.cls.includes('row-new')) event.api.ensureNodeVisible(node);
     });
@@ -226,6 +250,7 @@ onMounted(() => {
     columnDefs.value = definitions(heads, rows);
 });
 onBeforeUnmount(() => {
+    viewportObserver?.disconnect();
     layoutObserver?.disconnect();
     cancelAnimationFrame(measureFrame);
     window.removeEventListener('resize', measureAvailableHeight);
@@ -233,13 +258,22 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div ref="host" :class="{ 'grid-host': layout, 'grid-compact': layout?.compact }"
+    <div ref="host" :class="{ 'grid-host': layout, 'grid-compact': layout?.compact, 'grid-expanded': expanded && layout }"
         :style="layout && { [layout.autoHeight ? 'minHeight' : 'height']: layout.height + 'px' }">
         <table v-if="!layout" ref="table" class="list" data-grid><slot /></table>
-        <AgGridVue v-else style="width:100%" :style="{ height: layout.autoHeight ? 'auto' : '100%' }"
+        <Teleport v-if="layout && expanded" :to="sizeTarget">
+        <label class="expanded-size">
+            <select aria-label="Page size" :value="preferredSize" @change="chooseExpandedSize">
+                <option v-for="size in pageSizes" :key="size" :value="size">{{ size === 6 ? '6 (fit to screen)' : size }}</option>
+            </select>
+        </label>
+        </Teleport>
+        <AgGridVue v-if="layout" style="width:100%" :style="{ height: layout.autoHeight ? 'auto' : '100%' }"
             :dom-layout="layout.autoHeight ? 'autoHeight' : 'normal'"
             :theme="crcTheme" :column-defs="columnDefs" :row-data="records" :row-height="layout.rowHeight"
-            :pagination="true" :pagination-page-size="embeddedSize || initialPageSize" :pagination-page-size-selector="embeddedSize ? false : pageSizes"
+            :pagination="true" :pagination-page-size="embeddedSize || initialPageSize" :pagination-page-size-selector="embeddedSize || expanded ? false : pageSizes"
+            :header-height="expanded || (fillPage && preferredSize === 20) ? 32 : undefined"
+            :pagination-auto-page-size="expanded && preferredSize === 6"
             :get-row-id="p => p.data.id" :get-row-class="p => p.data.cls + (isPinned(p.data) ? ' row-pinned' : '')"
             :post-sort-rows="pinFirst" :suppress-cell-focus="true" :animate-rows="false"
             @grid-ready="api = $event.api" @first-data-rendered="showNew" @pagination-changed="paginationChanged" />
@@ -247,5 +281,8 @@ onBeforeUnmount(() => {
 </template>
 
 <style>
+.grid-expanded{display:flex;flex-direction:column;--ag-pagination-panel-height:32px}
+.grid-expanded > :last-child{flex:1;min-height:0}
+.expanded-size select{padding:.25rem;border:1px solid #c9d6ee;border-radius:6px;background:white;color:#12307a}
 .desk-cell{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35;min-width:0;width:100%;overflow-wrap:break-word;white-space:normal}
 </style>

@@ -32,6 +32,23 @@ class EloquentCrmContactRepository extends EloquentCrmRepository implements CrmC
             ->get(['crm_contact_id', 'name', 'crm_account_id']);
     }
 
+    public function adjacentActive(int $contactId): array
+    {
+        $contact = $this->query()->findOrFail($contactId);
+        $previous = $this->query()->active()->where(function (Builder $query) use ($contact): void {
+            $query->where('name', '<', $contact->name)
+                ->orWhere(fn (Builder $query) => $query->where('name', $contact->name)
+                    ->where('crm_contact_id', '<', $contact->crm_contact_id));
+        })->orderByDesc('name')->orderByDesc('crm_contact_id')->first(['crm_contact_id']);
+        $next = $this->query()->active()->where(function (Builder $query) use ($contact): void {
+            $query->where('name', '>', $contact->name)
+                ->orWhere(fn (Builder $query) => $query->where('name', $contact->name)
+                    ->where('crm_contact_id', '>', $contact->crm_contact_id));
+        })->orderBy('name')->orderBy('crm_contact_id')->first(['crm_contact_id']);
+
+        return [$previous, $next];
+    }
+
     /** Pickers show "Name (Account)" so two people with one name can be told apart. */
     public function pickList(?int $includeId = null): Collection
     {

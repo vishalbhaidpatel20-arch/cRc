@@ -16,6 +16,7 @@ use App\Repositories\Contracts\UserRepository;
 use App\Services\TemplateRenderer;
 use App\Services\TicketCompletion;
 use App\Support\DeskPage;
+use App\Support\UserTime;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -70,20 +71,24 @@ class TicketController extends Controller
      * The numbers on the status cards above the list (scoped: an agent counts only their own tickets).
      * "Open" matches the list it links to: every ticket not yet resolved.
      *
-     * @return array{all: int, open: int, in_progress: int, waiting: int, resolved: int}
+     * @return array<string, array<string, int>>
      */
     private function statusCards(): array
     {
-        $by = $this->tickets->countByStatus();
-        $resolved = (int) ($by['resolved'] ?? 0);
+        $rows = $this->tickets->statusCardMetrics(UserTime::zone());
+        $groups = ['all' => $rows, 'open' => $rows->except(Ticket::CLOSED_STATUSES)];
+        foreach (['in_progress', 'waiting', 'resolved'] as $status) {
+            $groups[$status] = $rows->only([$status]);
+        }
 
-        return [
-            'all' => (int) $by->sum(),
-            'open' => (int) $by->sum() - $resolved,
-            'in_progress' => (int) ($by['in_progress'] ?? 0),
-            'waiting' => (int) ($by['waiting'] ?? 0),
-            'resolved' => $resolved,
-        ];
+        $counts = [];
+        foreach ($groups as $status => $group) {
+            foreach (['total', 'critical', 'due_today', 'overdue'] as $metric) {
+                $counts[$status][$metric] = (int) $group->sum($metric);
+            }
+        }
+
+        return $counts;
     }
 
     public function show(Request $request, Ticket $ticket, TemplateRenderer $renderer): Response
@@ -98,6 +103,7 @@ class TicketController extends Controller
                 ->orderBy('full_name')->get(['contact_id', 'full_name']),
             'ticket' => $ticket,
             'history' => $this->tickets->history($ticket),
+            'adjacent' => $this->tickets->adjacentIds($ticket),
             'agents' => auth()->user()->isAdmin() ? $this->assignableAgents() : collect(),
         ]);
     }

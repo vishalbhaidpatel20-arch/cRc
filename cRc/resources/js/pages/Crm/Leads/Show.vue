@@ -1,8 +1,10 @@
 <script setup>
+import { useStatusExpansion } from '../../../Components/statusExpansion';
+const expanded = useStatusExpansion();
 import '../../../../css/crm.css';
-import CrmLeadsCards from '../../../Components/Crm/Leads/Cards.vue';
 import PartialsFlash from '../../../Components/Flash.vue';
-import DataGrid from '../../../Components/DataGrid.vue';
+import LeadRecord from '../../../Components/Crm/Leads/Record.vue';
+import CrmRecordNavigation from '../../../Components/Crm/RecordNavigation.vue';
 import ComponentsModal from '../../../Components/Modal.vue';
 import CrmLeadsFields from '../../../Components/Crm/Leads/Fields.vue';
 defineProps({ model: { type: Object, required: true } });
@@ -10,62 +12,29 @@ defineProps({ model: { type: Object, required: true } });
 
 <template>
 
-    <CrmLeadsCards :model="model.cards" />
-    <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.6rem">
+    <LeadRecord :model="model" :expanded="expanded">
+        <template #heading>
             <h2 style="margin:0">{{ model.name }} <span :class="'pill lead-' + (model.status ?? '')">{{ model.status2 }}</span><template v-if="model.showIsConverted"> <span class="pill lead-converted">Converted</span></template> <template v-if="model.showIsActive"> <span class="tag off">Inactive</span></template></h2>
-            <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+        </template>
+        <template #actions>
+            <a v-if="model.showEmail" class="btn outline" :href="'mailto:' + model.email">Send email</a>
                 <template v-if="model.showCanLog"><a class="btn" id="log-activity-link" data-modal="activity-modal" :href="(model.crmLeadsShowUrl ?? '') + '#log'">+ Log activity</a></template>
                 <template v-if="model.canLead"><a class="btn" id="convert-lead-link" data-modal="convert-modal" :href="(model.crmLeadsShowUrl2 ?? '') + '#convert'">Convert</a></template>
                 <template v-if="model.canLead2"><a class="btn outline" :data-modal="'lead-edit-' + (model.crm_lead_id ?? '')" :href="model.crmLeadsEditUrl">Edit</a></template>
-            </div>
-        </div>
-        <PartialsFlash :model="model.flash" />
-        <template v-if="model.showIsConverted2">
-            <p class="muted" style="margin:.4rem 0 0">Converted {{ model.formattedDate }}: it is final and read-only.
-                <template v-if="model.showConvertedAccount"> Account <a :href="model.crmAccountsShowUrl">{{ model.name2 }}</a>.</template>
-                <template v-if="model.showConvertedContact"> Contact <a :href="model.crmContactsShowUrl">{{ model.name3 }}</a>.</template>
-                <template v-if="model.showConvertedDeal"> Deal <a :href="model.crmDealsShowUrl">{{ model.name4 }}</a>.</template>
-            </p>
-        </template><template v-else-if="model.showIsClosed"><p class="muted" style="margin:.4rem 0 0">This lead is {{ model.status3 }}: it is final and read-only.</p>
-        </template><template v-else-if="model.showStatus"><p class="muted" style="margin:.4rem 0 0">Once this lead is qualified it can be converted into an account, a contact and a deal.</p></template>
-
-        <div data-region="details">
-            <DataGrid data-page-size="8">
-                <tr><th data-nosort>Detail</th><th data-nosort data-flex="4">Value</th></tr>
-                <tr><td>Company</td><td>{{ model.company_name }}</td></tr>
-                <tr><td>Email</td><td><template v-if="model.showEmail"><a :href="'mailto:' + (model.email ?? '')">{{ model.email2 }}</a></template><template v-else> — </template></td></tr>
-                <tr><td>Phone</td><td><template v-if="model.showPhone"><a :href="'tel:' + (model.phone ?? '')">{{ model.phone2 }}</a></template><template v-else> — </template></td></tr>
-                <tr><td>Source</td><td>{{ model.name5 }}</td></tr>
-                <tr><td>Campaign</td><td><template v-if="model.showCampaign"><a :href="model.crmCampaignsShowUrl">{{ model.name6 }}</a></template><template v-else> — </template></td></tr>
-                <tr><td>Score</td><td>{{ model.score }} / 100</td></tr>
-                <tr><td>Owner</td><td>{{ model.full_name }}</td></tr>
-                <tr><td>Added</td><td>{{ model.formattedDate2 }}</td></tr>
-            </DataGrid>
-        </div>
-    </div>
-
-    <div class="card" id="log">
-        <h3 style="margin-top:0">Activities</h3>
-        <template v-if="model.showIsEmpty">
-            <p class="muted" style="margin-top:0">Log at least one activity before this lead can be marked as lost.</p>
+                <form v-if="model.canAssign" method="POST" :action="model.assignUrl" class="lead-owner-form">
+                    <input type="hidden" name="_token" :value="model.csrf_token">
+                    <label for="lead-owner">Assign to</label>
+                    <select id="lead-owner" name="owner_id" @change="$event.target.form.requestSubmit()">
+                        <option v-for="owner in model.ownersRows" :key="owner.id" :value="owner.id" :selected="owner.selected">{{ owner.name }}</option>
+                    </select>
+                </form>
+                <CrmRecordNavigation :previous-url="model.previousLeadUrl" :next-url="model.nextLeadUrl" type="Lead" />
         </template>
-        <div data-region="activities">
-            <DataGrid data-page-size="6">
-                <tr><th>When</th><th>Kind</th><th data-flex="4" data-nosort>What happened</th><th>By</th></tr>
-                <template v-if="model.activitiesRows.length"><template v-for="(item1, index1) in model.activitiesRows" :key="index1">
-                    <tr>
-                        <td class="nw">{{ item1.formattedDate }}</td>
-                        <td><span class="pill">{{ item1.kind }}</span></td>
-                        <td><span style="white-space:pre-wrap">{{ item1.title }}{{ item1.body }}</span></td>
-                        <td>{{ item1.full_name }}</td>
-                    </tr>
-                </template></template><template v-else>
-                    <tr><td colspan="4" class="muted">No activities yet.</td></tr>
-                </template>
-            </DataGrid>
-        </div>
-    </div>
+        <template #notice>
+        <PartialsFlash :model="model.flash" />
+
+        </template>
+    </LeadRecord>
 
     <template v-if="model.showCanLog2">
         <ComponentsModal :model="model.modal">
@@ -132,3 +101,7 @@ defineProps({ model: { type: Object, required: true } });
         </ComponentsModal>
     </template>
 </template>
+
+<style scoped>
+.lead-notice-text{margin:0}
+</style>

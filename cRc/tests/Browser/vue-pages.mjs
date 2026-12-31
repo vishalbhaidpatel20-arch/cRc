@@ -37,6 +37,12 @@ async function verify() {
         await wait('html.side-drawer-open');
         find('[data-side-close]').click();
         await wait('html:not(.side-drawer-open)');
+        find('#side-menu a[href$="/crm/leads"]').click();
+        (await wait('.grid-host a[href*="/crm/leads/"]')).click();
+        await wait('.lead-information');
+        if (document.documentElement.scrollWidth > innerWidth + 1) throw new Error('Lead record overflows the phone screen');
+        find('#lead-timeline-tab').click();
+        await wait('#lead-timeline-tab[aria-selected=true]');
         return 'PASS';
     }
     if (!parseFloat(sidebar.style.maxHeight)) throw new Error('Sidebar does not fit above the footer');
@@ -161,6 +167,93 @@ async function verify() {
     find('#recent-panel').hidePopover();
     history.back();
     await wait('html[data-module=support] main .pg-summary');
+    find('#side-menu a[href$="/tickets"]').click();
+    const expand = await wait('button[aria-label="Expand ticket table"]');
+    const twelfthTicket = await wait('.ticket-list .ag-row[row-index="11"]');
+    const normalPager = find('.ticket-list .ag-paging-panel');
+    if (twelfthTicket.getBoundingClientRect().bottom > normalPager.getBoundingClientRect().top + 1)
+        throw new Error('The normal twenty-ticket page still limits the visible area to ten rows');
+    const titleBounds = find('.ticket-heading h2').getBoundingClientRect();
+    const searchBounds = find('#ticket-filters input[name=q]').getBoundingClientRect();
+    if (titleBounds.bottom < searchBounds.top || titleBounds.top > searchBounds.bottom)
+        throw new Error('The ticket title and filters take separate rows on desktop');
+    expand.click();
+    const size = await wait('.expanded-size select');
+    if (find('[data-region="status-cards"]')) throw new Error('Expanded tickets still show status cards');
+    if (size.value !== '20') throw new Error('Expanding discarded the saved twenty-row size');
+    size.value = '10';
+    size.dispatchEvent(new Event('change'));
+    const tenthTicket = await wait('.grid-expanded .ag-row[row-index="9"]');
+    const ticketViewport = find('.grid-expanded .ag-grid-viewport');
+    const spaceBelowTickets = () => ticketViewport.getBoundingClientRect().bottom - tenthTicket.getBoundingClientRect().bottom;
+    for (let i = 0; i < 100 && Math.abs(spaceBelowTickets()) > 10; i++) {
+        await new Promise(resolve => setTimeout(resolve, 20));
+    }
+    if (spaceBelowTickets() < -1 || spaceBelowTickets() > 10) throw new Error('Ten tickets do not fill the available row area: ' + spaceBelowTickets());
+    const bottomGap = innerHeight - find('.grid-expanded .ag-paging-panel').getBoundingClientRect().bottom;
+    if (bottomGap < 0 || bottomGap > 24) throw new Error('Expanded ten-row pager leaves a gap of ' + bottomGap);
+    find('.ag-paging-button[aria-label="Next Page"]').click();
+    await wait('.grid-expanded .ag-row[row-index="10"]');
+    if (find('.ag-row[row-index="9"]')) throw new Error('Ten-row pages did not advance by ten tickets');
+    find('.ag-paging-button[aria-label="Previous Page"]').click();
+    expand.click();
+    await wait('[data-region="status-cards"]');
+    expand.click();
+    const restoredSize = await wait('.expanded-size select');
+    if (restoredSize.value !== '10') throw new Error('Reopening expanded tickets discarded the ten-row size');
+    restoredSize.value = '6';
+    restoredSize.dispatchEvent(new Event('change'));
+    await wait('.ag-row[row-index="6"]');
+    await wait('.grid-expanded.grid-compact');
+    const ticketPager = await wait('.grid-expanded .ag-paging-panel');
+    if (ticketPager.getBoundingClientRect().bottom > innerHeight) throw new Error('Expanded ticket pager is below the screen');
+    await wait('.grid-expanded .ag-row[row-index="14"]');
+    const body = find('.grid-expanded .ag-grid-viewport').getBoundingClientRect();
+    const completeRows = [...document.querySelectorAll('.grid-expanded .ag-row[row-index]')].filter(row => {
+        const bounds = row.getBoundingClientRect();
+        return bounds.top >= body.top - 1 && bounds.bottom <= body.bottom + 1;
+    });
+    if (completeRows.length < 15) throw new Error('Only ' + completeRows.length + ' complete ticket rows fit');
+    const filterToggle = find('[aria-controls="ticket-filters"]');
+    filterToggle.click();
+    await wait('[aria-controls="ticket-filters"][aria-expanded=true]');
+    if (!find('#ticket-filters input[name=q]').offsetHeight) throw new Error('Ticket search is hidden');
+    filterToggle.click();
+    expand.click();
+    await wait('[data-region="status-cards"]');
+    await wait('.ag-paging-page-size .ag-picker-field-wrapper');
+    find('.ag-paging-button[aria-label="Next Page"]').click();
+    await wait('.ag-row[row-index="6"]');
+    if (find('.ag-row[row-index="0"]')) throw new Error('Ticket page size was not restored');
+    for (const slug of ['leads', 'tasks', 'meetings', 'calls']) {
+        find('#side-menu a[href$="/crm/' + slug + '"]').click();
+        for (let i = 0; i < 250 && location.pathname !== '/crm/' + slug; i++) {
+            await new Promise(resolve => setTimeout(resolve, 20));
+        }
+        const toggle = await wait('button[aria-label="Expand main section"]');
+        toggle.click();
+        await wait('button[aria-label="Expand main section"][aria-pressed=true]');
+        if (find('[data-region="status-cards"]')) throw new Error(slug + ' status cards remain expanded');
+        if (find('form.filters').offsetHeight) throw new Error(slug + ' filters still take up space');
+        toggle.click();
+        await wait('[data-region="status-cards"]');
+    }
+    find('#side-menu a[href$="/crm/leads"]').click();
+    await wait('#new-lead-link');
+    const leadLink = await wait('.grid-host a[href*="/crm/leads/"]');
+    leadLink.click();
+    await wait('.lead-information');
+    const detailToggle = await wait('button[aria-label="Expand main section"]');
+    find('#lead-timeline-tab').click();
+    await wait('#lead-timeline-tab[aria-selected=true]');
+    if (!find('#lead-timeline').offsetHeight) throw new Error('Lead timeline did not open');
+    find('#lead-overview-tab').click();
+    await wait('#lead-overview-tab[aria-selected=true]');
+    detailToggle.click();
+    await wait('.status-section-expanded');
+    if (find('[data-region="status-cards"]')) throw new Error('Lead detail status cards remain visible');
+    detailToggle.click();
+    await wait('[data-region="status-cards"]');
     const logout = find('.um-out');
     logout.addEventListener('submit', event => event.preventDefault(), { once: true });
     logout.requestSubmit();

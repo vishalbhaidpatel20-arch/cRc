@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Repositories\Contracts\CrmActivityRepository;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -31,6 +32,23 @@ class EloquentCrmActivityRepository implements CrmActivityRepository
         return CrmActivity::where($column, $id)->with(self::WITH)
             ->orderByRaw('COALESCE(occurred_at, due_at) DESC')->orderByDesc('crm_activity_id')
             ->limit($limit)->get();
+    }
+
+    public function adjacentPlanned(CrmActivity $activity): array
+    {
+        $query = fn () => CrmActivity::where('kind', $activity->kind)->whereNotNull('due_at');
+        $previous = $query()->where(function (Builder $builder) use ($activity): void {
+            $builder->where('due_at', '<', $activity->due_at)
+                ->orWhere(fn (Builder $builder) => $builder->where('due_at', $activity->due_at)
+                    ->where('crm_activity_id', '<', $activity->crm_activity_id));
+        })->orderByDesc('due_at')->orderByDesc('crm_activity_id')->first(['crm_activity_id']);
+        $next = $query()->where(function (Builder $builder) use ($activity): void {
+            $builder->where('due_at', '>', $activity->due_at)
+                ->orWhere(fn (Builder $builder) => $builder->where('due_at', $activity->due_at)
+                    ->where('crm_activity_id', '>', $activity->crm_activity_id));
+        })->orderBy('due_at')->orderBy('crm_activity_id')->first(['crm_activity_id']);
+
+        return [$previous, $next];
     }
 
     public function log(CrmLead $lead, User $author, array $data): CrmActivity

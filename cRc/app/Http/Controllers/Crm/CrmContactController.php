@@ -76,6 +76,7 @@ class CrmContactController extends CrmRecordController
         $record->loadMissing('account');
 
         return [
+            'adjacentContacts' => $this->contacts->adjacentActive($record->getKey()),
             'deals' => $record->deals()->orderByDesc('crm_deal_id')->limit(100)->get(),
             'activities' => $this->activities->forRecord('crm_contact_id', $record->crm_contact_id),
         ];

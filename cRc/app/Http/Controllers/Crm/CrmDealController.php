@@ -91,6 +91,7 @@ class CrmDealController extends CrmRecordController
         $record->loadMissing(['account', 'contact', 'lead']);
 
         return [
+            'adjacentDeals' => $this->deals->adjacentActive($record->getKey()),
             'history' => $record->stageHistory()->with('user:user_id,full_name,deleted_at')->get(),
             'activities' => $this->activities->forRecord('crm_deal_id', $record->crm_deal_id),
         ];

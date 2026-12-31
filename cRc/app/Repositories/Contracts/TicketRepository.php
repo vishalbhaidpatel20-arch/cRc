@@ -27,6 +27,9 @@ interface TicketRepository extends Repository
     /** The list page (1-based) of the default list (open tickets) where this ticket sits. */
     public function pageOf(Ticket $ticket, int $perPage): int;
 
+    /** @return array{previous: ?int, next: ?int} Visible neighbours in ticket list order. */
+    public function adjacentIds(Ticket $ticket): array;
+
     /** Creates the ticket with its TKT-#### number, which comes from the new id. */
     public function createWithNumber(array $data): Ticket;
 
@@ -73,6 +76,8 @@ interface TicketRepository extends Repository
 
     /** Tickets per status (every status, resolved too), for the status cards on the ticket list. */
     public function countByStatus(): Collection;
+
+    public function statusCardMetrics(string $timezone): Collection;
 
     /** The most urgent open tickets (priority first, then oldest) with company and contact. */
     public function topOpen(int $limit): Collection;
