@@ -36,11 +36,15 @@ class LoginController extends Controller
         ]);
 
         if (! $attempt) {
+            RateLimiter::hit('login:'.$request->ip(), 60);
+
             // One generic message: do not reveal whether the email exists or is inactive.
             throw ValidationException::withMessages([
                 'email' => 'These credentials do not match our records.',
             ]);
         }
+
+        RateLimiter::clear('login:'.$request->ip());
 
         $request->session()->regenerate();
 

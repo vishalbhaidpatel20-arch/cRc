@@ -220,6 +220,24 @@ test('tenant sidebar only displays modules included in its plan', function () {
     }
 });
 
+test('users show the current tenant company name instead of the platform company name', function () {
+    Event::fake([TenantCreated::class]);
+    $admin = User::factory()->admin()->create();
+    $tenant = Tenant::create([
+        'name' => 'Hello',
+        'status' => Tenant::STATUS_ACTIVE,
+        'plan' => 'complete',
+    ]);
+
+    tenancy()->initialize($tenant);
+
+    try {
+        expect($admin->companyName())->toBe('Hello');
+    } finally {
+        tenancy()->end();
+    }
+});
+
 test('tenant setup only shows settings relevant to its modules', function () {
     Event::fake([TenantCreated::class]);
     $admin = User::factory()->admin()->create();

@@ -15,7 +15,7 @@ defineProps({ model: { type: Object, required: true } });
 <template>
 
     <div hidden data-no-footer></div>
-    <div class="card">
+    <div class="card deals-page">
         <div class="crm-head">
             <h2>Deals</h2>
             <div class="crm-actions">
@@ -93,3 +93,13 @@ defineProps({ model: { type: Object, required: true } });
         <CrmDealsFields :model="model.fields" />
     </ComponentsModal>
 </template>
+
+<style>
+main:has(.deals-page){max-width:none;padding-inline:clamp(.75rem,2vw,2rem)}
+.deals-page{min-width:0;padding:1.25rem;border:1px solid #e3e9f5;border-radius:16px;background:#fff;box-shadow:0 2px 8px #12307a0a}
+.deals-page [data-region="results"]{min-width:0;margin-top:.65rem;padding:.55rem;border:1px solid #e3e9f5;border-radius:14px;background:#f8faff}
+.deals-page [data-region="results"]>.grid-host{margin-top:0;overflow:hidden;border:1px solid #e3e9f5;border-radius:12px;background:#fff;box-shadow:0 4px 14px #12307a0d}
+.deals-page [data-region="results"]>.grid-host .ag-root-wrapper{border:0;border-radius:12px}
+.deals-page [data-region="results"]>.pager{padding:.45rem .35rem 0}
+@media(max-width:640px){.deals-page{padding:.85rem}.deals-page [data-region="results"]{padding:.35rem}}
+</style>

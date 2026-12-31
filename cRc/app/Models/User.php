@@ -74,9 +74,13 @@ class User extends Authenticatable
         return $this->notifications()->whereIn('type', CrmNotifications::TYPES);
     }
 
-    /** The company this person works for: the same for every admin and agent (config crc.company_name). */
+    /** The current tenant's company, or the platform company outside tenant context. */
     public function companyName(): string
     {
+        if (tenancy()->initialized) {
+            return (string) tenant('name');
+        }
+
         return (string) config('crc.company_name');
     }
 
